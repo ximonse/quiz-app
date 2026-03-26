@@ -803,10 +803,10 @@ $quiz_json = json_encode($quiz, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JS
                             setCurrentQueue(newQueue);
 
                             if (newQueue.length === 0) {
-                                if (isTestMode || answerMode === 'multiple_choice') {
+                                if (answerMode === 'multiple_choice' || (isTestMode && answerMode !== 'hybrid')) {
                                     finishDirectionOrQuiz();
                                 } else {
-                                    // hybrid training mode: gå till fas 2, nollställ progress
+                                    // hybrid mode (training or test): gå till fas 2, nollställ progress
                                     const freshProg = {};
                                     questions.forEach((_, i) => { freshProg[i] = 0; });
                                     setProgress(freshProg);
@@ -1362,25 +1362,38 @@ $quiz_json = json_encode($quiz, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JS
 
                         {/* Progress bars */}
                         <div className="study-progress rounded-lg p-3 mb-4">
-                            <div className="study-progress-grid grid gap-2">
-                                {questions.map((q, i) => (
-                                    <div key={i} className="flex flex-col gap-1">
-                                        {[0, 1, 2, 3].map(segment => (
-                                            <div
-                                                key={segment}
-                                                className={`h-2 rounded ${
-                                                    progress[i] > segment ? 'bg-green-500' : 'bg-gray-200'
-                                                }`}
-                                            />
+                            {isTestMode ? (
+                                <div>
+                                    <progress className="w-full" aria-label="Besvarade frågor"
+                                        value={questions.length - currentQueue.length} max={questions.length} />
+                                    <div className="text-xs text-center mt-2" style={{color: 'var(--text-secondary)'}}>
+                                        {answerMode === 'hybrid' && `Fas ${phase} av 2 · `}
+                                        {questions.length - currentQueue.length} / {questions.length} besvarade
+                                    </div>
+                                </div>
+                            ) : (
+                                <div>
+                                    <div className="study-progress-grid grid gap-2">
+                                        {questions.map((q, i) => (
+                                            <div key={i} className="flex flex-col gap-1">
+                                                {[0, 1, 2, 3].map(segment => (
+                                                    <div
+                                                        key={segment}
+                                                        className={`h-2 rounded ${
+                                                            progress[i] > segment ? 'bg-green-500' : 'bg-gray-200'
+                                                        }`}
+                                                    />
+                                                ))}
+                                            </div>
                                         ))}
                                     </div>
-                                ))}
-                            </div>
-                            <div className="text-xs text-center mt-2" style={{color: 'var(--text-secondary)'}}>
-                                {answerMode === 'multiple_choice' || answerMode === 'text_only' ?
-                                    `Kvar: ${currentQueue.length} frågor` :
-                                    `Kvar i fas ${phase}: ${currentQueue.length} frågor`}
-                            </div>
+                                    <div className="text-xs text-center mt-2" style={{color: 'var(--text-secondary)'}}>
+                                        {answerMode === 'multiple_choice' || answerMode === 'text_only' ?
+                                            `Kvar: ${currentQueue.length} frågor` :
+                                            `Kvar i fas ${phase}: ${currentQueue.length} frågor`}
+                                    </div>
+                                </div>
+                            )}
                         </div>
 
                         {/* Question card */}
