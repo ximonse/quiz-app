@@ -1,0 +1,479 @@
+[
+  {
+    "file": "cirkel.png",
+    "id": "circle-standard",
+    "version": 1,
+    "nameSv": "Cirkel",
+    "tags": [
+      "cirkel"
+    ],
+    "properties": {},
+    "dimensions": 2
+  },
+  {
+    "file": "cirkel-vriden.png",
+    "id": "circle-rotated",
+    "version": 1,
+    "nameSv": "Cirkel · vriden",
+    "tags": [
+      "cirkel"
+    ],
+    "properties": {},
+    "dimensions": 2
+  },
+  {
+    "file": "cirkel-mindre.png",
+    "id": "circle-small",
+    "version": 1,
+    "nameSv": "Cirkel · mindre",
+    "tags": [
+      "cirkel"
+    ],
+    "properties": {},
+    "dimensions": 2
+  },
+  {
+    "file": "triangel.png",
+    "id": "triangle-standard",
+    "version": 1,
+    "nameSv": "Triangel",
+    "tags": [
+      "triangel"
+    ],
+    "properties": {
+      "sides": 3,
+      "corners": 3
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "triangel-vriden.png",
+    "id": "triangle-rotated",
+    "version": 1,
+    "nameSv": "Triangel · vriden",
+    "tags": [
+      "triangel"
+    ],
+    "properties": {
+      "sides": 3,
+      "corners": 3
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "triangel-mindre.png",
+    "id": "triangle-small",
+    "version": 1,
+    "nameSv": "Triangel · mindre",
+    "tags": [
+      "triangel"
+    ],
+    "properties": {
+      "sides": 3,
+      "corners": 3
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "kvadrat.png",
+    "id": "square-standard",
+    "version": 1,
+    "nameSv": "Kvadrat",
+    "tags": [
+      "kvadrat",
+      "rektangel",
+      "romb",
+      "parallellogram",
+      "fyrhörning"
+    ],
+    "properties": {
+      "sides": 4,
+      "corners": 4
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "kvadrat-vriden.png",
+    "id": "square-rotated",
+    "version": 1,
+    "nameSv": "Kvadrat · vriden",
+    "tags": [
+      "kvadrat",
+      "rektangel",
+      "romb",
+      "parallellogram",
+      "fyrhörning"
+    ],
+    "properties": {
+      "sides": 4,
+      "corners": 4
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "kvadrat-mindre.png",
+    "id": "square-small",
+    "version": 1,
+    "nameSv": "Kvadrat · mindre",
+    "tags": [
+      "kvadrat",
+      "rektangel",
+      "romb",
+      "parallellogram",
+      "fyrhörning"
+    ],
+    "properties": {
+      "sides": 4,
+      "corners": 4
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "rektangel.png",
+    "id": "rectangle-standard",
+    "version": 1,
+    "nameSv": "Rektangel",
+    "tags": [
+      "rektangel",
+      "parallellogram",
+      "fyrhörning"
+    ],
+    "properties": {
+      "sides": 4,
+      "corners": 4
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "rektangel-vriden.png",
+    "id": "rectangle-rotated",
+    "version": 1,
+    "nameSv": "Rektangel · vriden",
+    "tags": [
+      "rektangel",
+      "parallellogram",
+      "fyrhörning"
+    ],
+    "properties": {
+      "sides": 4,
+      "corners": 4
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "rektangel-mindre.png",
+    "id": "rectangle-small",
+    "version": 1,
+    "nameSv": "Rektangel · mindre",
+    "tags": [
+      "rektangel",
+      "parallellogram",
+      "fyrhörning"
+    ],
+    "properties": {
+      "sides": 4,
+      "corners": 4
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "romb.png",
+    "id": "rhombus-standard",
+    "version": 1,
+    "nameSv": "Romb",
+    "tags": [
+      "romb",
+      "parallellogram",
+      "fyrhörning"
+    ],
+    "properties": {
+      "sides": 4,
+      "corners": 4
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "romb-vriden.png",
+    "id": "rhombus-rotated",
+    "version": 1,
+    "nameSv": "Romb · vriden",
+    "tags": [
+      "romb",
+      "parallellogram",
+      "fyrhörning"
+    ],
+    "properties": {
+      "sides": 4,
+      "corners": 4
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "romb-mindre.png",
+    "id": "rhombus-small",
+    "version": 1,
+    "nameSv": "Romb · mindre",
+    "tags": [
+      "romb",
+      "parallellogram",
+      "fyrhörning"
+    ],
+    "properties": {
+      "sides": 4,
+      "corners": 4
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "parallellogram.png",
+    "id": "parallelogram-standard",
+    "version": 1,
+    "nameSv": "Parallellogram",
+    "tags": [
+      "parallellogram",
+      "fyrhörning"
+    ],
+    "properties": {
+      "sides": 4,
+      "corners": 4
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "parallellogram-vriden.png",
+    "id": "parallelogram-rotated",
+    "version": 1,
+    "nameSv": "Parallellogram · vriden",
+    "tags": [
+      "parallellogram",
+      "fyrhörning"
+    ],
+    "properties": {
+      "sides": 4,
+      "corners": 4
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "parallellogram-mindre.png",
+    "id": "parallelogram-small",
+    "version": 1,
+    "nameSv": "Parallellogram · mindre",
+    "tags": [
+      "parallellogram",
+      "fyrhörning"
+    ],
+    "properties": {
+      "sides": 4,
+      "corners": 4
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "parallelltrapets.png",
+    "id": "trapezoid-standard",
+    "version": 1,
+    "nameSv": "Parallelltrapets",
+    "tags": [
+      "parallelltrapets",
+      "fyrhörning"
+    ],
+    "properties": {
+      "sides": 4,
+      "corners": 4
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "parallelltrapets-vriden.png",
+    "id": "trapezoid-rotated",
+    "version": 1,
+    "nameSv": "Parallelltrapets · vriden",
+    "tags": [
+      "parallelltrapets",
+      "fyrhörning"
+    ],
+    "properties": {
+      "sides": 4,
+      "corners": 4
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "parallelltrapets-mindre.png",
+    "id": "trapezoid-small",
+    "version": 1,
+    "nameSv": "Parallelltrapets · mindre",
+    "tags": [
+      "parallelltrapets",
+      "fyrhörning"
+    ],
+    "properties": {
+      "sides": 4,
+      "corners": 4
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "femhorning.png",
+    "id": "pentagon-standard",
+    "version": 1,
+    "nameSv": "Femhörning",
+    "tags": [
+      "femhörning"
+    ],
+    "properties": {
+      "sides": 5,
+      "corners": 5
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "femhorning-vriden.png",
+    "id": "pentagon-rotated",
+    "version": 1,
+    "nameSv": "Femhörning · vriden",
+    "tags": [
+      "femhörning"
+    ],
+    "properties": {
+      "sides": 5,
+      "corners": 5
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "femhorning-mindre.png",
+    "id": "pentagon-small",
+    "version": 1,
+    "nameSv": "Femhörning · mindre",
+    "tags": [
+      "femhörning"
+    ],
+    "properties": {
+      "sides": 5,
+      "corners": 5
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "sexhorning.png",
+    "id": "hexagon-standard",
+    "version": 1,
+    "nameSv": "Sexhörning",
+    "tags": [
+      "sexhörning"
+    ],
+    "properties": {
+      "sides": 6,
+      "corners": 6
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "sexhorning-vriden.png",
+    "id": "hexagon-rotated",
+    "version": 1,
+    "nameSv": "Sexhörning · vriden",
+    "tags": [
+      "sexhörning"
+    ],
+    "properties": {
+      "sides": 6,
+      "corners": 6
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "sexhorning-mindre.png",
+    "id": "hexagon-small",
+    "version": 1,
+    "nameSv": "Sexhörning · mindre",
+    "tags": [
+      "sexhörning"
+    ],
+    "properties": {
+      "sides": 6,
+      "corners": 6
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "klot.png",
+    "id": "sphere-standard",
+    "version": 1,
+    "nameSv": "Klot",
+    "tags": [
+      "klot"
+    ],
+    "properties": {},
+    "dimensions": 3
+  },
+  {
+    "file": "kub.png",
+    "id": "cube-standard",
+    "version": 1,
+    "nameSv": "Kub",
+    "tags": [
+      "kub"
+    ],
+    "properties": {
+      "faces": 6,
+      "corners": 8,
+      "edges": 12
+    },
+    "dimensions": 3
+  },
+  {
+    "file": "ratblock.png",
+    "id": "cuboid-standard",
+    "version": 1,
+    "nameSv": "Rätblock",
+    "tags": [
+      "rätblock"
+    ],
+    "properties": {
+      "faces": 6,
+      "corners": 8,
+      "edges": 12
+    },
+    "dimensions": 3
+  },
+  {
+    "file": "cylinder.png",
+    "id": "cylinder-standard",
+    "version": 1,
+    "nameSv": "Cylinder",
+    "tags": [
+      "cylinder"
+    ],
+    "properties": {},
+    "dimensions": 3
+  },
+  {
+    "file": "kon.png",
+    "id": "cone-standard",
+    "version": 1,
+    "nameSv": "Kon",
+    "tags": [
+      "kon"
+    ],
+    "properties": {},
+    "dimensions": 3
+  },
+  {
+    "file": "pyramid.png",
+    "id": "pyramid-standard",
+    "version": 1,
+    "nameSv": "Pyramid",
+    "tags": [
+      "pyramid"
+    ],
+    "properties": {
+      "faces": 5,
+      "corners": 5,
+      "edges": 8
+    },
+    "dimensions": 3
+  }
+]
