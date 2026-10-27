@@ -475,5 +475,265 @@
       "edges": 8
     },
     "dimensions": 3
+  },
+  {
+    "file": "liksidig-triangel.png",
+    "id": "triangle-equilateral",
+    "version": 1,
+    "nameSv": "Liksidig triangel",
+    "tags": [
+      "triangel",
+      "liksidig triangel",
+      "likbent triangel",
+      "spetsvinklig triangel"
+    ],
+    "properties": {
+      "sides": 3,
+      "corners": 3
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "liksidig-triangel-vriden.png",
+    "id": "triangle-equilateral-rotated",
+    "version": 1,
+    "nameSv": "Liksidig triangel · vriden",
+    "tags": [
+      "triangel",
+      "liksidig triangel",
+      "likbent triangel",
+      "spetsvinklig triangel"
+    ],
+    "properties": {
+      "sides": 3,
+      "corners": 3
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "likbent-triangel.png",
+    "id": "triangle-isosceles",
+    "version": 1,
+    "nameSv": "Likbent triangel",
+    "tags": [
+      "triangel",
+      "likbent triangel",
+      "spetsvinklig triangel"
+    ],
+    "properties": {
+      "sides": 3,
+      "corners": 3
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "likbent-triangel-vriden.png",
+    "id": "triangle-isosceles-rotated",
+    "version": 1,
+    "nameSv": "Likbent triangel · vriden",
+    "tags": [
+      "triangel",
+      "likbent triangel",
+      "spetsvinklig triangel"
+    ],
+    "properties": {
+      "sides": 3,
+      "corners": 3
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "ratvinklig-triangel.png",
+    "id": "triangle-right",
+    "version": 1,
+    "nameSv": "Rätvinklig triangel",
+    "tags": [
+      "triangel",
+      "rätvinklig triangel",
+      "oliksidig triangel"
+    ],
+    "properties": {
+      "sides": 3,
+      "corners": 3
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "ratvinklig-triangel-vriden.png",
+    "id": "triangle-right-rotated",
+    "version": 1,
+    "nameSv": "Rätvinklig triangel · vriden",
+    "tags": [
+      "triangel",
+      "rätvinklig triangel",
+      "oliksidig triangel"
+    ],
+    "properties": {
+      "sides": 3,
+      "corners": 3
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "trubbvinklig-triangel.png",
+    "id": "triangle-obtuse",
+    "version": 1,
+    "nameSv": "Trubbvinklig triangel",
+    "tags": [
+      "triangel",
+      "trubbvinklig triangel",
+      "oliksidig triangel"
+    ],
+    "properties": {
+      "sides": 3,
+      "corners": 3
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "trubbvinklig-triangel-vriden.png",
+    "id": "triangle-obtuse-rotated",
+    "version": 1,
+    "nameSv": "Trubbvinklig triangel · vriden",
+    "tags": [
+      "triangel",
+      "trubbvinklig triangel",
+      "oliksidig triangel"
+    ],
+    "properties": {
+      "sides": 3,
+      "corners": 3
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "oliksidig-triangel.png",
+    "id": "triangle-scalene",
+    "version": 1,
+    "nameSv": "Oliksidig triangel",
+    "tags": [
+      "triangel",
+      "oliksidig triangel",
+      "spetsvinklig triangel"
+    ],
+    "properties": {
+      "sides": 3,
+      "corners": 3
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "oliksidig-triangel-vriden.png",
+    "id": "triangle-scalene-rotated",
+    "version": 1,
+    "nameSv": "Oliksidig triangel · vriden",
+    "tags": [
+      "triangel",
+      "oliksidig triangel",
+      "spetsvinklig triangel"
+    ],
+    "properties": {
+      "sides": 3,
+      "corners": 3
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "cirkel-med-radie.png",
+    "id": "circle-radius",
+    "version": 1,
+    "nameSv": "Cirkel med radie",
+    "tags": [
+      "cirkel",
+      "radie"
+    ],
+    "properties": {},
+    "dimensions": 2
+  },
+  {
+    "file": "cirkel-med-diameter.png",
+    "id": "circle-diameter",
+    "version": 1,
+    "nameSv": "Cirkel med diameter",
+    "tags": [
+      "cirkel",
+      "diameter"
+    ],
+    "properties": {},
+    "dimensions": 2
+  },
+  {
+    "file": "rektangel-6-cm-4-cm.png",
+    "id": "rectangle-measured",
+    "version": 1,
+    "nameSv": "Rektangel 6 cm × 4 cm",
+    "tags": [
+      "rektangel",
+      "parallellogram",
+      "fyrhörning",
+      "mått",
+      "area",
+      "omkrets"
+    ],
+    "properties": {
+      "sides": 4,
+      "corners": 4
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "kvadrat-5-cm.png",
+    "id": "square-measured",
+    "version": 1,
+    "nameSv": "Kvadrat 5 cm",
+    "tags": [
+      "kvadrat",
+      "rektangel",
+      "romb",
+      "parallellogram",
+      "fyrhörning",
+      "mått",
+      "area",
+      "omkrets"
+    ],
+    "properties": {
+      "sides": 4,
+      "corners": 4
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "triangel-bas-8-cm-hojd-5-cm.png",
+    "id": "triangle-measured",
+    "version": 1,
+    "nameSv": "Triangel bas 8 cm, höjd 5 cm",
+    "tags": [
+      "triangel",
+      "mått",
+      "area",
+      "höjd"
+    ],
+    "properties": {
+      "sides": 3,
+      "corners": 3
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "ratblock-5-cm-3-cm-2-cm.png",
+    "id": "cuboid-measured",
+    "version": 1,
+    "nameSv": "Rätblock 5 cm × 3 cm × 2 cm",
+    "tags": [
+      "rätblock",
+      "mått",
+      "volym"
+    ],
+    "properties": {
+      "faces": 6,
+      "corners": 8,
+      "edges": 12
+    },
+    "dimensions": 3
   }
 ]
