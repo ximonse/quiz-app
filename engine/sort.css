@@ -24,6 +24,7 @@
 .drag-placeholder{opacity:.35}
 .drag-ghost{position:fixed;z-index:50;margin:0;pointer-events:none;box-shadow:0 10px 18px -4px #111c2b99;cursor:grabbing}
 @media(prefers-reduced-motion:reduce){.sort-object.blink-wrong{animation-duration:.01s}}
+@media(min-width:768px){.sort-object.has-image{width:150px}}
 @media(max-width:460px){.sort-fields{grid-template-columns:1fr 1fr}.sort-object.has-image{width:90px}}
 /* Order quiz: a line (arrow) the pupil fills in order. */
 .order-track{display:flex;flex-direction:column;gap:6px}
