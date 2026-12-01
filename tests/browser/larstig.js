@@ -247,7 +247,9 @@ async function preview(page) {
         await page.getByRole('link',{name:'Tillbaka'}).click();
         await picture.waitFor();
         await page.getByRole('link',{name:'Nästa',exact:true}).click();
-        await page.getByText('Visa undervisningstexten igen').click();
+        await page.locator('.ls-reading').getByText(sample.moments[1].blocks[0].body).waitFor();
+        await page.locator('.ls-reading').getByRole('img',{name:'Illustration av en hävarm'}).waitFor();
+        assert.equal(await page.locator('.ls-reading + #trail-form').count(),1);
         await page.locator('input[name=support][value="1"]').waitFor({state:'attached'});
         await advance(page,'Den kortare');
         await advance(page,'Fortsätt med frågan olöst');
