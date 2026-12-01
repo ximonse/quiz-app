@@ -55,6 +55,8 @@ async function login(page, code, id) {
     await Promise.all([page.waitForNavigation(), page.getByRole('button', {name: 'Logga in'}).click()]);
 }
 async function saveDraft(page, document) {
+    const raw = page.locator('#trail-json');
+    if (!await raw.evaluate(details => details.open)) await raw.locator('summary').click();
     await page.getByLabel('Lärstig som JSON').fill(JSON.stringify(document));
     await advance(page, 'Spara utkast');
 }
@@ -429,6 +431,32 @@ async function preview(page) {
     await advance(teacher);
     await advance(teacher,'Slutför');
     await teacher.getByText('Förhandsgranskningen är genomförd.',{exact:false}).waitFor();
+    await teacher.getByRole('link',{name:'Till utkastet'}).click();
+    await teacher.getByRole('heading',{name:'Redigera utkast'}).waitFor();
+    assert.equal(await teacher.getByLabel('Lärstig som JSON').isVisible(),false);
+    const editor = teacher.locator('#trail-fields');
+    await editor.getByRole('group',{name:'Introduktion'}).getByLabel('Text',{exact:true}).fill('Läs det här först.');
+    await editor.getByText('Längre kraftarm',{exact:true}).click();
+    await editor.getByLabel('Fråga',{exact:true}).nth(0).fill('Hur får växten energi?');
+    await editor.getByLabel('Rätt svar',{exact:true}).first().fill('Från ljus');
+    await editor.getByLabel('Kategorinamn').fill('Axel');
+    await editor.getByRole('group',{name:'Position 1'}).getByRole('button',{name:'Flytta ned'}).click();
+    const images = editor.getByRole('group',{name:/Svarsalternativ/});
+    await images.nth(1).getByLabel('Rätt alternativ').check();
+    await images.nth(0).getByLabel('Rätt alternativ').uncheck();
+    await teacher.screenshot({path:shot('larstig-teacher-editor.png'),fullPage:false});
+    await advance(teacher,'Spara utkast');
+    const changed = (await call('larstig_get',{id:authored.id})).structuredContent.document;
+    assert.equal(changed.moments[0].blocks[0].body,'Läs det här först.');
+    assert.equal(changed.moments[1].blocks[0].source.item.description,'Från ljus');
+    assert.equal(changed.moments[1].blocks[2].source.item.fields[0].title,'Axel');
+    assert.deepEqual(changed.moments[1].blocks[3].source.item.objects.map(o=>o.id),['end','start']);
+    assert.deepEqual(changed.moments[1].blocks[4].source.item.choices.map(c=>c.correct),[false,true]);
+    await teacher.getByRole('link',{name:'Förhandsgranska utkast'}).click();
+    await teacher.getByText('Läs det här först.').waitFor();
+    await advance(teacher);
+    await teacher.getByRole('heading',{name:'Hur får växten energi?'}).waitFor();
+    assert.equal(await teacher.getByRole('button',{name:'Från ljus'}).count(),1);
     const worker = `
         require "config.php";
         require "includes/larstig.php";

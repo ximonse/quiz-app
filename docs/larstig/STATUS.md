@@ -31,3 +31,5 @@ Nästa-knappen visas även när ett svar eller arbetssteg återstår. Elevvyn ha
 Elevvyns rubriker har mellanvikt och skiljs från brödtexten främst genom större textstorlek. Det aktuella momentet har den stora rubriken i Georgia. Lärstigens titel visas mindre ovanför stegraden. Frågetexten använder också Georgia.
 
 Stegraden länkar till öppnade moment. Nästa vid återbesök bläddrar till följande sida.
+
+Lärarvyn har ett formulär för att justera innehåll och frågor i befintliga utkast. Formuläret använder samma sparning, validering och förhandsgranskning som JSON-redigeringen.
