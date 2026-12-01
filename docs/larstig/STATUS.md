@@ -38,4 +38,4 @@ I befintliga utkast kan läraren också lägga till och ta bort moment och fråg
 
 Lärarvyn använder Lärstigs grafiska profil med en momentlista och en arbetsyta för valt moment. Sparning och förhandsgranskning ligger i sidhuvudet.
 
-Elevvyns introduktion visar en rubrik för lärandemålen och placerar målen före startinstruktionen.
+Elevvyns introduktion visar rubriken Lektionsmål och placerar målen före startinstruktionen.
