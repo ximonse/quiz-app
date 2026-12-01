@@ -48,7 +48,7 @@ jobs:
           lftp -c "set cmd:fail-exit yes; set net:max-retries 1; set net:timeout 20; set sftp:auto-confirm yes; open --env-password -u \"$SFTP_USER\" -p \"$SFTP_PORT\" \"sftp://$SFTP_HOST\"; $transfers"
           test "$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$url/play/larstig.php?up=$GITHUB_RUN_ID")" = 403
           test "$(curl -sS --max-time 20 --cookie "larstig_stage=$cookie" -o /dev/null -w '%{http_code}' "$url/data/larstig-private/larstig.sqlite3?up2=$GITHUB_RUN_ID")" = 403
-          curl -fsS --max-time 20 --cookie "larstig_stage=$cookie" "$url/assets/larstig.css?up=$GITHUB_RUN_ID" | grep 'ls-goals' >/dev/null
+          curl -fsS --max-time 20 --cookie "larstig_stage=$cookie" "$url/assets/larstig.css?up=$GITHUB_RUN_ID" | grep 'ls-reading' >/dev/null
           curl -fsS --max-time 20 --cookie "larstig_stage=$cookie" "$url/engine/larstig.js?up=$GITHUB_RUN_ID" | grep 'ls-question-prompt' >/dev/null
           curl -fsS --max-time 20 --cookie "larstig_stage=$cookie" "$url/engine/larstig-editor.js?up=$GITHUB_RUN_ID" | grep 'Lägg till fråga' >/dev/null
           echo 'PASS: Lektionsmål and Tänk på updated; app and SQLite remain protected.'

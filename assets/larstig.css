@@ -116,3 +116,9 @@
 .larstig .ls-step-link:focus-visible { outline-offset: -2px; }
 
 .larstig .ls-goals { margin: 0 0 1.15rem; padding-inline-start: 1.35em; max-width: 68ch; }
+
+.larstig .ls-reading { display: grid; gap: .75rem; align-items: start; margin-bottom: 1.1rem; }
+.larstig .ls-reading .ls-media { margin: 0; }
+@media (min-width: 720px) {
+    .larstig .ls-reading { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1.1rem; }
+}

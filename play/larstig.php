@@ -101,6 +101,14 @@ if (isset($block['supportTextBlockId'])) {
         if ($candidate['id'] === $block['supportTextBlockId']) { $support = $candidate['body']; break; }
     }
 }
+$readingImage = null;
+if ($isQuestion && !$repeating && $support !== null && $state['position'] - 2 >= $position) {
+    $previous = $blocks[$state['position'] - 1];
+    if ($previous['type'] === 'image' && $previous['resource']['kind'] === 'asset' &&
+        $blocks[$state['position'] - 2]['id'] === $block['supportTextBlockId']) {
+        $readingImage = $previous;
+    }
+}
 $canRetry = trailMayRetry($document,$state);
 $showNext = trailMayAdvance($document,$block,$state,$repeating);
 $nextLabel = match ($block['type']) {
@@ -202,6 +210,15 @@ foreach ($document['moments'] as $step=>$entry):
     <?php else: ?><p><?= $escape($film['resource']['note']) ?></p><?php endif; ?>
     </div>
 <?php endif; ?>
+<?php if ($readingImage): ?>
+<div class="ls-reading">
+    <p><?= $escape($support) ?></p>
+    <figure class="ls-media"><img src="../api/question-image.php?file=<?= rawurlencode($readingImage['resource']['image']['file']) ?>"
+        alt="<?= $escape($readingImage['alt']) ?>">
+    <?php if (isset($readingImage['caption'])): ?><figcaption><?= $escape($readingImage['caption']) ?></figcaption><?php endif; ?>
+    </figure>
+</div>
+<?php endif; ?>
 <?php if ($block['type'] === 'introduction'): ?>
     <ul class="ls-goals"><?php foreach ($document['learningGoals'] as $goal): ?><li><?= $escape($goal) ?></li><?php endforeach; ?></ul>
     <h3>Tänk på</h3>
@@ -233,7 +250,7 @@ foreach ($document['moments'] as $step=>$entry):
 <input type="hidden" name="request" value="<?= $request ?>">
 <?php if ($preview): ?><input type="hidden" name="version" value="<?= $version ?>"><?php endif; ?>
 <input type="hidden" name="choice" value="">
-<input type="hidden" name="support" value="0">
+<input type="hidden" name="support" value="<?= $readingImage ? '1' : '0' ?>">
 <?php if ($block['type'] === 'checklist'): ?>
     <fieldset id="trail-materials"<?= $workList ? ' class="ls-worklist"' : '' ?>>
 <?php if ($workList): ?>
@@ -277,10 +294,10 @@ foreach ($document['moments'] as $step=>$entry):
     <noscript><button name="action" value="checklist">Spara material</button></noscript>
 <?php endif; ?>
 <?php if ($isQuestion): ?>
-<?php if ($support !== null): ?>
+<?php if ($support !== null && !$readingImage): ?>
 <details class="ls-support"><summary>Visa undervisningstexten igen</summary><p><?= $escape($support) ?></p></details>
 <?php endif; ?>
-<?php if ($question['image']): ?>
+<?php if ($question['image'] && $question['image']['file'] !== ($readingImage['resource']['image']['file'] ?? null)): ?>
 <figure class="ls-media"><img src="../api/question-image.php?file=<?= rawurlencode($question['image']['file']) ?>"
     alt="<?= $escape($question['image']['alt']) ?>"></figure>
 <?php endif; ?>
