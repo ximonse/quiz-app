@@ -82,8 +82,8 @@ async function preview(page) {
 (async () => {
     const pinHash = php(['-r', 'echo password_hash("4321",PASSWORD_DEFAULT);']);
     const students = {};
-    for (const [id, code, teacher] of [['one','Blå Ek Vind','t1'],['two','Röd Ek Vind','t1'],['other','Gul Ek Vind','t2']]) {
-        const classId = {one:'class',two:'parallel',other:'foreign'}[id];
+    for (const [id, code, teacher] of [['one','Blå Ek Vind','t1'],['two','Röd Ek Vind','t1'],['legacy','Grön Ek Vind','t1'],['other','Gul Ek Vind','t2']]) {
+        const classId = {one:'class',two:'parallel',legacy:'parallel',other:'foreign'}[id];
         students[id] = {id, name: id, code, teacher_id: teacher, class_id: classId, active: true, pin_hash: pinHash,version:1};
     }
     const classes = {
@@ -315,8 +315,24 @@ async function preview(page) {
     const extended = structuredClone(sample);
     const image = 'ai_' + 'c'.repeat(32) + '.png';
     fs.mkdirSync(path.join(fixture.dir,'data/images'),{recursive:true});
-    fs.writeFileSync(path.join(fixture.dir,'data/images',image), Buffer.from(
-        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jf5oAAAAASUVORK5CYII=', 'base64'));
+    const diagram = await teacher.evaluate(() => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 360;
+        canvas.height = 140;
+        const draw = canvas.getContext('2d');
+        draw.fillStyle = '#e2eef5';
+        draw.fillRect(0,0,360,140);
+        draw.fillStyle = '#436277';
+        draw.fillRect(24,62,312,12);
+        draw.beginPath();
+        draw.moveTo(132,74);
+        draw.lineTo(98,116);
+        draw.lineTo(166,116);
+        draw.closePath();
+        draw.fill();
+        return canvas.toDataURL('image/png').split(',')[1];
+    });
+    fs.writeFileSync(path.join(fixture.dir,'data/images',image), Buffer.from(diagram,'base64'));
     fs.writeFileSync(path.join(fixture.dir,'data/ai-images.json'), JSON.stringify({[image]:{teacher_id:'t1'}}));
     extended.title = 'Hävarm med material och repetition';
     extended.settings = {requireCorrect:false,repeatWrongAtEnd:true,maxImmediateRetries:3};
@@ -372,13 +388,24 @@ async function preview(page) {
         await page.reload();
         assert.equal(await last.isChecked(),true);
         await advance(page);
-        await advance(page);
         const picture = page.getByRole('img',{name:'Illustration av en hävarm'});
+        const text = page.locator('.ls-reading').getByText(/Samma last kan lyftas/);
+        const prompt = page.getByRole('heading',{name:'Vilken kraftarm kräver mindre kraft?'});
         await picture.waitFor();
+        await text.waitFor();
+        await prompt.waitFor();
         await page.waitForFunction(() => document.querySelector('.ls-media img').naturalWidth > 0);
-        await advance(page);
-        await page.getByRole('link',{name:'Tillbaka'}).click();
+        await page.reload();
         await picture.waitFor();
+        await prompt.waitFor();
+        if (saveImage) {
+            await page.screenshot({path:shot('larstig-lesson-with-image.png'),fullPage:true});
+            const viewport = page.viewportSize();
+            await page.setViewportSize({width:1024,height:768});
+            await page.screenshot({path:shot('larstig-lesson-with-image-tablet.png'),fullPage:true});
+            await page.setViewportSize(viewport);
+        }
+        await page.getByRole('link',{name:'Tillbaka'}).click();
         await page.getByRole('link',{name:'Nästa',exact:true}).click();
         await page.locator('.ls-reading').getByText(sample.moments[1].blocks[0].body).waitFor();
         await page.locator('.ls-reading').getByRole('img',{name:'Illustration av en hävarm'}).waitFor();
@@ -396,6 +423,12 @@ async function preview(page) {
         await advance(page,'Jag är klar med uppgiften');
         await page.getByRole('heading',{name:'Repetition',exact:true}).waitFor();
         assert.equal(await page.locator('[aria-current=step]').textContent().then(x=>x.includes('Repetera')),true);
+        const support = page.locator('.ls-support');
+        assert.equal(await support.getByRole('img').isVisible(),false);
+        await support.getByText('Visa undervisningstexten igen').click();
+        await support.getByRole('img',{name:'Illustration av en hävarm'}).waitFor();
+        await page.locator('input[name=support][value="1"]').waitFor({state:'attached'});
+        await support.getByText('Visa undervisningstexten igen').click();
         await advance(page,'Den kortare');
         assert.equal(await page.getByRole('button',{name:'Fortsätt med frågan olöst'}).count(),0);
         for (let retry=0;retry<3;retry++) {
@@ -423,11 +456,28 @@ async function preview(page) {
         $q->execute([$argv[2]]); echo json_encode($q->fetchAll(PDO::FETCH_ASSOC));`,original,extendedId]);
     assert.deepEqual(JSON.parse(attempts),[
         {number:1,phase:'work',support:1},
-        {number:2,phase:'review',support:0},
+        {number:2,phase:'review',support:1},
         {number:3,phase:'review',support:0},
         {number:4,phase:'review',support:0},
         {number:5,phase:'review',support:0}
     ]);
+    const legacyPupil = await browser.newPage({viewport:{width:390,height:844}});
+    await login(legacyPupil, 'Grön Ek Vind', extendedId);
+    // Simulate the old player saving after the text on its separate image page.
+    const oldImageIndex = extended.moments[0].blocks.length +
+        extended.moments[1].blocks.findIndex(block=>block.id==='chart');
+    php([...phpOptions,'-r',`$db=new PDO("sqlite:".$argv[1]);
+        $q=$db->prepare("UPDATE trail_sessions SET state=json_set(state,'$.position',?) WHERE trail=? AND student='legacy'");
+        $q->execute([(int)$argv[3],$argv[2]]);`,original,extendedId,String(oldImageIndex)]);
+    await legacyPupil.reload();
+    await legacyPupil.getByRole('img',{name:'Illustration av en hävarm'}).waitFor();
+    await legacyPupil.getByRole('heading',{name:'Vilken kraftarm kräver mindre kraft?'}).waitFor();
+    await advance(legacyPupil,'Den längre');
+    await advance(legacyPupil);
+    await legacyPupil.getByRole('heading',{name:'Kraftarmen'}).waitFor();
+    const oldSession = rows().sessions.find(session=>session.student==='legacy');
+    assert.equal(JSON.parse(oldSession.state).position,oldImageIndex+2);
+    await legacyPupil.close();
     const newPupil = await browser.newPage();
     await teacher.getByText('Avancerat',{exact:true}).click();
     await advance(teacher,'Avpublicera');

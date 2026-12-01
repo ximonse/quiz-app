@@ -38,6 +38,8 @@ Källformen quiz_item behöver källquizets aktuella revision och ett nollbasera
 
 Använd `mode: steps` i ett checklistblock för arbetssteg. Standard är tre synliga punkter. Ange `maxVisible` mellan 1 och 5 för en annan gräns. Arbetssteg låses upp i ordning. Valfria punkter behöver inte markeras. Utelämna de båda egenskaperna för en vanlig materiallista.
 
+Lägg lärtext och tillhörande bild direkt efter varandra i samma moment, i ordningen text, bild. Om frågan ska visas under texten och bilden, lägg den direkt efter bilden och låt dess supportTextBlockId peka på lärtexten.
+
 Använd korta avstämningar nära undervisningen när de passar innehållet. Eleven kan välja en bild, sortera i kategorier eller lägga något i ordning.
 
 För ett moment med `label: "do"` kan du välja `workIcon` i utkastets JSON. Använd `pencil` (penna, standard), `tools` (verktyg), `run` (springa), `binoculars` (kikare) eller `hands` (praktiskt arbete).
