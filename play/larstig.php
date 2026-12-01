@@ -75,6 +75,8 @@ try {
 $labels = ['prepare'=>'Material','read'=>'Läs','watch'=>'Titta','do'=>'Gör','practice'=>'Träna','finish'=>'Färdig'];
 $blocks = trailBlocks($document);
 $frontier = $state['position'];
+$completed = $state['finished'];
+$stepUrl = static fn(int $target): string => $url.($target < $frontier ? '&review='.$target : '');
 $revisit = filter_var($_GET['review'] ?? '',FILTER_VALIDATE_INT,['options'=>['min_range'=>0]]);
 $revisiting = $revisit !== false && $revisit < $frontier;
 if ($revisiting) $state['position'] = $revisit;
@@ -154,19 +156,25 @@ $readText = match ($block['type']) {
 <?php if ($preview): ?><a href="../admin/larstig.php?id=<?= $id ?>">Till utkastet</a><?php endif; ?></header>
 <?php if ($preview): ?><p role="status">Förhandsgranskning</p><?php endif; ?>
 <ol class="ls-steps" aria-label="Arbetsmoment">
-<?php foreach ($document['moments'] as $step=>$entry):
-    $done = $step < $index || $atEnd;
-    $current = $step === $index && !$done && !$repeating; ?>
+<?php $start = 0;
+foreach ($document['moments'] as $step=>$entry):
+    $end = $start + count($entry['blocks']);
+    $done = $completed || $end <= $frontier;
+    $current = $step === $index && !$atEnd && !$repeating; ?>
     <?php if ($repeating && $step === $index): ?>
         <li class="ls-step" aria-current="step"><span class="ls-step-icon" aria-hidden="true"><?= $icon($icons['practice']) ?></span>
             <span>Repetera</span></li>
     <?php endif; ?>
     <li class="ls-step" <?= $current ? 'aria-current="step"' : '' ?> data-state="<?= $done ? 'done' : 'pending' ?>">
+        <?php if ($start <= $frontier): ?>
+        <a class="ls-step-link" href="<?= $escape($stepUrl($start)) ?>" aria-label="<?= $escape($entry['title']) ?>">
+        <?php endif; ?>
         <span class="ls-step-icon" aria-hidden="true"><?= $icon($workIcons[$entry['workIcon'] ?? ''] ?? $icons[$entry['label']]) ?></span>
         <span><?= $escape($labels[$entry['label']]) ?></span>
         <?php if ($done): ?><span class="ls-step-state" aria-label="Klart">✓</span><?php endif; ?>
+        <?php if ($start <= $frontier): ?></a><?php endif; ?>
     </li>
-<?php endforeach; ?>
+<?php $start = $end; endforeach; ?>
 </ol>
 <section class="ls-card" aria-labelledby="moment">
 <h2 id="moment"><?= $atEnd ? 'Färdig' : ($repeating ? 'Repetition' : $escape($moment['title'])) ?></h2>
@@ -215,7 +223,7 @@ $readText = match ($block['type']) {
 <?php if ($revisiting): ?>
 <nav class="ls-nav" aria-label="Tidigare steg">
 <?php if ($revisit > 0): ?><a class="ls-button ls-back" href="<?= $escape($url.'&review='.($revisit-1)) ?>">Tillbaka</a><?php endif; ?>
-<a class="ls-button ls-button--primary" href="<?= $escape($url) ?>">Till sparad position</a>
+<a class="ls-button ls-button--primary" href="<?= $escape($stepUrl($revisit+1)) ?>">Nästa</a>
 </nav>
 <?php elseif (!$atEnd): ?>
 <form method="post" id="trail-form"><?= csrfField() ?>
