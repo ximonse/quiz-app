@@ -1,0 +1,32 @@
+name: Private storage SFTP check
+on:
+  push:
+    branches: [codex/larstig-hosting-test]
+    paths: [.github/workflows/larstig-private-sftp.yml]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: sudo apt-get update && sudo apt-get install -y lftp
+      - name: Check provider's private storage
+        shell: bash
+        env:
+          SFTP_HOST: ${{ secrets.SFTP_HOST }}
+          SFTP_USER: ${{ secrets.SFTP_USER }}
+          LFTP_PASSWORD: ${{ secrets.SFTP_PASS }}
+          SFTP_PORT: ${{ secrets.SFTP_PORT }}
+        run: |
+          set -euo pipefail
+          for prefix in /httpd.private /customers/a/b/a/ximon.se/httpd.private /customers/a/a/0/citxi9ysc/webroots/httpd.private; do
+            folder="$prefix/larstig-preflight-$GITHUB_RUN_ID"
+            if lftp -c "set cmd:fail-exit yes; set net:max-retries 1; set net:timeout 12; set sftp:auto-confirm yes; open --env-password -u \"$SFTP_USER\" -p \"$SFTP_PORT\" \"sftp://$SFTP_HOST\"; cd $prefix; mkdir $folder; rmdir $folder" >/dev/null 2>&1; then
+              echo 'PASS: existing SFTP credentials can write to a private provider directory.'
+              exit 0
+            fi
+          done
+          echo 'No documented private path was writable through the existing SFTP account.'
+          exit 1
+
