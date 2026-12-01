@@ -31,3 +31,7 @@ Använd samma MCP-adress som i Quiz och skapa en nyckel med innehållstypen Lär
 Källformen quiz_item behöver källquizets aktuella revision och ett nollbaserat frågeindex. Den sparade frågan blir en självständig kopia. Glosfrågor spelas som framåtriktat flerval i Lärstig. Filmlänkar ska vara verifierade HTTPS-resurser, och bilder behöver finnas under lärarens ägarskap. Platshållare visas i förhandsgranskning och behöver ersättas före publicering.
 
 Använd `mode: steps` i ett checklistblock för arbetssteg. Standard är tre synliga punkter. Ange `maxVisible` mellan 1 och 5 för en annan gräns. Arbetssteg låses upp i ordning. Valfria punkter behöver inte markeras. Utelämna de båda egenskaperna för en vanlig materiallista.
+
+Använd korta avstämningar nära undervisningen när de passar innehållet. Eleven kan välja en bild, sortera i kategorier eller lägga något i ordning.
+
+För ett moment med `label: "do"` kan du välja `workIcon` i utkastets JSON. Använd `pencil` (penna, standard), `tools` (verktyg), `run` (springa), `binoculars` (kikare) eller `hands` (praktiskt arbete).

@@ -25,3 +25,5 @@ Ett arbetsblock kan visa högst tre punkter samtidigt som standard, med ett val 
 Stegraden använder typikoner och färg för aktuellt moment. En högtalarikon läser aktuellt sidinnehåll och långt tryck läser en enskild text. Arbetslistors fördjupning öppnas med plus. Checklistor, svar och omförsök sparas på plats med fortsatt servervalidering. Film visas ovanför tillhörande frågor och arbetssteg. Ritningsexemplets filmklipp är platshållare.
 
 Det syntetiska Chromium-provet gick igenom och verifierade bland annat att en filmspelare finns kvar vid svar på sorteringsfrågan, att arbetsstegen öppnas i ordning och att en valfri punkt kan sparas från plusmenyn.
+
+Nästa-knappen visas även när ett svar eller arbetssteg återstår. Elevvyn har större instruktionstext, tydligare nedtoning och vänsterställd tillbaka-knapp. Gör-moment kan välja bland fem ikoner via utkastets JSON.

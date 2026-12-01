@@ -17,7 +17,7 @@ const sample = {
     settings: {requireCorrect: true, repeatWrongAtEnd: false},
     moments: [
         {id: 'intro', label: 'prepare', title: 'Förbered dig', blocks: [{id: 'hello', type: 'introduction', body: 'Börja med att läsa.'}]},
-        {id: 'read', label: 'read', title: 'Längre kraftarm', blocks: [
+        {id: 'read', label: 'do', workIcon: 'binoculars', title: 'Längre kraftarm', blocks: [
             {id: 'text', type: 'text', body: 'Samma last kan lyftas med mindre kraft när kraftarmen är längre.'},
             {id: 'question', type: 'question', supportTextBlockId: 'text', source: {kind: 'inline', quizType: 'fact',
                 item: {concept: 'Vilken kraftarm kräver mindre kraft?', description: 'Den längre', wrong_options: ['Den kortare']}}}
@@ -85,6 +85,10 @@ async function preview(page) {
     await teacher.goto(fixture.base + '/admin/larstig.php');
     await saveDraft(teacher, {...sample,schemaVersion:9});
     await teacher.getByRole('alert').getByText('Använd schemaVersion 1.').waitFor();
+    const invalidIcon = structuredClone(sample);
+    invalidIcon.moments[0].workIcon = 'run';
+    await saveDraft(teacher, invalidIcon);
+    await teacher.getByRole('alert').getByText('Välj en giltig arbetsikon för ett Gör-moment.').waitFor();
     await saveDraft(teacher, sample);
     const id = new URL(teacher.url()).searchParams.get('id');
     assert.match(id, /^[a-f0-9]{32}$/);
@@ -100,10 +104,18 @@ async function preview(page) {
     await advance(first);
     await advance(first);
     await first.getByRole('button',{name:'Den kortare'}).waitFor();
+    assert.equal(await first.getByRole('button',{name:'Nästa',exact:true}).isDisabled(),true);
+    assert.equal(await first.locator('.ls-step[aria-current="step"] svg circle').count(),2);
     assert.equal(await first.locator('#trail-question').textContent().then(JSON.parse).then(x => 'correctId' in x), false);
     await first.getByText('Visa undervisningstexten igen').click();
     await first.getByText(sample.moments[1].blocks[0].body).waitFor();
     await first.screenshot({path:shot('larstig-first-question.png'),fullPage:true});
+    await first.setViewportSize({width:1024,height:768});
+    const back = await first.getByRole('link',{name:'Tillbaka'}).boundingBox();
+    const next = await first.getByRole('button',{name:'Nästa',exact:true}).boundingBox();
+    assert.ok(back.x < next.x && Math.abs(back.y + back.height/2 - next.y - next.height/2) < 1);
+    await first.screenshot({path:shot('larstig-ipad-landscape.png'),fullPage:true});
+    await first.setViewportSize({width:390,height:844});
     const oldForm = await first.locator('#trail-form').evaluate(form => Object.fromEntries(new FormData(form)));
     const wrongId = await first.locator('#trail-question').textContent().then(JSON.parse).then(x => x.options.find(o => o.label === 'Den kortare').id);
     const payload = {...oldForm,action:'answer',choice:wrongId};
