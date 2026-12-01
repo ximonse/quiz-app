@@ -62,6 +62,9 @@ async function saveDraft(page, document) {
 }
 async function preview(page) {
     await page.getByRole('link',{name:'Förhandsgranska utkast'}).click();
+    await page.getByRole('heading',{name:'Lärandemål'}).waitFor();
+    assert.equal(await page.locator('.ls-goals').textContent(),sample.learningGoals[0]);
+    assert.equal(await page.locator('.ls-goals + p').textContent(),sample.moments[0].blocks[0].body);
     await advance(page);
     await advance(page);
     await advance(page, 'Den längre');

@@ -37,3 +37,5 @@ Lärarvyn har ett formulär för att justera innehåll och frågor i befintliga 
 I befintliga utkast kan läraren också lägga till och ta bort moment och frågor. Introduktion och avslut ligger kvar. Nya bildfrågor använder lärarens redan uppladdade bilder.
 
 Lärarvyn använder Lärstigs grafiska profil med en momentlista och en arbetsyta för valt moment. Sparning och förhandsgranskning ligger i sidhuvudet.
+
+Elevvyns introduktion visar en rubrik för lärandemålen och placerar målen före startinstruktionen.
