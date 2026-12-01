@@ -49,11 +49,15 @@ function trailImport(string $json, string $teacher): array {
     $moments = trailList($doc['moments'] ?? null,2,20,'moments');
     $momentIds = $blockIds = $texts = [];
     foreach ($moments as &$moment) {
-        $moment = trailObject($moment,['id','label','title','blocks'],'Momentet');
+        $moment = trailObject($moment,['id','label','title','blocks','workIcon'],'Momentet');
         trailUniqueId($moment['id'] ?? null,$momentIds);
         $moment['title'] = aiText($moment['title'] ?? null,'moment.title',160);
         if (!in_array($moment['label'] ?? null,['prepare','read','watch','do','practice','finish'],true)) {
             throw new QuizAiError('Momentet behöver en giltig etikett.');
+        }
+        if (array_key_exists('workIcon',$moment) && ($moment['label'] !== 'do' ||
+            !in_array($moment['workIcon'],['pencil','tools','run','binoculars','hands'],true))) {
+            throw new QuizAiError('Välj en giltig arbetsikon för ett Gör-moment.');
         }
         $moment['blocks'] = trailList($moment['blocks'] ?? null,1,20,'blocks');
         foreach ($moment['blocks'] as &$block) {

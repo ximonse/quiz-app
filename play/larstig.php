@@ -126,6 +126,13 @@ $icons = [
     'practice'=>'<path d="M20 7a9 9 0 1 0 1 8M20 2v5h-5"/>',
     'finish'=>'<path d="M5 22V3h14l-3 5 3 5H5"/>',
 ];
+$workIcons = [
+    'pencil'=>$icons['do'],
+    'tools'=>'<path d="m3 20 9-9m-6-6 3-3 4 4-3 3zm9 7 6 6-3 3-6-6m1-6 4-4 4 4-4 4"/>',
+    'run'=>'<circle cx="16" cy="4" r="2"/><path d="m7 11 4-4 3 2 2 4h4m-7-4-3 6 4 2-1 5m-3-7-3 4H3"/>',
+    'binoculars'=>'<circle cx="6" cy="16" r="4"/><circle cx="18" cy="16" r="4"/><path d="m2 15 2-7h4l2 7m4 0 2-7h4l2 7m-12 0h4"/>',
+    'hands'=>'<path d="M12 14V5a1 1 0 0 1 2 0v5-7a1 1 0 0 1 2 0v7-5a1 1 0 0 1 2 0v6-3a1 1 0 0 1 2 0v5c0 5-2 8-6 8h-2c-2 0-3-1-4-3l-3-4a2 2 0 0 1 3-2l2 2"/>',
+];
 $icon = static fn(string $shape): string => '<svg class="ls-icon" viewBox="0 0 24 24" aria-hidden="true">'.$shape.'</svg>';
 $readText = match ($block['type']) {
     'question' => $question['prompt'],
@@ -155,7 +162,7 @@ $readText = match ($block['type']) {
             <span>Repetera</span></li>
     <?php endif; ?>
     <li class="ls-step" <?= $current ? 'aria-current="step"' : '' ?> data-state="<?= $done ? 'done' : 'pending' ?>">
-        <span class="ls-step-icon" aria-hidden="true"><?= $icon($icons[$entry['label']]) ?></span>
+        <span class="ls-step-icon" aria-hidden="true"><?= $icon($workIcons[$entry['workIcon'] ?? ''] ?? $icons[$entry['label']]) ?></span>
         <span><?= $escape($labels[$entry['label']]) ?></span>
         <?php if ($done): ?><span class="ls-step-state" aria-label="Klart">✓</span><?php endif; ?>
     </li>
@@ -207,7 +214,7 @@ $readText = match ($block['type']) {
 <?php endif; ?>
 <?php if ($revisiting): ?>
 <nav class="ls-nav" aria-label="Tidigare steg">
-<?php if ($revisit > 0): ?><a class="ls-button" href="<?= $escape($url.'&review='.($revisit-1)) ?>">Tillbaka</a><?php endif; ?>
+<?php if ($revisit > 0): ?><a class="ls-button ls-back" href="<?= $escape($url.'&review='.($revisit-1)) ?>">Tillbaka</a><?php endif; ?>
 <a class="ls-button ls-button--primary" href="<?= $escape($url) ?>">Till sparad position</a>
 </nav>
 <?php elseif (!$atEnd): ?>
@@ -268,7 +275,7 @@ $readText = match ($block['type']) {
     alt="<?= $escape($question['image']['alt']) ?>"></figure>
 <?php endif; ?>
 <?php if ($usesBoard): ?>
-<h3><?= $escape($readText) ?></h3>
+<h3 class="ls-question-prompt"><?= $escape($readText) ?></h3>
 <p><?= $questionType === 'sort' ? 'Flytta föremålen till rätt fält.' : 'Lägg föremålen i rätt ordning på linjen.' ?>
 Du kan välja ett föremål med Enter eller mellanslag och sedan välja plats.</p>
 <div id="trail-sort" class="sort-board">
@@ -280,7 +287,7 @@ Du kan välja ett föremål med Enter eller mellanslag och sedan välja plats.</
 <?php else: ?><div class="sort-fields"></div><?php endif; ?>
 <div class="sort-tray" data-field="" tabindex="0" aria-label="Objekt som inte ligger i något fält"></div></div>
 <?php elseif ($isPicture): ?>
-<h3><?= $escape($readText) ?></h3>
+<h3 class="ls-question-prompt"><?= $escape($readText) ?></h3>
 <p><?= $question['multiple'] ? 'Välj alla bilder som stämmer.' : 'Välj en bild.' ?></p>
 <div id="trail-pictures"></div>
 <?php else: ?><div id="trail-choice"></div><?php endif; ?>
@@ -290,7 +297,7 @@ Du kan välja ett föremål med Enter eller mellanslag och sedan välja plats.</
     <?= $manual && !$feedback ? '' : 'hidden' ?>>Kontrollera svaret</button>
 <?php if ($feedback): ?>
 <div class="ls-feedback" tabindex="-1" data-state="<?= $feedback['correct'] ? 'correct' : 'retry' ?>" id="trail-feedback">
-    <strong><?= $feedback['correct'] ? 'Rätt svar' : 'Försök att se sambandet' ?></strong>
+    <strong><?= $feedback['correct'] ? 'Rätt svar' : 'Tänk efter' ?></strong>
     <?php if ($usesBoard): ?><p><?= $feedback['right'] ?> av <?= $feedback['total'] ?> <?= $questionType === 'order' ? 'i rätt ordning' : 'rätt placerade' ?>.</p><?php endif; ?>
     <?php if ($isPicture): ?><p><?= $feedback['right'] ?> rätt valda, <?= $feedback['wrong'] ?> fel valda och <?= $feedback['missed'] ?> missade.</p><?php endif; ?>
     <p><?= $escape($feedback['correct'] ? ($block['correctFeedback'] ?? 'Du kan gå vidare.') :
@@ -298,13 +305,11 @@ Du kan välja ett föremål med Enter eller mellanslag och sedan välja plats.</
 </div>
 <?php endif; ?>
 <?php endif; ?>
-<?php if ($showNext || $canRetry || $frontier>0 || $block['type'] === 'checklist'): ?>
 <div class="ls-nav">
-<?php if ($frontier>0): ?><a class="ls-button" href="<?= $escape($url.'&review='.($frontier-1)) ?>">Tillbaka</a><?php endif; ?>
+<?php if ($frontier>0): ?><a class="ls-button ls-back" href="<?= $escape($url.'&review='.($frontier-1)) ?>">Tillbaka</a><?php endif; ?>
 <?php if ($canRetry): ?><button name="action" value="retry" class="ls-button ls-button--secondary">Försök igen</button><?php endif; ?>
-<?php if ($showNext || $block['type'] === 'checklist'): ?><button name="action" value="next" class="ls-button ls-button--primary" <?= $showNext ? '' : 'disabled' ?>><?= $nextLabel ?></button><?php endif; ?>
+<button name="action" value="next" class="ls-button ls-button--primary" <?= $showNext ? '' : 'disabled' ?>><?= $showNext ? $nextLabel : 'Nästa' ?></button>
 </div>
-<?php endif; ?>
 </form>
 <?php elseif ($preview): ?><p role="status">Förhandsgranskningen är genomförd. Du kan publicera utkastet.</p>
 <?php else: ?><a href="../student/">Mina uppgifter</a><?php endif; ?>

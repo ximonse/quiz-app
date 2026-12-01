@@ -1113,6 +1113,9 @@
             "finish"
           ]
         },
+        "workIcon": {
+          "enum": ["pencil", "tools", "run", "binoculars", "hands"]
+        },
         "title": {
           "type": "string",
           "minLength": 1,
@@ -1134,6 +1137,11 @@
         "title",
         "blocks"
       ],
+      "dependentSchemas": {
+        "workIcon": {
+          "properties": {"label": {"const": "do"}}
+        }
+      },
       "additionalProperties": false
     }
   }

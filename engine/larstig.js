@@ -167,7 +167,7 @@ function initTrailForm(trailForm) {
                     feedback,
                     speakOptions: label => ({'data-speak': label}),
                     onAnswer: submitChoice
-                }, h('h3', null, prompt))
+                }, h('h3', {className: 'ls-question-prompt'}, prompt))
             ));
         }
         document.getElementById('trail-feedback')?.focus({preventScroll: true});

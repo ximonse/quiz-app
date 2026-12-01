@@ -20,9 +20,9 @@
 .larstig * { box-sizing: border-box; }
 .larstig .ls-shell { max-width: 760px; margin: auto; }
 .larstig .ls-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 16px; }
-.larstig h1, .larstig h2, .larstig h3 { margin: 0 0 12px; line-height: 1.25; letter-spacing: -.02em; }
-.larstig h1 { font-size: clamp(1.5rem, 3.5vw, 2rem); }
-.larstig h2 { font-size: 1.35rem; }
+.larstig h1, .larstig h2, .larstig h3 { margin: 0 0 12px; line-height: 1.25; letter-spacing: -.02em; font-weight: 500; }
+.larstig #moment, .larstig .ls-question-prompt { font-family: Georgia, "Times New Roman", serif; }
+.larstig #moment { font-size: clamp(1.8rem, 3.8vw, 2.45rem); }
 .larstig p { margin: 0 0 12px; max-width: 68ch; white-space: pre-line; }
 .larstig a { color: #315d82; }
 .larstig .ls-card { padding: clamp(16px, 3vw, 28px); border: 1px solid var(--border); border-radius: 10px; background: var(--ls-surface); }
@@ -47,7 +47,7 @@
 .larstig .ls-button--primary { background: var(--ls-accent); color: #fff; border-color: var(--ls-accent); }
 .larstig .ls-button--quiet { color: #315d82; margin-bottom: 12px; }
 .larstig :where(button, a, summary):focus-visible { outline: 3px solid #315d82; outline-offset: 3px; }
-.larstig .ls-nav { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
+.larstig .ls-nav { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
 .larstig #trail-choice button { display: block; width: 100%; text-align: left; margin: 0 0 8px; }
 .larstig #trail-choice button:not(:disabled):hover { background: var(--ls-subtle); }
 .larstig #trail-choice button:disabled { cursor: default; }
@@ -91,9 +91,9 @@
 .larstig .ls-worklist label input { flex: 0 0 20px; }
 .larstig .ls-worklist label span:first-of-type { overflow-wrap: anywhere; }
 .larstig .ls-worklist li[data-state='Aktuell'] { background: var(--ls-subtle); color: var(--text-primary); }
-.larstig .ls-worklist li[data-state='Kommer sedan'], .larstig .ls-worklist li[data-state='Klar'] { color: var(--ls-muted); }
+.larstig .ls-worklist li[data-state='Klar'] { color: var(--ls-muted); }
 
-.larstig .ls-header h1 { flex: 1; margin: 0; }
+.larstig .ls-header h1 { flex: 1; margin: 0; color: var(--ls-muted); font-size: clamp(1.125rem, 2vw, 1.25rem); letter-spacing: 0; }
 .larstig .ls-header > a { flex-basis: 100%; }
 .larstig .ls-icon { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .larstig .ls-listen, .larstig .ls-extras summary { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 6px; background: transparent; color: #315d82; cursor: pointer; }
@@ -103,3 +103,10 @@
 .larstig .ls-film { margin-bottom: 20px; }
 .larstig .ls-film video, .larstig .ls-film iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; background: var(--ls-subtle); }
 .larstig .ls-visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.larstig .ls-card { font-size: clamp(1.2rem, 2.15vw, 1.375rem); }
+.larstig .ls-card h3 { font-size: clamp(1.44rem, 2.56vw, 1.6rem); }
+.larstig .ls-step[data-state='pending']:not([aria-current]) { color: #656f77; }
+.larstig .ls-step[data-state='pending']:not([aria-current]) .ls-step-icon { background: #edf0f2; color: #737d84; }
+.larstig .ls-worklist li[data-state='Kommer sedan'] { color: #68737b; }
+.larstig .ls-nav .ls-back { margin-inline-end: auto; }
