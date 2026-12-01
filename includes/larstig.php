@@ -20,6 +20,7 @@ function trailDb(): PDO {
     $db->exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000');
     if ((int)$db->query('PRAGMA user_version')->fetchColumn() === 0) {
         trailTransaction($db, static function () use ($db) {
+            if ((int)$db->query('PRAGMA user_version')->fetchColumn() !== 0) return;
             $db->exec("
                 CREATE TABLE IF NOT EXISTS trails (
                     id TEXT PRIMARY KEY, teacher TEXT NOT NULL, draft TEXT NOT NULL,
@@ -49,7 +50,16 @@ function trailDb(): PDO {
             ");
         });
     }
-    if ((int)$db->query('PRAGMA user_version')->fetchColumn() !== 1) {
+    if ((int)$db->query('PRAGMA user_version')->fetchColumn() === 1) {
+        trailTransaction($db, static function () use ($db) {
+            if ((int)$db->query('PRAGMA user_version')->fetchColumn() === 1) {
+                $db->exec("ALTER TABLE trail_attempts ADD COLUMN phase TEXT NOT NULL DEFAULT 'work';
+                    ALTER TABLE trail_attempts ADD COLUMN support INTEGER NOT NULL DEFAULT 0;
+                    PRAGMA user_version=2");
+            }
+        });
+    }
+    if ((int)$db->query('PRAGMA user_version')->fetchColumn() !== 2) {
         throw new QuizAiError('Lärstigs databasversion stöds inte.', 503);
     }
     return $db;
@@ -104,13 +114,19 @@ function trailPublish(PDO $db, string $teacher, string $id, string $revision): v
         if (!hash_equals($row['draft_revision'],$revision)) {
             throw new QuizAiError('Utkastet har ändrats. Ladda om och granska igen.',409);
         }
+        $document = json_decode($row['draft'],true,flags:JSON_THROW_ON_ERROR);
+        foreach (trailBlocks($document) as $block) {
+            if (($block['resource']['kind'] ?? null) === 'placeholder') {
+                throw new QuizAiError('Byt ut resursplatshållarna före publicering.');
+            }
+        }
         trailQuery($db, 'INSERT OR IGNORE INTO trail_versions (id,trail,document) VALUES (?,?,?)', [$revision,$id,$row['draft']]);
         trailQuery($db, 'UPDATE trails SET published=? WHERE id=? AND teacher=?', [$revision,$id,$teacher]);
     });
 }
 
 function trailEmptyState(): array {
-    return ['position'=>0,'finished'=>false,'feedback'=>null,'attempts'=>0,'results'=>[]];
+    return ['position'=>0,'finished'=>false,'feedback'=>null,'attempts'=>0,'results'=>[],'queue'=>[],'completed'=>[],'checks'=>[]];
 }
 
 function trailBlocks(array $document): array {
@@ -128,12 +144,41 @@ function trailOptions(array $block): array {
     return $options;
 }
 
-function trailApply(array $document, array $state, string $action, string $choice): array {
+function trailRepeating(array $blocks, array $state): bool {
+    return $state['position'] === count($blocks)-1 && !empty($state['queue']);
+}
+
+function trailCurrentBlock(array $blocks, array $state): array {
+    if (!trailRepeating($blocks,$state)) return $blocks[$state['position']];
+    $byId = array_column($blocks,null,'id');
+    return $byId[$state['queue'][0]];
+}
+
+function trailMayRetry(array $document, array $state): bool {
+    return $state['feedback'] && !$state['feedback']['correct'] &&
+        $state['attempts'] <= $document['settings']['maxImmediateRetries'];
+}
+
+function trailMayAdvance(array $document, array $block, array $state, bool $repeating): bool {
+    if ($block['type'] === 'question') {
+        return $state['feedback'] && ($state['feedback']['correct'] ||
+            (!$repeating && !$document['settings']['requireCorrect']) || !trailMayRetry($document,$state));
+    }
+    if ($block['type'] === 'checklist') {
+        $required = array_column(array_filter($block['items'],static fn($item)=>$item['required']),'id');
+        return !array_diff($required,$state['checks'][$block['id']] ?? []);
+    }
+    return true;
+}
+
+function trailApply(array $document, array $state, string $action, string $choice, array $checked = [], bool $usedSupport = false): array {
     if ($state['finished']) throw new QuizAiError('Lärstigen är redan genomförd.',409);
+    $state += trailEmptyState();
     $blocks = trailBlocks($document);
-    $block = $blocks[$state['position']];
+    $repeating = trailRepeating($blocks,$state);
+    $block = trailCurrentBlock($blocks,$state);
+    $id = $block['id'];
     $feedback = $state['feedback'];
-    $canRetry = $feedback && !$feedback['correct'] && $state['attempts'] <= $document['settings']['maxImmediateRetries'];
     $attempt = null;
     if ($action === 'answer' && $block['type'] === 'question' && !$feedback) {
         $options = trailOptions($block);
@@ -141,14 +186,23 @@ function trailApply(array $document, array $state, string $action, string $choic
         $correct = $options[$choice] === $block['source']['item']['description'];
         $state['feedback'] = ['selectedId'=>$choice,'correct'=>$correct];
         $state['attempts']++;
-        $attempt = [$block['id'],$state['attempts'],$choice,(int)$correct,time()];
-    } elseif ($action === 'retry' && $canRetry) {
+        $attempt = [$id,$choice,(int)$correct,time(),$repeating ? 'review' : 'work',(int)($usedSupport && isset($block['supportTextBlockId']))];
+    } elseif ($action === 'retry' && trailMayRetry($document,$state)) {
         $state['feedback'] = null;
-    } elseif ($action === 'next' && ($block['type'] !== 'question' ||
-        ($feedback && ($feedback['correct'] || !$document['settings']['requireCorrect'] || !$canRetry)))) {
-        if ($feedback) $state['results'][$block['id']] = $feedback['correct'] ? 'correct' : 'unresolved';
-        $state['finished'] = $state['position'] === count($blocks)-1;
-        if (!$state['finished']) $state['position']++;
+    } elseif ($action === 'checklist' && $block['type'] === 'checklist') {
+        $state['checks'][$id] = array_values(array_intersect(array_column($block['items'],'id'),$checked));
+    } elseif ($action === 'next' && trailMayAdvance($document,$block,$state,$repeating)) {
+        if ($feedback) {
+            $state['results'][$id] = $feedback['correct'] ? 'correct' : 'unresolved';
+            if (!$repeating && !$feedback['correct'] && $document['settings']['repeatWrongAtEnd']) $state['queue'][] = $id;
+        }
+        if (in_array($block['type'],['video','practical'],true)) $state['completed'][$id] = 'self_reported';
+        if ($repeating) {
+            array_shift($state['queue']);
+        } else {
+            $state['finished'] = $state['position'] === count($blocks)-1;
+            if (!$state['finished']) $state['position']++;
+        }
         $state['feedback'] = null;
         $state['attempts'] = 0;
     } else {
@@ -174,11 +228,11 @@ function trailSession(PDO $db, string $id, array $student): array {
     });
 }
 
-function trailProgress(PDO $db, string $id, array $student, int $revision, string $request, string $action, string $choice): void {
-    trailTransaction($db, static function () use ($db,$id,$student,$revision,$request,$action,$choice) {
+function trailProgress(PDO $db, string $id, array $student, int $revision, string $request, string $action, string $choice, array $checked = [], bool $usedSupport = false): void {
+    trailTransaction($db, static function () use ($db,$id,$student,$revision,$request,$action,$choice,$checked,$usedSupport) {
         trailGet($db,$id,$student['teacher_id']);
         $key = [$id,$student['id']];
-        $fingerprint = hash('sha256',json_encode([$revision,$action,$choice],JSON_THROW_ON_ERROR));
+        $fingerprint = hash('sha256',json_encode([$revision,$action,$choice,...($action === 'checklist' ? [$checked] : ($usedSupport ? [true] : []))],JSON_THROW_ON_ERROR));
         $receipt = trailRow($db,'SELECT fingerprint FROM trail_receipts WHERE trail=? AND student=? AND request=?',[...$key,$request]);
         if ($receipt) {
             if (!hash_equals($receipt['fingerprint'],$fingerprint)) throw new QuizAiError('Försöket matchar inte den sparade handlingen.',409);
@@ -188,8 +242,14 @@ function trailProgress(PDO $db, string $id, array $student, int $revision, strin
             JOIN trail_versions v ON v.id=s.version WHERE s.trail=? AND s.student=?',$key);
         if (!$session || (int)$session['revision'] !== $revision) throw new QuizAiError('Lärstigen har ändrats i en annan flik. Öppna den sparade positionen.',409);
         [$state,$attempt] = trailApply(json_decode($session['document'],true,flags:JSON_THROW_ON_ERROR),
-            json_decode($session['state'],true,flags:JSON_THROW_ON_ERROR),$action,$choice);
-        if ($attempt) trailQuery($db,'INSERT INTO trail_attempts VALUES (?,?,?,?,?,?,?)',[...$key,...$attempt]);
+            json_decode($session['state'],true,flags:JSON_THROW_ON_ERROR),$action,$choice,$checked,$usedSupport);
+        if ($attempt) {
+            $number = (int)trailQuery($db,'SELECT COALESCE(MAX(number),0)+1 FROM trail_attempts WHERE trail=? AND student=? AND block=?',
+                [...$key,$attempt[0]])->fetchColumn();
+            [$block,$option,$correct,$created,$phase,$support] = $attempt;
+            trailQuery($db,'INSERT INTO trail_attempts (trail,student,block,number,choice,correct,created,phase,support)
+                VALUES (?,?,?,?,?,?,?,?,?)',[...$key,$block,$number,$option,$correct,$created,$phase,$support]);
+        }
         trailQuery($db,'UPDATE trail_sessions SET revision=revision+1,state=? WHERE trail=? AND student=?',
             [json_encode($state,JSON_THROW_ON_ERROR),...$key]);
         trailQuery($db,'INSERT INTO trail_receipts VALUES (?,?,?,?)',[...$key,$request,$fingerprint]);

@@ -54,3 +54,9 @@ Webbläsare: installera med `npm ci --prefix tests/browser --ignore-scripts`, k�
 För manuell visuell QA kör `python tests/classroom-http.test.py --serve`. Kommandot skriver ut en lokal URL och syntetiska inloggningsuppgifter; den temporära kopian innehåller inga riktiga konton eller quiz. Använd en separat testflik. Avsluta med Ctrl+C så att servern och kopian städas bort.
 
 Skärmbilder finns i den ignorerade mappen `tests/browser/screenshots/`. Testerna emulerar även touch och mobila skärmstorlekar, men kör Chromium; en fysisk iPad med Safari kräver separat kontroll.
+
+## Lärstig lokalt
+
+Lärstig använder PDO_SQLITE och LARSTIG_DATA_DIR. Använd en separat katalog utanför serverns webbrot, med skrivåtkomst för PHP-processen. När variabeln är konfigurerad visas Lärstigar i lärarens Innehåll. Databasen skapas automatiskt vid första användningen. Windows-installationens medföljande PDO-driver kan laddas med PHP-flaggorna -d extension_dir=<PHP-installationens ext-katalog> -d extension=pdo_sqlite. Webbläsarprovet använder en disponibel katalog och kan köras med node tests/browser/larstig.js.
+
+Inför elevdrift måste driftens PHP ha stöd för PDO_SQLITE. Kontrollera beständig lokal disk, katalogbehörighet, backup och återläsning. En konsistent kopia kan tas med SQLite VACUUM INTO och verifieras med PRAGMA integrity_check i en separat testkatalog. Lagringskatalogen behöver ingå i driftens egen backup och står utanför kodens SFTP-mirror.

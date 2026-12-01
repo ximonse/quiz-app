@@ -41,9 +41,9 @@ function trailImport(string $json, string $teacher): array {
         throw new QuizAiError('estimatedMinutes måste vara ett heltal mellan 1 och 240.');
     }
     $settings = trailObject($doc['settings'] ?? [],['requireCorrect','repeatWrongAtEnd','maxImmediateRetries'],'Inställningarna');
-    $settings += ['requireCorrect'=>false,'repeatWrongAtEnd'=>false,'maxImmediateRetries'=>2];
-    if (!is_bool($settings['requireCorrect']) || !in_array($settings['maxImmediateRetries'],[2,3],true) || $settings['repeatWrongAtEnd'] !== false) {
-        throw new QuizAiError('Använd requireCorrect som boolean, två eller tre direkta omförsök och repeatWrongAtEnd som false i denna etapp.');
+    $settings += ['requireCorrect'=>false,'repeatWrongAtEnd'=>true,'maxImmediateRetries'=>2];
+    if (!is_bool($settings['requireCorrect']) || !in_array($settings['maxImmediateRetries'],[2,3],true) || !is_bool($settings['repeatWrongAtEnd'])) {
+        throw new QuizAiError('Ange true eller false för requireCorrect och repeatWrongAtEnd samt två eller tre direkta omförsök.');
     }
     $doc['settings'] = $settings;
     $moments = trailList($doc['moments'] ?? null,2,20,'moments');
@@ -61,8 +61,12 @@ function trailImport(string $json, string $teacher): array {
             $allowed = match ($type) {
                 'introduction','text' => ['body'],
                 'conclusion' => ['summary','nextAction'],
+                'checklist' => ['items'],
+                'image' => ['resource','alt','caption'],
+                'video' => ['resource','title','description','instruction','minutes'],
+                'practical' => ['instruction','criteria'],
                 'question' => ['source','supportTextBlockId','correctFeedback','incorrectFeedback'],
-                default => throw new QuizAiError('Den här etappen stöder introduktion, text, flerval och avslut.'),
+                default => throw new QuizAiError('Blocktypen stöds inte.'),
             };
             $block = trailObject($block,['id','type',...$allowed],'Blocket');
             trailUniqueId($block['id'] ?? null,$blockIds);
@@ -71,6 +75,8 @@ function trailImport(string $json, string $teacher): array {
             } elseif ($type === 'conclusion') {
                 $block['summary'] = aiText($block['summary'] ?? null,'summary',1500);
                 $block['nextAction'] = aiText($block['nextAction'] ?? null,'nextAction',400);
+            } elseif (in_array($type,['checklist','image','video','practical'],true)) {
+                $block = trailImportActivity($block,$teacher);
             } else {
                 $block['body'] = aiText($block['body'] ?? null,'body',$type === 'text' ? 6000 : 3000);
                 if ($type === 'text') $texts[$block['id']] = true;
@@ -114,4 +120,61 @@ function trailDraftJson(string $stored): string {
         unset($block);
     }
     return json_encode($document,JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
+}
+
+function trailImportActivity(array $block, string $teacher): array {
+    $type = $block['type'];
+    if ($type === 'checklist') {
+        $ids = [];
+        $items = trailList($block['items'] ?? null,1,20,'items');
+        foreach ($items as &$item) {
+            $item = trailObject($item,['id','label','required'],'Materialraden');
+            trailUniqueId($item['id'] ?? null,$ids);
+            if (!is_bool($item['required'] ?? null)) throw new QuizAiError('Ange true eller false för required.');
+            $item['label'] = aiText($item['label'] ?? null,'label',160);
+        }
+        $block['items'] = $items;
+        return $block;
+    }
+    if ($type === 'practical') {
+        $block['instruction'] = aiText($block['instruction'] ?? null,'instruction',1500);
+        $block['criteria'] = array_map(fn($value)=>aiText($value,'criteria',300),
+            trailList($block['criteria'] ?? null,1,10,'criteria'));
+        return $block;
+    }
+    $resource = $block['resource'] ?? null;
+    $kind = is_array($resource) ? ($resource['kind'] ?? null) : null;
+    if ($kind === 'placeholder') {
+        $resource = trailObject($resource,['kind','note'],'Platshållaren');
+        $resource['note'] = aiText($resource['note'] ?? null,'note',500);
+    } elseif ($type === 'image' && $kind === 'asset') {
+        $resource = trailObject($resource,['kind','image'],'Bilden');
+        $resource['image'] = aiValidateImage($resource['image'] ?? null,$teacher);
+        if (!$resource['image']) throw new QuizAiError('Ange en uppladdad bild.');
+    } elseif ($type === 'video' && $kind === 'link') {
+        $resource = trailObject($resource,['kind','url'],'Filmlänken');
+        $url = aiText($resource['url'] ?? null,'url',2048);
+        $parts = parse_url($url);
+        if (!filter_var($url,FILTER_VALIDATE_URL) || ($parts['scheme'] ?? null) !== 'https' ||
+            !isset($parts['host']) || isset($parts['user']) || isset($parts['pass'])) {
+            throw new QuizAiError('Ange en HTTPS-filmlänk utan inloggningsuppgifter.');
+        }
+        $resource['url'] = $url;
+    } else {
+        throw new QuizAiError('Välj en resurs av rätt typ eller en platshållare.');
+    }
+    $block['resource'] = $resource;
+    if ($type === 'image') {
+        $block['alt'] = aiText($block['alt'] ?? null,'alt',500);
+        if (array_key_exists('caption',$block)) $block['caption'] = aiText($block['caption'],'caption',500);
+    } else {
+        $block['title'] = aiText($block['title'] ?? null,'title',300);
+        $block['instruction'] = aiText($block['instruction'] ?? null,'instruction',1000);
+        if (array_key_exists('description',$block)) $block['description'] = aiText($block['description'],'description',600);
+        if (array_key_exists('minutes',$block) &&
+            (!is_int($block['minutes']) || $block['minutes']<1 || $block['minutes']>180)) {
+            throw new QuizAiError('Filmlängden behöver vara 1–180 minuter.');
+        }
+    }
+    return $block;
 }
