@@ -4,6 +4,29 @@
     const raw = document.getElementById('trail-json');
     const root = document.getElementById('trail-fields');
     let draft;
+    const ownedImages = JSON.parse(root.dataset.images || '[]');
+    const questionTypes = [['fact','Faktafråga'], ['glossary','Glosfråga'], ['sort','Sorteringsfråga'],
+        ['order','Ordningsfråga'], ['image_choice','Bildfråga']];
+    const momentTypes = [['prepare','Material'], ['read','Läs'], ['watch','Titta'],
+        ['do','Gör'], ['practice','Träna'], ['finish','Färdig']];
+
+    function newId(prefix) {
+        const bytes = crypto.getRandomValues(new Uint8Array(8));
+        return prefix + '-' + Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+    }
+
+    function newQuestion(quizType) {
+        const items = {
+            fact: () => ({concept:'', description:'', wrong_options:[]}),
+            glossary: () => ({sentence:'', word:'', translation:'', wrong_options:[]}),
+            sort: () => ({question:'', fields:[{id:'a',title:''},{id:'b',title:''}],
+                objects:[{id:'one',text:'',field:'a'},{id:'two',text:'',field:'b'}]}),
+            order: () => ({question:'', objects:[{id:'one',text:''},{id:'two',text:''}]}),
+            image_choice: () => ({question:'', choices:[{id:'a',image:{file:'',alt:''},correct:true},
+                {id:'b',image:{file:'',alt:''},correct:false}]})
+        };
+        return {id:newId('question'), type:'question', source:{kind:'inline', quizType, item:items[quizType]()}};
+    }
 
     function add(parent, tag, text) {
         const node = document.createElement(tag);
@@ -53,11 +76,20 @@
         return fieldset;
     }
 
-    function picture(parent, image) {
+    function picture(parent, image, chooseFile = false) {
         if (!image) return;
         const preview = add(parent, 'img');
-        preview.src = '../api/question-image.php?file=' + encodeURIComponent(image.file);
-        preview.alt = image.alt;
+        function showImage() {
+            preview.hidden = !image.file;
+            if (image.file) preview.src = '../api/question-image.php?file=' + encodeURIComponent(image.file);
+            preview.alt = image.alt;
+        }
+        showImage();
+        if (chooseFile) {
+            const files = [...new Set([image.file, ...ownedImages].filter(Boolean))];
+            field(parent, 'Välj bild', image.file, file => { image.file = file; showImage(); },
+                [['', 'Välj en uppladdad bild'], ...files.map((file, index) => [file, 'Bild ' + (index + 1)])]);
+        }
         edit(parent, image, 'alt', 'Alternativtext').addEventListener('input', event => {
             preview.alt = event.target.value;
         });
@@ -139,7 +171,7 @@
         if (quizType === 'order') orderedItems(parent, item.objects);
         if (quizType === 'image_choice') item.choices.forEach((choice, index) => {
             const row = group(parent, 'Svarsalternativ ' + (index + 1));
-            picture(row, choice.image);
+            picture(row, choice.image, true);
             edit(row, choice, 'correct', 'Rätt alternativ', 'checkbox');
         });
         edit(parent, block, 'correctFeedback', 'Återkoppling vid rätt svar', 'textarea', true);
@@ -150,9 +182,10 @@
         video:'Film', practical:'Praktisk uppgift', question:'Fråga', conclusion:'Avslutning'};
     function blockFields(parent, block) {
         const panel = group(parent, names[block.type] ?? block.type);
+        panel.dataset.blockId = block.id;
         if (block.type === 'question') {
             question(panel, block);
-            return;
+            return panel;
         }
         if (block.type === 'checklist') {
             block.items.forEach((item, index) => {
@@ -181,25 +214,106 @@
         if (block.resource?.kind === 'placeholder') edit(panel, block.resource, 'note', 'Text för platshållaren');
     }
 
-    function render() {
+    function action(parent, title, handle) {
+        const button = add(parent, 'button', title);
+        button.type = 'button';
+        button.addEventListener('click', handle);
+        return button;
+    }
+
+    function removeButton(parent, title, message, remove) {
+        action(parent, title, () => {
+            if (window.confirm(message)) remove();
+        });
+    }
+
+    function showEditor(openIds, focusId) {
         root.replaceChildren();
+        add(root, 'h2', 'Redigera utkast');
+        edit(root, draft, 'title', 'Lärstigens titel');
+        edit(root, draft, 'audience', 'Målgrupp');
+        lines(root, draft, 'learningGoals', 'Lärandemål, ett per rad');
+
+        function refresh(momentId, blockId) {
+            const opened = new Set([...root.querySelectorAll('details[open]')].map(panel => panel.dataset.momentId));
+            if (momentId) opened.add(momentId);
+            sync();
+            showEditor(opened, blockId ?? momentId);
+        }
+
+        draft.moments.forEach((moment, index) => {
+            const panel = add(root, 'details');
+            panel.dataset.momentId = moment.id;
+            const heading = add(panel, 'summary', moment.title || 'Moment ' + (index + 1));
+            panel.open = openIds ? openIds.has(moment.id) : index === 0;
+            edit(panel, moment, 'title', 'Momentets titel').addEventListener('input', event => {
+                heading.textContent = event.target.value || 'Moment ' + (index + 1);
+            });
+            field(panel, 'Typ av moment', moment.label, value => {
+                moment.label = value;
+                if (value !== 'do') delete moment.workIcon;
+            }, momentTypes);
+            moment.blocks.forEach((block, blockIndex) => {
+                const fields = blockFields(panel, block);
+                if (block.type === 'question') {
+                    removeButton(fields, 'Ta bort fråga', 'Ta bort frågan från utkastet?', () => {
+                        if (moment.blocks.length === 1) {
+                            const replacement = {id:newId('text'), type:'text', body:''};
+                            moment.blocks[0] = replacement;
+                            refresh(moment.id, replacement.id);
+                        } else {
+                            moment.blocks.splice(blockIndex, 1);
+                            refresh(moment.id);
+                        }
+                    });
+                }
+            });
+            if (moment.blocks.length < 20) {
+                const availableTypes = ownedImages.length >= 2 ? questionTypes : questionTypes.filter(([key]) => key !== 'image_choice');
+                let type = 'fact';
+                field(panel, 'Frågetyp', type, value => { type = value; }, availableTypes);
+                action(panel, 'Lägg till fråga', () => {
+                    const block = newQuestion(type);
+                    const end = moment.blocks.findIndex(entry => entry.type === 'conclusion');
+                    moment.blocks.splice(end === -1 ? moment.blocks.length : end, 0, block);
+                    refresh(moment.id, block.id);
+                });
+                if (availableTypes.length < questionTypes.length) add(panel, 'p', 'En ny bildfråga kräver två uppladdade bilder.');
+            }
+            if (!moment.blocks.some(block => ['introduction','conclusion'].includes(block.type))) {
+                removeButton(panel, 'Ta bort moment', 'Ta bort momentet och alla dess frågor från utkastet?', () => {
+                    const removedIds = new Set(moment.blocks.map(block => block.id));
+                    draft.moments.splice(index, 1);
+                    for (const remaining of draft.moments) {
+                        for (const block of remaining.blocks) {
+                            if (removedIds.has(block.supportTextBlockId)) delete block.supportTextBlockId;
+                        }
+                    }
+                    refresh(draft.moments[Math.max(0, index - 1)].id);
+                });
+            }
+        });
+        if (draft.moments.length < 20) {
+            action(root, 'Lägg till moment', () => {
+                const id = newId('moment');
+                const block = {id:newId('text'), type:'text', body:''};
+                draft.moments.splice(draft.moments.length - 1, 0, {id,label:'read',title:'',blocks:[block]});
+                refresh(id, block.id);
+            });
+        }
+        if (focusId) {
+            const field = root.querySelector(`[data-block-id="${CSS.escape(focusId)}"] :is(input,textarea,select)`);
+            const summary = root.querySelector(`[data-moment-id="${CSS.escape(focusId)}"] > summary`);
+            (field || summary)?.focus();
+        }
+    }
+
+    function render() {
         root.hidden = true;
         try {
             draft = JSON.parse(json.value);
             if (!Array.isArray(draft?.moments) || !draft.moments.length) return false;
-            add(root, 'h2', 'Redigera utkast');
-            edit(root, draft, 'title', 'Lärstigens titel');
-            edit(root, draft, 'audience', 'Målgrupp');
-            lines(root, draft, 'learningGoals', 'Lärandemål, ett per rad');
-            draft.moments.forEach((moment, index) => {
-                const panel = add(root, 'details');
-                const heading = add(panel, 'summary', moment.title || 'Moment ' + (index + 1));
-                panel.open = index === 0;
-                edit(panel, moment, 'title', 'Momentets titel').addEventListener('input', event => {
-                    heading.textContent = event.target.value || 'Moment ' + (index + 1);
-                });
-                moment.blocks.forEach(block => blockFields(panel, block));
-            });
+            showEditor();
             root.hidden = false;
             return true;
         } catch {

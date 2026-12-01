@@ -33,3 +33,5 @@ Elevvyns rubriker har mellanvikt och skiljs från brödtexten främst genom stö
 Stegraden länkar till öppnade moment. Nästa vid återbesök bläddrar till följande sida.
 
 Lärarvyn har ett formulär för att justera innehåll och frågor i befintliga utkast. Formuläret använder samma sparning, validering och förhandsgranskning som JSON-redigeringen.
+
+I befintliga utkast kan läraren också lägga till och ta bort moment och frågor. Introduktion och avslut ligger kvar. Nya bildfrågor använder lärarens redan uppladdade bilder.
