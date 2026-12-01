@@ -28,4 +28,4 @@ Det syntetiska Chromium-provet gick igenom och verifierade bland annat att en fi
 
 Nästa-knappen visas även när ett svar eller arbetssteg återstår. Elevvyn har större instruktionstext, tydligare nedtoning och vänsterställd tillbaka-knapp. Gör-moment kan välja bland fem ikoner via utkastets JSON.
 
-Elevvyns rubriker har mellanvikt och skiljs från brödtexten främst genom större textstorlek. Huvudrubriken använder Georgia och löptexten är något större.
+Elevvyns rubriker har mellanvikt och skiljs från brödtexten främst genom större textstorlek. Det aktuella momentet har den stora rubriken i Georgia. Lärstigens titel visas mindre ovanför stegraden.

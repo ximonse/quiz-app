@@ -21,8 +21,7 @@
 .larstig .ls-shell { max-width: 760px; margin: auto; }
 .larstig .ls-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 16px; }
 .larstig h1, .larstig h2, .larstig h3 { margin: 0 0 12px; line-height: 1.25; letter-spacing: -.02em; font-weight: 500; }
-.larstig h1 { font-family: Georgia, "Times New Roman", serif; font-size: clamp(1.8rem, 3.8vw, 2.45rem); }
-.larstig h2 { font-size: clamp(1.65rem, 3.2vw, 2.05rem); }
+.larstig #moment { font-family: Georgia, "Times New Roman", serif; font-size: clamp(1.8rem, 3.8vw, 2.45rem); }
 .larstig p { margin: 0 0 12px; max-width: 68ch; white-space: pre-line; }
 .larstig a { color: #315d82; }
 .larstig .ls-card { padding: clamp(16px, 3vw, 28px); border: 1px solid var(--border); border-radius: 10px; background: var(--ls-surface); }
@@ -93,7 +92,7 @@
 .larstig .ls-worklist li[data-state='Aktuell'] { background: var(--ls-subtle); color: var(--text-primary); }
 .larstig .ls-worklist li[data-state='Klar'] { color: var(--ls-muted); }
 
-.larstig .ls-header h1 { flex: 1; margin: 0; }
+.larstig .ls-header h1 { flex: 1; margin: 0; color: var(--ls-muted); font-size: clamp(1.125rem, 2vw, 1.25rem); letter-spacing: 0; }
 .larstig .ls-header > a { flex-basis: 100%; }
 .larstig .ls-icon { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .larstig .ls-listen, .larstig .ls-extras summary { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 6px; background: transparent; color: #315d82; cursor: pointer; }
