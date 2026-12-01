@@ -51,4 +51,4 @@ jobs:
           curl -fsS --max-time 20 --cookie "larstig_stage=$cookie" "$url/assets/larstig.css?up=$GITHUB_RUN_ID" | grep 'ls-goals' >/dev/null
           curl -fsS --max-time 20 --cookie "larstig_stage=$cookie" "$url/engine/larstig.js?up=$GITHUB_RUN_ID" | grep 'ls-question-prompt' >/dev/null
           curl -fsS --max-time 20 --cookie "larstig_stage=$cookie" "$url/engine/larstig-editor.js?up=$GITHUB_RUN_ID" | grep 'Lägg till fråga' >/dev/null
-          echo 'PASS: Lektionsmål updated; app and SQLite remain protected.'
+          echo 'PASS: Lektionsmål and Tänk på updated; app and SQLite remain protected.'
