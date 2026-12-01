@@ -4,6 +4,17 @@
     const raw = document.getElementById('trail-json');
     const root = document.getElementById('trail-fields');
     let draft;
+    let activeId;
+    const selectionKey = 'larstig-editor:' + location.search;
+    try { activeId = sessionStorage.getItem(selectionKey); } catch {}
+    const status = document.getElementById('trail-editor-status');
+    const original = json.value;
+    document.getElementById('trail-preview')?.addEventListener('click', event => {
+        if (json.value === original) return;
+        event.preventDefault();
+        status.hidden = false;
+        status.textContent = 'Spara utkastet för att förhandsgranska dina ändringar.';
+    });
     const ownedImages = JSON.parse(root.dataset.images || '[]');
     const questionTypes = [['fact','Faktafråga'], ['glossary','Glosfråga'], ['sort','Sorteringsfråga'],
         ['order','Ordningsfråga'], ['image_choice','Bildfråga']];
@@ -169,11 +180,19 @@
             });
         }
         if (quizType === 'order') orderedItems(parent, item.objects);
-        if (quizType === 'image_choice') item.choices.forEach((choice, index) => {
-            const row = group(parent, 'Svarsalternativ ' + (index + 1));
-            picture(row, choice.image, true);
-            edit(row, choice, 'correct', 'Rätt alternativ', 'checkbox');
-        });
+        if (quizType === 'image_choice') {
+            const answers = add(parent, 'div');
+            answers.className = 'trail-answers';
+            item.choices.forEach((choice, index) => {
+                const row = group(answers, 'Svarsalternativ ' + (index + 1));
+                row.className = 'trail-answer';
+                row.dataset.correct = String(choice.correct);
+                picture(row, choice.image, true);
+                edit(row, choice, 'correct', 'Rätt alternativ', 'checkbox').addEventListener('input', () => {
+                    row.dataset.correct = String(choice.correct);
+                });
+            });
+        }
         edit(parent, block, 'correctFeedback', 'Återkoppling vid rätt svar', 'textarea', true);
         edit(parent, block, 'incorrectFeedback', 'Återkoppling vid felsvar', 'textarea', true);
     }
@@ -181,7 +200,8 @@
     const names = {introduction:'Introduktion', text:'Undervisningstext', checklist:'Checklista', image:'Bild',
         video:'Film', practical:'Praktisk uppgift', question:'Fråga', conclusion:'Avslutning'};
     function blockFields(parent, block) {
-        const panel = group(parent, names[block.type] ?? block.type);
+        const questionName = block.type === 'question' && questionTypes.find(([type]) => type === block.source.quizType)?.[1];
+        const panel = group(parent, questionName || names[block.type] || block.type);
         panel.dataset.blockId = block.id;
         if (block.type === 'question') {
             question(panel, block);
@@ -227,30 +247,61 @@
         });
     }
 
-    function showEditor(openIds, focusId) {
+    function showEditor(focusId) {
         root.replaceChildren();
-        add(root, 'h2', 'Redigera utkast');
-        edit(root, draft, 'title', 'Lärstigens titel');
-        edit(root, draft, 'audience', 'Målgrupp');
-        lines(root, draft, 'learningGoals', 'Lärandemål, ett per rad');
+        const sidebar = add(root, 'aside');
+        sidebar.className = 'trail-panel trail-sidebar';
+        add(sidebar, 'h2', 'Moment');
+        const list = add(sidebar, 'ul');
+        const workspace = add(root, 'section');
+        workspace.className = 'trail-panel trail-workspace';
+        workspace.setAttribute('aria-label', 'Redigera utkast');
+        const current = draft.moments.find(moment => moment.id === activeId) ?? draft.moments[0];
+        activeId = current.id;
+        try { sessionStorage.setItem(selectionKey, activeId); } catch {}
 
         function refresh(momentId, blockId) {
-            const opened = new Set([...root.querySelectorAll('details[open]')].map(panel => panel.dataset.momentId));
-            if (momentId) opened.add(momentId);
+            activeId = momentId;
             sync();
-            showEditor(opened, blockId ?? momentId);
+            showEditor(blockId ?? momentId);
         }
 
         draft.moments.forEach((moment, index) => {
-            const panel = add(root, 'details');
-            panel.dataset.momentId = moment.id;
-            const heading = add(panel, 'summary', moment.title || 'Moment ' + (index + 1));
-            panel.open = openIds ? openIds.has(moment.id) : index === 0;
-            edit(panel, moment, 'title', 'Momentets titel').addEventListener('input', event => {
-                heading.textContent = event.target.value || 'Moment ' + (index + 1);
+            const row = add(list, 'li');
+            const title = () => moment.title || 'Moment ' + (index + 1);
+            const selector = action(row, '', () => {
+                if (activeId === moment.id) return;
+                activeId = moment.id;
+                showEditor(moment.id);
+            });
+            selector.dataset.momentId = moment.id;
+            const symbol = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            symbol.setAttribute('viewBox', '0 0 24 24');
+            symbol.setAttribute('aria-hidden', 'true');
+            const path = document.createElementNS(symbol.namespaceURI, 'path');
+            const icons = {
+                prepare:'M4 7h16v13H4zM8 7V4h8v3',
+                read:'M12 5v15M3 4c4-1 7 0 9 2 2-2 5-3 9-2v15c-4-1-7 0-9 2-2-2-5-3-9-2z',
+                watch:'M4 5h16v14H4zm6 3 6 4-6 4z',
+                do:'m4 20 4-1L20 7l-4-4L4 15zM13 6l4 4',
+                practice:'M20 7a9 9 0 1 0 1 8M20 2v5h-5',
+                finish:'M5 22V3h14l-3 5 3 5H5'
+            };
+            path.setAttribute('d', icons[moment.label] ?? icons.read);
+            symbol.append(path);
+            selector.append(symbol);
+            const label = add(selector, 'span', title());
+            if (moment !== current) return;
+            selector.setAttribute('aria-current', 'true');
+            const panel = workspace;
+            const heading = add(panel, 'h2', title());
+            edit(panel, moment, 'title', 'Momentets titel').addEventListener('input', () => {
+                heading.textContent = title();
+                label.textContent = title();
             });
             field(panel, 'Typ av moment', moment.label, value => {
                 moment.label = value;
+                path.setAttribute('d', icons[value] ?? icons.read);
                 if (value !== 'do') delete moment.workIcon;
             }, momentTypes);
             moment.blocks.forEach((block, blockIndex) => {
@@ -294,16 +345,25 @@
             }
         });
         if (draft.moments.length < 20) {
-            action(root, 'Lägg till moment', () => {
+            action(sidebar, 'Lägg till moment', () => {
                 const id = newId('moment');
                 const block = {id:newId('text'), type:'text', body:''};
                 draft.moments.splice(draft.moments.length - 1, 0, {id,label:'read',title:'',blocks:[block]});
                 refresh(id, block.id);
             });
         }
+        const metadata = add(workspace, 'details');
+        metadata.className = 'trail-advanced';
+        add(metadata, 'summary', 'Lärstigens titel, målgrupp och mål');
+        edit(metadata, draft, 'title', 'Lärstigens titel').addEventListener('input', () => {
+            const title = document.getElementById('trail-title');
+            if (title) title.textContent = draft.title;
+        });
+        edit(metadata, draft, 'audience', 'Målgrupp');
+        lines(metadata, draft, 'learningGoals', 'Lärandemål, ett per rad');
         if (focusId) {
             const field = root.querySelector(`[data-block-id="${CSS.escape(focusId)}"] :is(input,textarea,select)`);
-            const summary = root.querySelector(`[data-moment-id="${CSS.escape(focusId)}"] > summary`);
+            const summary = root.querySelector(`[data-moment-id="${CSS.escape(focusId)}"]`);
             (field || summary)?.focus();
         }
     }

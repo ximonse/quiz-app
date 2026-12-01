@@ -269,6 +269,7 @@ async function preview(page) {
         await page.getByRole('heading',{name:'Färdig'}).waitFor();
     }
 
+    await teacher.getByRole('link',{name:/Alla lärstigar/}).click();
     await teacher.getByRole('link',{name:'Nytt utkast'}).click();
     await saveDraft(teacher,extended);
     const extendedId = new URL(teacher.url()).searchParams.get('id');
@@ -289,13 +290,15 @@ async function preview(page) {
         {number:5,phase:'review',support:0}
     ]);
     const newPupil = await browser.newPage();
+    await teacher.getByText('Avancerat',{exact:true}).click();
     await advance(teacher,'Avpublicera');
     await login(newPupil, 'Röd Ek Vind', extendedId);
     await newPupil.getByRole('alert').getByText('Lärstigen är inte tillgänglig.').waitFor();
     await resumed.reload();
     await resumed.getByRole('heading',{name:'Färdig'}).waitFor();
+    await teacher.getByText('Avancerat',{exact:true}).click();
     await advance(teacher,'Arkivera');
-    await teacher.getByText('Arkiverad lärstig',{exact:true}).waitFor();
+    await teacher.getByRole('button',{name:'Återställ som utkast'}).waitFor();
     await advance(teacher,'Återställ som utkast');
     assert.equal(await teacher.getByRole('link',{name:'Elevlänk'}).count(),0);
 
@@ -432,11 +435,20 @@ async function preview(page) {
     await advance(teacher,'Slutför');
     await teacher.getByText('Förhandsgranskningen är genomförd.',{exact:false}).waitFor();
     await teacher.getByRole('link',{name:'Till utkastet'}).click();
-    await teacher.getByRole('heading',{name:'Redigera utkast'}).waitFor();
+    await teacher.getByRole('region',{name:'Redigera utkast'}).waitFor();
     assert.equal(await teacher.getByLabel('Lärstig som JSON').isVisible(),false);
     const editor = teacher.locator('#trail-fields');
     await editor.getByRole('group',{name:'Introduktion'}).getByLabel('Text',{exact:true}).fill('Läs det här först.');
-    await editor.getByText('Längre kraftarm',{exact:true}).click();
+    await editor.getByRole('button',{name:'Längre kraftarm',exact:true}).click();
+    assert.equal(await editor.getByRole('group',{name:'Introduktion'}).count(),0);
+    await editor.getByRole('button',{name:'Förbered dig',exact:true}).click();
+    assert.equal(await editor.getByRole('group',{name:'Introduktion'}).getByLabel('Text',{exact:true}).inputValue(),'Läs det här först.');
+    await editor.getByRole('button',{name:'Längre kraftarm',exact:true}).click();
+    await teacher.getByRole('link',{name:'Förhandsgranska utkast'}).click();
+    await teacher.getByRole('status').getByText('Spara utkastet för att förhandsgranska dina ändringar.').waitFor();
+    await teacher.setViewportSize({width:1024,height:768});
+    await teacher.screenshot({path:shot('larstig-teacher-ipad.png'),fullPage:false});
+    await teacher.setViewportSize({width:390,height:540});
     await editor.getByLabel('Fråga',{exact:true}).nth(0).fill('Hur får växten energi?');
     await editor.getByLabel('Rätt svar',{exact:true}).first().fill('Från ljus');
     await editor.getByLabel('Kategorinamn').fill('Axel');
@@ -445,7 +457,7 @@ async function preview(page) {
     await images.nth(1).getByLabel('Rätt alternativ').check();
     await images.nth(0).getByLabel('Rätt alternativ').uncheck();
     await editor.getByRole('button',{name:'Lägg till moment'}).click();
-    const added = editor.locator('details[open]').filter({hasText:'Undervisningstext'}).last();
+    const added = editor.getByRole('region',{name:'Redigera utkast'});
     await added.getByLabel('Momentets titel').fill('Extra övning');
     await added.getByLabel('Text',{exact:true}).fill('Läs en gång till.');
     await added.getByLabel('Frågetyp').selectOption('image_choice');
@@ -460,7 +472,7 @@ async function preview(page) {
     teacher.once('dialog', dialog => dialog.accept());
     await added.getByRole('button',{name:'Ta bort fråga'}).last().click();
     await editor.getByRole('button',{name:'Lägg till moment'}).click();
-    const removable = editor.locator('details[open]').filter({hasText:'Undervisningstext'}).last();
+    const removable = editor.getByRole('region',{name:'Redigera utkast'});
     await removable.getByLabel('Momentets titel').fill('Ta bort detta moment');
     teacher.once('dialog', dialog => dialog.accept());
     await removable.getByRole('button',{name:'Ta bort moment'}).click();

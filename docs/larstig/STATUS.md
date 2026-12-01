@@ -35,3 +35,5 @@ Stegraden länkar till öppnade moment. Nästa vid återbesök bläddrar till f�
 Lärarvyn har ett formulär för att justera innehåll och frågor i befintliga utkast. Formuläret använder samma sparning, validering och förhandsgranskning som JSON-redigeringen.
 
 I befintliga utkast kan läraren också lägga till och ta bort moment och frågor. Introduktion och avslut ligger kvar. Nya bildfrågor använder lärarens redan uppladdade bilder.
+
+Lärarvyn använder Lärstigs grafiska profil med en momentlista och en arbetsyta för valt moment. Sparning och förhandsgranskning ligger i sidhuvudet.
