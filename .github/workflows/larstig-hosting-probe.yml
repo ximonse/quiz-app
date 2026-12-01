@@ -48,14 +48,35 @@ jobs:
           <?php
           header('Content-Type: application/json');
           header('Cache-Control: no-store');
-          $private = '/customers/a/b/a/ximon.se/httpd.private/larstig-test-261201';
           $root = realpath($_SERVER['DOCUMENT_ROOT']);
-          $dir = realpath($private);
+          $bases = [
+              'sftp'=> '/customers/a/b/a/ximon.se/httpd.private',
+              'document_root'=> dirname($root ?: $_SERVER['DOCUMENT_ROOT']).'/httpd.private',
+              'script_root'=> dirname(__DIR__,2).'/httpd.private',
+          ];
+          foreach (explode(PATH_SEPARATOR, (string)ini_get('open_basedir')) as $base) {
+              if (basename(rtrim($base,'/')) === 'httpd.private') $bases['php_allowed'] = rtrim($base,'/');
+          }
+          $dir = false;
+          $access = [];
+          $selected = null;
+          foreach ($bases as $label=>$base) {
+              $actual = @realpath($base);
+              $access[$label] = ['exists'=>!!$actual,'writable'=>$actual && is_writable($actual)];
+              if (!$root || !$actual || str_starts_with($actual.'/',rtrim($root,'/').'/')) continue;
+              $candidate = $actual.'/larstig-test-261201';
+              if (!is_dir($candidate)) @mkdir($candidate,0700);
+              if (!is_dir($candidate) || !is_writable($candidate)) continue;
+              $dir = realpath($candidate);
+              $selected = $label;
+              break;
+          }
+          $private = $dir;
           $drivers = class_exists(PDO::class) ? PDO::getAvailableDrivers() : [];
           $pdo = in_array('sqlite', $drivers, true);
           $result = ['php'=>PHP_VERSION,'pdo_sqlite'=>$pdo,'pdo_mysql'=>in_array('mysql',$drivers,true),'private_outside_webroot'=>$root && $dir && !str_starts_with($dir.'/',rtrim($root,'/').'/'),
-              'private_writable'=>$dir && is_writable($dir)];
-          if ($pdo && $result['private_outside_webroot'] && $result['private_writable']) {
+              'private_writable'=>$dir && is_writable($dir),'private_selected'=>$selected,'private_candidates'=>$access,'open_basedir_configured'=>(bool)ini_get('open_basedir')];
+          if ($pdo && $private && $result['private_outside_webroot'] && $result['private_writable']) {
               try {
                   $db = new PDO('sqlite:'.$private.'/hosting-probe.sqlite3');
                   $db->exec('CREATE TABLE IF NOT EXISTS counter (id INTEGER PRIMARY KEY); INSERT INTO counter DEFAULT VALUES');
