@@ -1,0 +1,165 @@
+name: Protected Lärstig staging
+on:
+  push:
+    branches: [codex/larstig-hosting-test]
+    paths: [.github/workflows/larstig-hosting-stage.yml, .github/larstig-stage-smoke.py]
+permissions:
+  contents: read
+concurrency: larstig-hosting-stage
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y lftp
+      - name: Build and verify the isolated test site
+        shell: bash
+        env:
+          SFTP_HOST: ${{ secrets.SFTP_HOST }}
+          SFTP_USER: ${{ secrets.SFTP_USER }}
+          LFTP_PASSWORD: ${{ secrets.SFTP_PASS }}
+          SFTP_PORT: ${{ secrets.SFTP_PORT }}
+          STAGE_PASSWORD: ${{ secrets.LARSTIG_TEST_ACCESS }}
+        run: |
+          set -euo pipefail
+          [[ "$STAGE_PASSWORD" =~ ^[a-f0-9]{64}$ ]]
+          repo="$PWD"
+          temp="$(mktemp -d)"
+          mkdir "$temp/app"
+          git archive HEAD | tar -xf - -C "$temp/app"
+          cd "$temp/app"
+          web=/customers/a/b/a/ximon.se/httpd.www/quiz-larstig-test-261201
+          url=https://ximon.se/quiz-larstig-test-261201
+          sftp_run() {
+            lftp -c "set cmd:fail-exit yes; set net:max-retries 1; set net:timeout 20; set sftp:auto-confirm yes; open --env-password -u \"$SFTP_USER\" -p \"$SFTP_PORT\" \"sftp://$SFTP_HOST\"; $1"
+          }
+          cookie="$(printf %s "$STAGE_PASSWORD" | sha256sum | cut -d' ' -f1)"
+          echo "::add-mask::$cookie"
+          export STAGE_COOKIE="$cookie"
+          test "$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$url/sentinel.txt?check=staging-gate-$GITHUB_RUN_ID")" = 403
+          cat > access.php <<'PHP'
+          <?php
+          header('Cache-Control: private, no-store');
+          header('X-Robots-Tag: noindex, nofollow');
+          $digest = '__DIGEST__';
+          if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+              $password = $_POST['password'] ?? null;
+              if (is_string($password) && hash_equals($digest,hash('sha256',$password))) {
+                  setcookie('larstig_stage',$digest,['path'=>'/quiz-larstig-test-261201/','secure'=>true,'httponly'=>true,'samesite'=>'Strict']);
+                  header('Location: index.php',true,303);
+                  exit;
+              }
+              http_response_code(403);
+          }
+          ?>
+          <!doctype html><html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+          <title>Lärstig · testmiljö</title>
+          <main><h1>Lärstig · testmiljö</h1><form method="post"><label>Testlösenord <input name="password" type="password" required autofocus></label>
+          <button>Öppna testmiljön</button></form></main></html>
+          PHP
+          sed -i "s/__DIGEST__/$cookie/" access.php
+          mv .htaccess original-access
+          cat > .htaccess <<EOF
+          RewriteEngine On
+          RewriteRule ^data/larstig-private(?:/|$) - [F,END,NC]
+          RewriteCond %{REQUEST_URI} !^/quiz-larstig-test-261201/access[.]php$
+          RewriteCond %{HTTP_COOKIE} "!larstig_stage=$cookie"
+          RewriteRule ^ - [F,L]
+          <IfModule mod_headers.c>
+          Header always set Cache-Control "private, no-store"
+          Header always set X-Robots-Tag "noindex, nofollow"
+          </IfModule>
+          EOF
+          sed 's@RewriteBase /quiz-app/@RewriteBase /quiz-larstig-test-261201/@' original-access >> .htaccess
+          rm original-access
+          rm q/.htaccess
+          sftp_run "put access.php -o $web/access.php; put .htaccess -o $web/.htaccess"
+          test "$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$url/sentinel.txt?check=anonymous-$GITHUB_RUN_ID")" = 403
+          test "$(curl -fsS --max-time 20 --cookie "larstig_stage=$cookie" "$url/sentinel.txt?check=authorized-$GITHUB_RUN_ID")" = larstig-hosting-probe-261201
+          python3 - <<'PY'
+          from pathlib import Path
+          config = Path("config.php")
+          code = config.read_text(encoding="utf-8")
+          code = code.replace("<?php", """<?php
+          session_name('LARSTIG_STAGE_261201');
+          session_set_cookie_params(['path'=>'/quiz-larstig-test-261201/','secure'=>true,'httponly'=>true,'samesite'=>'Strict']);
+          """, 1)
+          config.write_text(code, encoding="utf-8")
+          storage = Path("includes/larstig.php")
+          code = storage.read_text(encoding="utf-8")
+          guard = "if (str_starts_with($normalize($dir), $normalize($root)) || is_link($file))"
+          assert code.count(guard) == 1
+          code = code.replace(guard, "if (($dir !== realpath(__DIR__.'/../data/larstig-private') && str_starts_with($normalize($dir), $normalize($root))) || is_link($file))")
+          storage.write_text(code, encoding="utf-8")
+          PY
+          cat > config.local.php <<'PHP'
+          <?php
+          putenv('LARSTIG_DATA_DIR='.__DIR__.'/data/larstig-private');
+          define('SUPER_ADMIN_PASSWORD','__ADMIN__');
+          putenv('QUIZ_AI_BASE_URL=https://ximon.se/quiz-larstig-test-261201');
+          PHP
+          super="$(openssl rand -hex 32)"
+          echo "::add-mask::$super"
+          sed -i "s/__ADMIN__/$super/" config.local.php
+          mkdir -p data/larstig-private
+          printf 'Require all denied\n' > data/larstig-private/.htaccess
+          sftp_run "mkdir -p $web/data/larstig-private; put data/larstig-private/.htaccess -o $web/data/larstig-private/.htaccess"
+          marker="probe-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          printf 'synthetic access-control marker only\n' > marker.txt
+          for ending in .sqlite3 .sqlite3-wal .sqlite3-shm .sqlite3-journal -backup.sqlite3; do
+            sftp_run "put marker.txt -o $web/data/larstig-private/$marker$ending"
+            test "$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$url/data/larstig-private/$marker$ending")" = 403
+            test "$(curl -sS --max-time 20 --cookie "larstig_stage=$cookie" -o /dev/null -w '%{http_code}' "$url/data/larstig-private/$marker$ending?authenticated=1")" = 403
+            sftp_run "rm $web/data/larstig-private/$marker$ending"
+          done
+          echo "Database, journal and backup markers denied anonymously and with the staging cookie"
+          php <<'PHP'
+          <?php
+          $teacher = substr(hash('sha256','teacher:'.getenv('STAGE_PASSWORD')),0,24);
+          echo "::add-mask::$teacher\n";
+          file_put_contents('data/teachers.json',json_encode(['synthetic-teacher'=>[
+              'id'=>'synthetic-teacher','username'=>'larstigtest','name'=>'Lärstig test','active'=>true,'password_hash'=>password_hash($teacher,PASSWORD_DEFAULT)
+          ]],JSON_THROW_ON_ERROR));
+          $students = [];
+          foreach (['first'=>'Blå Ek Vind','second'=>'Röd Ek Vind'] as $id=>$code) {
+              $students[$id] = ['id'=>$id,'name'=>'Syntetisk elev '.$id,'teacher_id'=>'synthetic-teacher',
+                  'class_id'=>'synthetic-class','active'=>true,'code'=>$code,'pin_hash'=>password_hash('4321',PASSWORD_DEFAULT)];
+          }
+          file_put_contents('data/classroom.json',json_encode(['students'=>$students,'classes'=>[
+              'synthetic-class'=>['id'=>'synthetic-class','teacher_id'=>'synthetic-teacher','name'=>'Testklass']
+          ]],JSON_THROW_ON_ERROR));
+          PHP
+          sftp_run "mirror -R --exclude-glob .git* --exclude-glob tests/ --exclude-glob scripts/ --exclude-glob test-*.php --exclude-glob docs/ui-forslag/ ./ $web/"
+          STAGE_URL="$url" python3 "$repo/.github/larstig-stage-smoke.py"
+          backup="backup-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.sqlite3"
+          cat > stage-backup.php <<'PHP'
+          <?php
+          header('Cache-Control: private, no-store');
+          $value = $_POST['password'] ?? null;
+          if (!is_string($value) || !hash_equals('__DIGEST__',hash('sha256',$value))) {
+              http_response_code(403);
+              exit;
+          }
+          $dir = __DIR__.'/data/larstig-private';
+          $db = new PDO('sqlite:'.$dir.'/larstig.sqlite3');
+          $db->exec('VACUUM INTO '.$db->quote($dir.'/__BACKUP__'));
+          echo 'backup created';
+          PHP
+          sed -i "s/__DIGEST__/$cookie/; s/__BACKUP__/$backup/" stage-backup.php
+          sftp_run "put stage-backup.php -o $web/stage-backup.php"
+          test "$(curl -fsS --max-time 20 --cookie "larstig_stage=$cookie" --data-urlencode "password=$STAGE_PASSWORD" "$url/stage-backup.php")" = 'backup created'
+          sftp_run "rm $web/stage-backup.php; get $web/data/larstig-private/$backup -o downloaded.sqlite3"
+          for file in larstig.sqlite3 "$backup"; do
+            test "$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$url/data/larstig-private/$file")" = 403
+            test "$(curl -sS --max-time 20 --cookie "larstig_stage=$cookie" -o /dev/null -w '%{http_code}' "$url/data/larstig-private/$file?authenticated=1")" = 403
+          done
+          python3 - <<'PY'
+          import sqlite3
+          db = sqlite3.connect("downloaded.sqlite3")
+          assert db.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+          assert db.execute("SELECT COUNT(*) FROM trails WHERE published IS NOT NULL").fetchone()[0] >= 1
+          assert db.execute("SELECT COUNT(*) FROM trail_attempts WHERE student = 'first' AND correct = 1").fetchone()[0] >= 1
+          assert db.execute("SELECT COUNT(*) FROM trail_sessions WHERE student = 'second'").fetchone()[0] >= 1
+          print("PASS: SQLite backup downloaded by SFTP and restored into a separate connection; published version and synthetic pupil results verified")
+          PY
