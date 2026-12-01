@@ -1,0 +1,79 @@
+name: Protected Lärstig hosting probe
+on:
+  push:
+    branches: [codex/larstig-hosting-test]
+    paths: [.github/workflows/larstig-hosting-probe.yml]
+permissions:
+  contents: read
+concurrency: larstig-hosting-probe
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Install SFTP client
+        run: sudo apt-get update && sudo apt-get install -y lftp
+      - name: Verify isolated PHP and SQLite
+        shell: bash
+        env:
+          SFTP_HOST: ${{ secrets.SFTP_HOST }}
+          SFTP_USER: ${{ secrets.SFTP_USER }}
+          LFTP_PASSWORD: ${{ secrets.SFTP_PASS }}
+          SFTP_PORT: ${{ secrets.SFTP_PORT }}
+        run: |
+          set -euo pipefail
+          temp="$(mktemp -d)"
+          cd "$temp"
+          web=/customers/a/b/a/ximon.se/httpd.www/quiz-larstig-test-261201
+          private=/customers/a/b/a/ximon.se/httpd.private/larstig-test-261201
+          url=https://ximon.se/quiz-larstig-test-261201
+          password="$(openssl rand -hex 32)"
+          echo "::add-mask::$password"
+          printf 'larstig-probe:%s\n' "$(openssl passwd -apr1 "$password")" > passwd
+          cat > access <<EOF
+          AuthType Basic
+          AuthName "Lärstig test"
+          AuthUserFile $private/.htpasswd
+          Require valid-user
+          EOF
+          printf 'larstig-hosting-probe-261201\n' > sentinel.txt
+          sftp_run() {
+            lftp -c "set cmd:fail-exit yes; set net:max-retries 1; set net:timeout 20; set sftp:auto-confirm yes; open --env-password -u \"$SFTP_USER\" -p \"$SFTP_PORT\" \"sftp://$SFTP_HOST\"; $1"
+          }
+          sftp_run "mkdir $private; put passwd -o $private/.htpasswd; mkdir $web; put access -o $web/.htaccess; put sentinel.txt -o $web/sentinel.txt"
+          status="$(curl --max-time 20 -sS -o /dev/null -w '%{http_code}' "$url/sentinel.txt")"
+          test "$status" = 401
+          test "$(curl --max-time 20 -fsS -u "larstig-probe:$password" "$url/sentinel.txt")" = larstig-hosting-probe-261201
+          cat > probe.php <<'PHP'
+          <?php
+          header('Content-Type: application/json');
+          header('Cache-Control: no-store');
+          $private = '/customers/a/b/a/ximon.se/httpd.private/larstig-test-261201';
+          $root = realpath($_SERVER['DOCUMENT_ROOT']);
+          $dir = realpath($private);
+          $pdo = class_exists(PDO::class) && in_array('sqlite', PDO::getAvailableDrivers(), true);
+          $result = ['php'=>PHP_VERSION,'pdo_sqlite'=>$pdo,'private_outside_webroot'=>$root && $dir && !str_starts_with($dir.'/',rtrim($root,'/').'/'),
+              'private_writable'=>$dir && is_writable($dir)];
+          if ($pdo && $result['private_outside_webroot'] && $result['private_writable']) {
+              try {
+                  $db = new PDO('sqlite:'.$private.'/hosting-probe.sqlite3');
+                  $db->exec('CREATE TABLE IF NOT EXISTS counter (id INTEGER PRIMARY KEY); INSERT INTO counter DEFAULT VALUES');
+                  $result['retained_rows'] = (int)$db->query('SELECT COUNT(*) FROM counter')->fetchColumn();
+                  $backup = $private.'/restore-'.bin2hex(random_bytes(6)).'.sqlite3';
+                  $db->exec('VACUUM INTO '.$db->quote($backup));
+                  $restored = new PDO('sqlite:'.$backup);
+                  $result['restored_rows'] = (int)$restored->query('SELECT COUNT(*) FROM counter')->fetchColumn();
+                  $result['integrity'] = $restored->query('PRAGMA integrity_check')->fetchColumn() === 'ok';
+                  $restored = null;
+                  unlink($backup);
+              } catch (Throwable $e) { $result['sqlite_probe_error'] = get_class($e); }
+          }
+          echo json_encode($result,JSON_THROW_ON_ERROR);
+          PHP
+          sftp_run "put probe.php -o $web/probe.php"
+          test "$(curl --max-time 20 -sS -o /dev/null -w '%{http_code}' "$url/probe.php")" = 401
+          curl --max-time 20 -fsS -u "larstig-probe:$password" "$url/probe.php" > first.json
+          curl --max-time 20 -fsS -u "larstig-probe:$password" "$url/probe.php" > second.json
+          jq -c . first.json second.json
+          jq -e '(.php | split(".") | .[0] == "8" and (.[1]|tonumber) >= 4) and .pdo_sqlite and .private_outside_webroot and .private_writable and .retained_rows == 1 and .restored_rows == 1 and .integrity' first.json
+          jq -e '.retained_rows == 2 and .restored_rows == 2 and .integrity' second.json
