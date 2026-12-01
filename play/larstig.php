@@ -275,7 +275,7 @@ $readText = match ($block['type']) {
     alt="<?= $escape($question['image']['alt']) ?>"></figure>
 <?php endif; ?>
 <?php if ($usesBoard): ?>
-<h3><?= $escape($readText) ?></h3>
+<h3 class="ls-question-prompt"><?= $escape($readText) ?></h3>
 <p><?= $questionType === 'sort' ? 'Flytta föremålen till rätt fält.' : 'Lägg föremålen i rätt ordning på linjen.' ?>
 Du kan välja ett föremål med Enter eller mellanslag och sedan välja plats.</p>
 <div id="trail-sort" class="sort-board">
@@ -287,7 +287,7 @@ Du kan välja ett föremål med Enter eller mellanslag och sedan välja plats.</
 <?php else: ?><div class="sort-fields"></div><?php endif; ?>
 <div class="sort-tray" data-field="" tabindex="0" aria-label="Objekt som inte ligger i något fält"></div></div>
 <?php elseif ($isPicture): ?>
-<h3><?= $escape($readText) ?></h3>
+<h3 class="ls-question-prompt"><?= $escape($readText) ?></h3>
 <p><?= $question['multiple'] ? 'Välj alla bilder som stämmer.' : 'Välj en bild.' ?></p>
 <div id="trail-pictures"></div>
 <?php else: ?><div id="trail-choice"></div><?php endif; ?>
