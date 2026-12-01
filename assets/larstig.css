@@ -20,9 +20,9 @@
 .larstig * { box-sizing: border-box; }
 .larstig .ls-shell { max-width: 760px; margin: auto; }
 .larstig .ls-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 16px; }
-.larstig h1, .larstig h2, .larstig h3 { margin: 0 0 12px; line-height: 1.25; letter-spacing: -.02em; }
-.larstig h1 { font-size: clamp(1.65rem, 3.5vw, 2.2rem); }
-.larstig h2 { font-size: clamp(1.5rem, 2.6vw, 1.85rem); }
+.larstig h1, .larstig h2, .larstig h3 { margin: 0 0 12px; line-height: 1.25; letter-spacing: -.02em; font-weight: 500; }
+.larstig h1 { font-size: clamp(1.8rem, 3.8vw, 2.45rem); }
+.larstig h2 { font-size: clamp(1.65rem, 3.2vw, 2.05rem); }
 .larstig p { margin: 0 0 12px; max-width: 68ch; white-space: pre-line; }
 .larstig a { color: #315d82; }
 .larstig .ls-card { padding: clamp(16px, 3vw, 28px); border: 1px solid var(--border); border-radius: 10px; background: var(--ls-surface); }
@@ -105,7 +105,7 @@
 .larstig .ls-visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .larstig .ls-card { font-size: clamp(1.125rem, 2vw, 1.25rem); }
-.larstig .ls-card h3 { font-size: 1.16em; }
+.larstig .ls-card h3 { font-size: 1.28em; }
 .larstig .ls-step[data-state='pending']:not([aria-current]) { color: #656f77; }
 .larstig .ls-step[data-state='pending']:not([aria-current]) .ls-step-icon { background: #edf0f2; color: #737d84; }
 .larstig .ls-worklist li[data-state='Kommer sedan'] { color: #68737b; }

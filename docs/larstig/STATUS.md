@@ -27,3 +27,5 @@ Stegraden använder typikoner och färg för aktuellt moment. En högtalarikon l
 Det syntetiska Chromium-provet gick igenom och verifierade bland annat att en filmspelare finns kvar vid svar på sorteringsfrågan, att arbetsstegen öppnas i ordning och att en valfri punkt kan sparas från plusmenyn.
 
 Nästa-knappen visas även när ett svar eller arbetssteg återstår. Elevvyn har större instruktionstext, tydligare nedtoning och vänsterställd tillbaka-knapp. Gör-moment kan välja bland fem ikoner via utkastets JSON.
+
+Elevvyns rubriker har mellanvikt och skiljs från brödtexten främst genom större textstorlek.
