@@ -61,8 +61,7 @@ try {
             trailProgress($db,$id,$student,$posted,$request,$action,$choice,$checked,$usedSupport);
         }
         if ($preview) $_SESSION['trail_preview'] = $previewState;
-        $focus = $action === 'checklist' ? '&focus=checklist' : '';
-        header('Location: '.$url.$focus,true,303);
+        header('Location: '.$url,true,303);
         exit;
     }
     if ($preview) $_SESSION['trail_preview'] = $previewState;
@@ -112,6 +111,22 @@ $request = trailId();
 $workList = $block['type'] === 'checklist' && isset($block['maxVisible']);
 $checked = $state['checks'][$block['id']] ?? [];
 $window = $workList ? trailChecklistWindow($block,$checked) : null;
+$film = $block['type'] === 'video' ? $block : null;
+if (!$film && !$repeating && in_array($block['type'],['question','checklist','practical','text'],true)) {
+    for ($previous = $state['position'] - 1; $previous >= max(0,$position-1); $previous--) {
+        if ($blocks[$previous]['type'] === 'video') { $film = $blocks[$previous]; break; }
+        if ($previous === $position) break;
+    }
+}
+$icons = [
+    'prepare'=>'<path d="M4 7h16v13H4zM8 7V4h8v3M4 12h16"/>',
+    'read'=>'<path d="M12 5v15M3 4c4-1 7 0 9 2 2-2 5-3 9-2v15c-4-1-7 0-9 2-2-2-5-3-9-2z"/>',
+    'watch'=>'<rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 8 6 4-6 4z"/>',
+    'do'=>'<path d="m4 20 4-1L20 7l-4-4L4 15zM13 6l4 4"/>',
+    'practice'=>'<path d="M20 7a9 9 0 1 0 1 8M20 2v5h-5"/>',
+    'finish'=>'<path d="M5 22V3h14l-3 5 3 5H5"/>',
+];
+$icon = static fn(string $shape): string => '<svg class="ls-icon" viewBox="0 0 24 24" aria-hidden="true">'.$shape.'</svg>';
 $readText = match ($block['type']) {
     'question' => $question['prompt'],
     'conclusion' => $block['summary'].' '.$block['nextAction'],
@@ -128,6 +143,7 @@ $readText = match ($block['type']) {
 <?php if ($usesBoard): ?><link rel="stylesheet" href="../engine/sort.css"><?php endif; ?>
 <body class="larstig"><main class="ls-shell">
 <header class="ls-header"><h1><?= $escape($document['title']) ?></h1>
+<button type="button" class="ls-listen" id="trail-read" aria-label="Läs upp sidan" title="Läs upp sidan"><?= $icon('<path d="M3 9v6h4l5 4V5L7 9zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/>') ?></button>
 <?php if ($preview): ?><a href="../admin/larstig.php?id=<?= $id ?>">Till utkastet</a><?php endif; ?></header>
 <?php if ($preview): ?><p role="status">Förhandsgranskning</p><?php endif; ?>
 <ol class="ls-steps" aria-label="Arbetsmoment">
@@ -135,21 +151,41 @@ $readText = match ($block['type']) {
     $done = $step < $index || $atEnd;
     $current = $step === $index && !$done && !$repeating; ?>
     <?php if ($repeating && $step === $index): ?>
-        <li class="ls-step" aria-current="step"><span class="ls-step-icon" aria-hidden="true">↻</span>
-            <span>Repetera</span><span class="ls-step-state">Pågår</span></li>
+        <li class="ls-step" aria-current="step"><span class="ls-step-icon" aria-hidden="true"><?= $icon($icons['practice']) ?></span>
+            <span>Repetera</span></li>
     <?php endif; ?>
     <li class="ls-step" <?= $current ? 'aria-current="step"' : '' ?> data-state="<?= $done ? 'done' : 'pending' ?>">
-        <span class="ls-step-icon" aria-hidden="true"><?= $done ? '✓' : $step+1 ?></span>
+        <span class="ls-step-icon" aria-hidden="true"><?= $icon($icons[$entry['label']]) ?></span>
         <span><?= $escape($labels[$entry['label']]) ?></span>
-        <span class="ls-step-state"><?= $done ? 'Klart' : ($current ? 'Pågår' : 'Kommer') ?></span>
+        <?php if ($done): ?><span class="ls-step-state" aria-label="Klart">✓</span><?php endif; ?>
     </li>
 <?php endforeach; ?>
 </ol>
 <section class="ls-card" aria-labelledby="moment">
-<p class="ls-muted"><?php if ($repeating): ?>Frågor kvar i repetitionen: <?= count($state['queue']) ?>
-<?php else: ?>Moment <?= $index+1 ?> av <?= count($document['moments']) ?><?php endif; ?></p>
 <h2 id="moment"><?= $atEnd ? 'Färdig' : ($repeating ? 'Repetition' : $escape($moment['title'])) ?></h2>
-<button type="button" class="ls-button ls-button--quiet" id="trail-read" data-text="<?= $escape($readText) ?>">Läs upp</button>
+<?php if ($film): ?>
+    <div class="ls-film" data-film="<?= $escape($film['id']) ?>">
+    <h3><?= $escape($film['title']) ?></h3>
+    <p><?= $escape($film['instruction']) ?></p>
+    <?php if (isset($film['description'])): ?><p><?= $escape($film['description']) ?></p><?php endif; ?>
+    <?php if ($film['resource']['kind'] === 'link'):
+        $filmUrl = $film['resource']['url'];
+        $filmPath = parse_url($filmUrl, PHP_URL_PATH) ?? '';
+        if (preg_match('/\.(mp4|webm|ogv)$/iD',$filmPath)): ?>
+            <video controls playsinline preload="metadata" src="<?= $escape($filmUrl) ?>"></video>
+        <?php else:
+            $host = strtolower(parse_url($filmUrl, PHP_URL_HOST) ?? '');
+            parse_str(parse_url($filmUrl, PHP_URL_QUERY) ?? '',$query);
+            $videoId = $host === 'youtu.be' ? ltrim($filmPath,'/') :
+                (in_array($host,['youtube.com','www.youtube.com','m.youtube.com'],true) && $filmPath === '/watch' ? ($query['v'] ?? '') : '');
+            if (is_string($videoId) && preg_match('/^[A-Za-z0-9_-]{11}$/D',$videoId)): ?>
+                <iframe title="<?= $escape($film['title']) ?>" src="https://www.youtube-nocookie.com/embed/<?= $videoId ?>" loading="lazy" referrerpolicy="origin" allowfullscreen></iframe>
+            <?php endif; ?>
+            <a href="<?= $escape($filmUrl) ?>" target="_blank" rel="noopener noreferrer">Öppna filmen i ny flik</a>
+        <?php endif; ?>
+    <?php else: ?><p><?= $escape($film['resource']['note']) ?></p><?php endif; ?>
+    </div>
+<?php endif; ?>
 <?php if ($block['type'] === 'introduction'): ?>
     <p><?= $escape($block['body']) ?></p>
     <ul><?php foreach ($document['learningGoals'] as $goal): ?><li><?= $escape($goal) ?></li><?php endforeach; ?></ul>
@@ -159,13 +195,6 @@ $readText = match ($block['type']) {
     <?php if ($block['resource']['kind'] === 'placeholder'): ?><p><?= $escape($block['resource']['note']) ?></p>
     <?php else: ?><figure class="ls-media"><img src="../api/question-image.php?file=<?= rawurlencode($block['resource']['image']['file']) ?>"
         alt="<?= $escape($block['alt']) ?>"><?php if (isset($block['caption'])): ?><figcaption><?= $escape($block['caption']) ?></figcaption><?php endif; ?></figure><?php endif; ?>
-<?php elseif ($block['type'] === 'video'): ?>
-    <h3><?= $escape($block['title']) ?></h3>
-    <p><?= $escape($block['instruction']) ?></p>
-    <?php if (isset($block['description'])): ?><p><?= $escape($block['description']) ?></p><?php endif; ?>
-    <?php if ($block['resource']['kind'] === 'link'): ?>
-        <a class="ls-button" href="<?= $escape($block['resource']['url']) ?>" target="_blank" rel="noopener noreferrer">Öppna filmen i ny flik</a>
-    <?php else: ?><p><?= $escape($block['resource']['note']) ?></p><?php endif; ?>
 <?php elseif ($block['type'] === 'practical'): ?>
     <p><?= $escape($block['instruction']) ?></p>
     <ul><?php foreach ($block['criteria'] as $criterion): ?><li><?= $escape($criterion) ?></li><?php endforeach; ?></ul>
@@ -173,7 +202,7 @@ $readText = match ($block['type']) {
     <p><?= $escape($readText) ?></p>
 <?php elseif ($revisiting && $block['type'] === 'checklist'): ?>
     <ul><?php foreach ($window['items'] ?? $block['items'] as $item): ?><li><?= $escape($item['label']) ?></li><?php endforeach; ?></ul>
-<?php elseif (!$isQuestion && $block['type'] !== 'checklist'): ?>
+<?php elseif (!$isQuestion && !in_array($block['type'],['checklist','video'],true)): ?>
     <p><?= $escape($block['body']) ?></p>
 <?php endif; ?>
 <?php if ($revisiting): ?>
@@ -190,13 +219,10 @@ $readText = match ($block['type']) {
 <input type="hidden" name="support" value="0">
 <?php if ($block['type'] === 'checklist'): ?>
     <fieldset id="trail-materials"<?= $workList ? ' class="ls-worklist"' : '' ?>>
-<legend><?= $workList ? 'Arbeta steg för steg' : 'Markera materialet du har framme' ?></legend>
-<?php if ($workList):
-    $required = array_column(array_filter($block['items'],static fn($item)=>$item['required']),'id');
-?>
-<p class="ls-muted"><?= count(array_intersect($required,$checked)) ?> av <?= count($required) ?> obligatoriska klara</p>
+<?php if ($workList): ?>
+<legend class="ls-visually-hidden">Arbetssteg</legend>
 <?php foreach ($checked as $idChecked): ?><input type="hidden" name="checked[]" value="<?= $escape($idChecked) ?>"><?php endforeach; ?>
-<ol start="<?= array_key_first($window['items'])+1 ?>">
+<ol start="<?= (array_key_first($window['items']) ?? 0)+1 ?>">
 <?php foreach ($window['items'] as $itemIndex=>$item):
     $done = in_array($item['id'],$checked,true);
     $active = $itemIndex === $window['current'];
@@ -206,13 +232,23 @@ $readText = match ($block['type']) {
     <li data-state="<?= $escape($status) ?>">
         <label><input type="checkbox" name="checked[]" value="<?= $escape($item['id']) ?>"
             <?= $done ? 'checked disabled' : ($pending ? 'disabled' : '') ?>
-            <?= $active && ($_GET['focus'] ?? '') === 'checklist' ? 'autofocus' : '' ?>>
-            <span><?= $escape($item['label']) ?></span><span class="ls-work-state"><?= $status ?></span>
+            >
+            <span><?= $escape($item['label']) ?></span>
         </label>
     </li>
 <?php endforeach; ?>
 </ol>
+<?php $extras = array_filter($block['items'],static fn($item)=>!$item['required']); ?>
+<?php if ($extras): ?>
+<details class="ls-extras"><summary><?= $icon('<path d="M5 12h14M12 5v14"/>') ?><span class="ls-visually-hidden">Valfria extrauppgifter</span></summary>
+<?php foreach ($extras as $item): $done = in_array($item['id'],$checked,true); ?>
+<label><input type="checkbox" name="checked[]" value="<?= $escape($item['id']) ?>" <?= $done ? 'checked disabled' : '' ?>>
+<span><?= $escape($item['label']) ?></span></label>
+<?php endforeach; ?>
+</details>
+<?php endif; ?>
 <?php else: ?>
+    <legend class="ls-visually-hidden">Utrustning</legend>
     <?php foreach ($block['items'] as $item): ?>
         <label><input type="checkbox" name="checked[]" value="<?= $escape($item['id']) ?>"
             <?= in_array($item['id'],$state['checks'][$block['id']] ?? [],true) ? 'checked' : '' ?>>
@@ -222,7 +258,6 @@ $readText = match ($block['type']) {
     </fieldset>
     <button type="submit" name="action" value="checklist" id="trail-checklist" hidden></button>
     <noscript><button name="action" value="checklist">Spara material</button></noscript>
-    <?php if (!$showNext): ?><p><?= $workList ? 'Markera de obligatoriska punkterna för att gå vidare.' : 'Markera allt obligatoriskt material för att gå vidare.' ?></p><?php endif; ?>
 <?php endif; ?>
 <?php if ($isQuestion): ?>
 <?php if ($support !== null): ?>
@@ -263,11 +298,11 @@ Du kan välja ett föremål med Enter eller mellanslag och sedan välja plats.</
 </div>
 <?php endif; ?>
 <?php endif; ?>
-<?php if ($showNext || $canRetry || $frontier>0): ?>
+<?php if ($showNext || $canRetry || $frontier>0 || $block['type'] === 'checklist'): ?>
 <div class="ls-nav">
 <?php if ($frontier>0): ?><a class="ls-button" href="<?= $escape($url.'&review='.($frontier-1)) ?>">Tillbaka</a><?php endif; ?>
 <?php if ($canRetry): ?><button name="action" value="retry" class="ls-button ls-button--secondary">Försök igen</button><?php endif; ?>
-<?php if ($showNext): ?><button name="action" value="next" class="ls-button ls-button--primary"><?= $nextLabel ?></button><?php endif; ?>
+<?php if ($showNext || $block['type'] === 'checklist'): ?><button name="action" value="next" class="ls-button ls-button--primary" <?= $showNext ? '' : 'disabled' ?>><?= $nextLabel ?></button><?php endif; ?>
 </div>
 <?php endif; ?>
 </form>
@@ -275,8 +310,8 @@ Du kan välja ett föremål med Enter eller mellanslag och sedan välja plats.</
 <?php else: ?><a href="../student/">Mina uppgifter</a><?php endif; ?>
 </section></main>
 <script src="../engine/tts.js"></script>
-<?php if ($usesBoard && !$revisiting): ?>
 <script src="../engine/hold-speak.js"></script>
+<?php if ($usesBoard && !$revisiting): ?>
 <script src="../engine/drag-board.js"></script>
 <script src="../engine/sort-board.js"></script>
 <?php elseif ($isPicture && !$revisiting): ?>

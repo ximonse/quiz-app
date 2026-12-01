@@ -32,8 +32,21 @@ function rows() {
         "attempts"=>$db->query("SELECT student,number,correct FROM trail_attempts ORDER BY student,number")->fetchAll(PDO::FETCH_ASSOC)
     ]);`, path.join(dbDir,'larstig.sqlite3')]));
 }
+async function saveInPlace(page, control, action = () => control.click()) {
+    const request = page.locator('#trail-form input[name=request]');
+    const before = await request.inputValue();
+    await action();
+    await page.waitForFunction(old => document.querySelector('#trail-form input[name=request]')?.value !== old, before);
+}
 async function advance(page, name = 'Nästa') {
-    await Promise.all([page.waitForNavigation(), page.getByRole('button', {name, exact: true}).click()]);
+    const button = page.getByRole('button', {name, exact: true});
+    if (new URL(page.url()).pathname.endsWith('/play/larstig.php') &&
+        await page.locator('#trail-question').count() &&
+        !['Nästa', 'Fortsätt med frågan olöst', 'Tillbaka'].includes(name)) {
+        await saveInPlace(page, button);
+        return;
+    }
+    await Promise.all([page.waitForNavigation(), button.click()]);
 }
 async function login(page, code, id) {
     await page.goto(fixture.base + '/play/larstig.php?id=' + id);
@@ -164,8 +177,9 @@ async function preview(page) {
 
     async function runActivities(page, saveImage = false) {
         await advance(page);
-        assert.equal(await page.getByRole('button',{name:'Nästa',exact:true}).count(),0);
-        await Promise.all([page.waitForNavigation(),page.getByRole('checkbox',{name:'Penna'}).check()]);
+        assert.equal(await page.getByRole('button',{name:'Nästa',exact:true}).isDisabled(),true);
+        const pen = page.getByRole('checkbox',{name:'Penna'});
+        await saveInPlace(page, pen, () => pen.check());
         await page.reload();
         assert.equal(await page.getByRole('checkbox',{name:'Penna'}).isChecked(),true);
         await advance(page);
@@ -176,18 +190,24 @@ async function preview(page) {
         const form=await page.locator('#trail-form').evaluate(node=>Object.fromEntries(new FormData(node)));
         const blocked=await page.request.post(page.url(),{form:{...form,action:'checklist','checked[]':'mid'},maxRedirects:0});
         assert.equal(blocked.status(),409);
+        const extra = work.getByRole('checkbox',{name:'Jämför med grannen'});
+        assert.equal(await extra.count(),0);
+        await work.getByText('Valfria extrauppgifter').locator('..').click();
+        await saveInPlace(page, extra, () => extra.check());
+        assert.equal(await extra.isChecked(),true);
+        await work.getByText('Valfria extrauppgifter').locator('..').click();
         const first=work.getByRole('checkbox',{name:/Rita basen/});
         const middle=work.getByRole('checkbox',{name:/Markera mitten/});
-        await Promise.all([page.waitForNavigation(),first.check()]);
+        await saveInPlace(page, first, () => first.check());
         assert.equal(await first.isChecked(),true);
         assert.equal(await middle.isEnabled(),true);
         assert.equal(await middle.evaluate(node=>document.activeElement===node),true);
         if (saveImage) await page.screenshot({path:shot('larstig-worklist.png'),fullPage:true});
-        await Promise.all([page.waitForNavigation(),middle.check()]);
-        assert.equal(await work.getByRole('checkbox').count(),1);
-        assert.equal(await page.getByRole('button',{name:'Nästa',exact:true}).count(),0);
+        await saveInPlace(page, middle, () => middle.check());
+        assert.equal(await work.getByRole('checkbox').count(),3);
+        assert.equal(await page.getByRole('button',{name:'Nästa',exact:true}).isDisabled(),true);
         const last=work.getByRole('checkbox',{name:/Markera toppen/});
-        await Promise.all([page.waitForNavigation(),last.check()]);
+        await saveInPlace(page, last, () => last.check());
         await page.reload();
         assert.equal(await last.isChecked(),true);
         await advance(page);
@@ -307,6 +327,8 @@ async function preview(page) {
     types.title = 'Delade frågetyper';
     types.moments[1].blocks = [
         {id:'snapshot',type:'question',source:{kind:'quiz_item',quizId:'q_fact',revision:quizSource.revision,itemIndex:0}},
+        {id:'sort-film',type:'video',title:'Kort demonstration',instruction:'Titta på kanten.',
+            resource:{kind:'link',url:'https://example.invalid/synthetic-movie.mp4'}},
         question('sort','sort',{question:'Sortera delarna.',fields:[{id:'pivot',title:'Stödpunkt'}],
             objects:[{id:'wheel',text:'Hjulaxeln',field:'pivot'},{id:'grip',text:'Handtag',field:null}]}),
         question('order','order',{question:'Lägg dem i ordning.',objects:[{id:'start',text:'Först'},{id:'end',text:'Sist'}]}),
@@ -323,10 +345,15 @@ async function preview(page) {
     await advance(teacher);
     await advance(teacher,'Växter gör socker av ljus');
     await advance(teacher);
+    await advance(teacher,'Jag har tittat klart');
+    const movie = await teacher.locator('.ls-film video').elementHandle();
+    assert.equal(await teacher.locator('#trail-form').evaluate(form =>
+        Boolean(form.previousElementSibling.querySelector('video'))),true);
     const sortProjection = JSON.parse(await teacher.locator('#trail-question').textContent());
     assert.equal(sortProjection.objects.some(object => 'field' in object),false);
     await advance(teacher,'Kontrollera svaret');
     await teacher.getByText('1 av 2 rätt placerade.').waitFor();
+    assert.equal(await movie.evaluate(video => video === document.querySelector('.ls-film video')),true);
     await advance(teacher,'Försök igen');
     await teacher.getByRole('button',{name:'Hjulaxeln'}).press('Enter');
     await teacher.locator('[data-field=pivot]').press('Enter');

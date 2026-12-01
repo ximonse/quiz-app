@@ -3,7 +3,7 @@
 **2026-12-01 · Lärstig fungerar lokalt från utkast till avslutat elevarbete.** Etapp 1–4 är genomförda. Pilotgrinden i etapp 5 kräver kontroll i en separat driftmiljö.
 
 - Läraren kan importera, lista, öppna och granska ett utkast i elevvyn, publicera granskad revision, hämta elevlänk, avpublicera, arkivera och återställa som utkast. Avpublicering och arkivering stoppar nya starter och bevarar redan startade sessioner.
-- Inloggade elever hos läraren kan öppna länken, återuppta samma innehållsversion, markera material, återbesöka undervisning, titta på film i ny flik, utföra praktiskt arbete och repetera. Två eller tre direkta omförsök gäller både under arbetet och i slutrepetitionen. Två är standard. Efter gränsen kan eleven fortsätta med frågan olöst.
+- Inloggade elever hos läraren kan öppna länken, återuppta samma innehållsversion, markera material, återbesöka undervisning, titta på film ovanför tillhörande frågor eller öppna externa filmlänkar som saknar stöd i spelaren, utföra praktiskt arbete och repetera. Två eller tre direkta omförsök gäller både under arbetet och i slutrepetitionen. Två är standard. Efter gränsen kan eleven fortsätta med frågan olöst.
 - Alla fem befintliga frågetyper valideras med Quiz-formatet. Lärstig använder gemensamma flervals-, bild- och dragkontroller och serverbaserad bedömning. Glosfrågan visas i framåtriktat flervalsläge. Källfrågor hämtas från en lärarägd quizrevision och lagras som en kopia.
 - En avgränsad Lärstig-nyckel i befintligt MCP kan läsa schema, validera, lista, läsa, skapa och uppdatera utkast. Läraren ansvarar för granskning och publicering i appen.
 - Verifierat lokalt med npm test, alla tio Chromium-körningar och 50 jämförelser mellan Quiz JavaScript och Lärstigs PHP-rättning. De syntetiska proven omfattar två elevsessioner, återupptagning, konflikter, dubbletter, ägarskap, förhandsgranskning och återläsning av en SQLite-kopia. Ett separat lokalt prov med 32 syntetiska elever i åtta PHP-processer gav 32 registrerade svar trots 32 identiska omskick. I den senaste körningen var p95 2,10 sekunder för en hel sekvens med sessionsstart och sex skrivbegäranden per elev. Det är ett mått från den lokala processen, inklusive konkurrens om skrivlås, och ska inte användas som prognos för webbhotellet.
@@ -19,3 +19,9 @@ GitHub Actions 46718981382 verifierade arkitekturen hos webbhotellet. Utkast, f�
 ## Arbetssteg med visningsgräns
 
 Ett arbetsblock kan visa högst tre punkter samtidigt som standard, med ett val på en till fem per block. Aktuell obligatorisk punkt framhävs och senare obligatoriska punkter öppnas i ordning. Avklarade punkter markeras med bock och lugnare ton. Materiallistor behåller sitt vanliga beteende. Syntetiskt Chromium-prov verifierade gräns, fokus efter avbockning, avvisad för tidig avbockning, valfri punkt och sparad status vid omladdning. Den här ändringen är verifierad lokalt. Ritningsutkastet finns på den skyddade testadressen.
+
+## Elevvyn efter lärarens genomgång
+
+Stegraden använder typikoner och färg för aktuellt moment. En högtalarikon läser aktuellt sidinnehåll och långt tryck läser en enskild text. Arbetslistors fördjupning öppnas med plus. Checklistor, svar och omförsök sparas på plats med fortsatt servervalidering. Film visas ovanför tillhörande frågor och arbetssteg. Ritningsexemplets filmklipp är platshållare.
+
+Det syntetiska Chromium-provet gick igenom och verifierade bland annat att en filmspelare finns kvar vid svar på sorteringsfrågan, att arbetsstegen öppnas i ordning och att en valfri punkt kan sparas från plusmenyn.
