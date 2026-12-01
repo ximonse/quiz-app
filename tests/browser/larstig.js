@@ -448,6 +448,12 @@ async function preview(page) {
     await teacher.getByRole('region',{name:'Redigera utkast'}).waitFor();
     assert.equal(await teacher.getByLabel('Lärstig som JSON').isVisible(),false);
     const editor = teacher.locator('#trail-fields');
+    const plan = editor.getByRole('region',{name:'Lärstigens planering'});
+    const goal = plan.getByLabel('Lektionsmål, ett per rad');
+    await goal.fill('Följ kraften genom hävarmen.');
+    assert.equal(await plan.getByLabel('Titel',{exact:true}).isVisible(),true);
+    assert.equal(await plan.getByLabel('Målgrupp').isVisible(),true);
+    assert.equal(await plan.evaluate(node => node.nextElementSibling.classList.contains('trail-sidebar')),true);
     await editor.getByRole('group',{name:'Introduktion'}).getByLabel('Text',{exact:true}).fill('Läs det här först.');
     await editor.getByRole('button',{name:'Längre kraftarm',exact:true}).click();
     assert.equal(await editor.getByRole('group',{name:'Introduktion'}).count(),0);
@@ -490,6 +496,7 @@ async function preview(page) {
     await advance(teacher,'Spara utkast');
     const changed = (await call('larstig_get',{id:authored.id})).structuredContent.document;
     assert.equal(changed.moments[0].blocks[0].body,'Läs det här först.');
+    assert.deepEqual(changed.learningGoals,['Följ kraften genom hävarmen.']);
     assert.equal(changed.moments[1].blocks[0].source.item.description,'Från ljus');
     assert.equal(changed.moments[1].blocks[2].source.item.fields[0].title,'Axel');
     assert.deepEqual(changed.moments[1].blocks[3].source.item.objects.map(o=>o.id),['end','start']);

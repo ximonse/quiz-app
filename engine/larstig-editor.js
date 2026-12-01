@@ -249,6 +249,19 @@
 
     function showEditor(focusId) {
         root.replaceChildren();
+        const metadata = add(root, 'section');
+        metadata.className = 'trail-panel trail-plan';
+        const planHeading = add(metadata, 'h2', 'Lärstigens planering');
+        planHeading.id = 'trail-plan-heading';
+        metadata.setAttribute('aria-labelledby', planHeading.id);
+        const planFields = add(metadata, 'div');
+        planFields.className = 'trail-plan-fields';
+        edit(planFields, draft, 'title', 'Titel').addEventListener('input', () => {
+            const title = document.getElementById('trail-title');
+            if (title) title.textContent = draft.title;
+        });
+        edit(planFields, draft, 'audience', 'Målgrupp');
+        lines(planFields, draft, 'learningGoals', 'Lektionsmål, ett per rad');
         const sidebar = add(root, 'aside');
         sidebar.className = 'trail-panel trail-sidebar';
         add(sidebar, 'h2', 'Moment');
@@ -352,15 +365,6 @@
                 refresh(id, block.id);
             });
         }
-        const metadata = add(workspace, 'details');
-        metadata.className = 'trail-advanced';
-        add(metadata, 'summary', 'Lärstigens titel, målgrupp och mål');
-        edit(metadata, draft, 'title', 'Lärstigens titel').addEventListener('input', () => {
-            const title = document.getElementById('trail-title');
-            if (title) title.textContent = draft.title;
-        });
-        edit(metadata, draft, 'audience', 'Målgrupp');
-        lines(metadata, draft, 'learningGoals', 'Lärandemål, ett per rad');
         if (focusId) {
             const field = root.querySelector(`[data-block-id="${CSS.escape(focusId)}"] :is(input,textarea,select)`);
             const summary = root.querySelector(`[data-moment-id="${CSS.escape(focusId)}"]`);

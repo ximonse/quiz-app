@@ -43,3 +43,5 @@ Elevvyns första sida har Lektionsmål som huvudrubrik och placerar startinstruk
 När text, bild och en fråga med hänvisning till texten följer på varandra i samma moment visas text och bild ovanför frågan. Stödet står kvar vid svar och omförsök.
 
 Lektionsmålen framhävs på startsidan i en blågrå ruta. Tänk på visas som en separat gul anteckning.
+
+Lärarvyn visar titel, målgrupp och lektionsmål direkt ovanför momentlistan.
