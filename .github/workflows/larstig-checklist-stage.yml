@@ -43,7 +43,7 @@ jobs:
           transfers=''
           for file in includes/larstig.php includes/larstig-import.php docs/larstig/schema/larstig.schema.json assets/larstig.css play/larstig.php; do
             target="$web/$file"
-            transfers+=" put $file -o $target.$GITHUB_RUN_ID.pending; mv $target.$GITHUB_RUN_ID.pending $target;"
+            transfers+=" put $file -o $target;"
           done
           lftp -c "set cmd:fail-exit yes; set net:max-retries 1; set net:timeout 20; set sftp:auto-confirm yes; open --env-password -u \"$SFTP_USER\" -p \"$SFTP_PORT\" \"sftp://$SFTP_HOST\"; $transfers"
           test "$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$url/play/larstig.php?up=$GITHUB_RUN_ID")" = 403
