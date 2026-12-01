@@ -13,7 +13,7 @@ assert.equal(php([...phpOptions, '-r', 'echo in_array("sqlite", PDO::getAvailabl
 const fixture = startFixture({phpOptions, env: {LARSTIG_DATA_DIR: dbDir}});
 const sample = {
     schemaVersion: 1, title: 'En enkel hävarm', audience: 'Årskurs 6', learningGoals: ['Förklara vad kraftarmen gör.'],
-    settings: {requireCorrect: true},
+    settings: {requireCorrect: true, repeatWrongAtEnd: false},
     moments: [
         {id: 'intro', label: 'prepare', title: 'Förbered dig', blocks: [{id: 'hello', type: 'introduction', body: 'Börja med att läsa.'}]},
         {id: 'read', label: 'read', title: 'Längre kraftarm', blocks: [
@@ -140,7 +140,82 @@ async function preview(page) {
             $db->query("SELECT COUNT(*) FROM trail_attempts")->fetchColumn()
         ]);`, original, restored]);
     assert.deepEqual(JSON.parse(copy), ['ok', 3]);
-    console.log('PASS: trail import, preview, publication, version pinning, two pupils, retries, conflict and ownership');
+    const extended = structuredClone(sample);
+    const image = 'ai_' + 'c'.repeat(32) + '.png';
+    fs.mkdirSync(path.join(fixture.dir,'data/images'),{recursive:true});
+    fs.writeFileSync(path.join(fixture.dir,'data/images',image), Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jf5oAAAAASUVORK5CYII=', 'base64'));
+    fs.writeFileSync(path.join(fixture.dir,'data/ai-images.json'), JSON.stringify({[image]:{teacher_id:'t1'}}));
+    extended.title = 'Hävarm med material och repetition';
+    extended.settings = {requireCorrect:false,repeatWrongAtEnd:true,maxImmediateRetries:3};
+    extended.moments[0].blocks.push({id:'gear',type:'checklist',items:[{id:'pen',label:'Penna',required:true}]});
+    extended.moments[1].blocks.splice(1,0,{id:'chart',type:'image',alt:'Illustration av en hävarm',
+        resource:{kind:'asset',image:{file:image,alt:'Illustration av en hävarm'}}});
+    extended.moments[1].blocks.push({id:'movie',type:'video',title:'Kraftarmen',instruction:'Titta på var handen tar i.',
+        resource:{kind:'link',url:'https://example.invalid/synthetic-movie'}});
+    extended.moments[1].blocks.push({id:'draw',type:'practical',instruction:'Rita en hävarm.',criteria:['Markera stödpunkten.']});
+
+    async function runActivities(page, saveImage = false) {
+        await advance(page);
+        assert.equal(await page.getByRole('button',{name:'Nästa',exact:true}).count(),0);
+        await Promise.all([page.waitForNavigation(),page.getByRole('checkbox',{name:'Penna'}).check()]);
+        await page.reload();
+        assert.equal(await page.getByRole('checkbox',{name:'Penna'}).isChecked(),true);
+        await advance(page);
+        await advance(page);
+        const picture = page.getByRole('img',{name:'Illustration av en hävarm'});
+        await picture.waitFor();
+        await page.waitForFunction(() => document.querySelector('.ls-media img').naturalWidth > 0);
+        await advance(page);
+        await page.getByRole('link',{name:'Tillbaka'}).click();
+        await picture.waitFor();
+        await page.getByRole('link',{name:'Till sparad position'}).click();
+        await page.getByText('Visa undervisningstexten igen').click();
+        await page.locator('input[name=support][value="1"]').waitFor({state:'attached'});
+        await advance(page,'Den kortare');
+        await advance(page,'Fortsätt med frågan olöst');
+        await page.context().route('https://example.invalid/synthetic-movie',route=>route.fulfill({body:'Synthetic film'}));
+        const [popup] = await Promise.all([page.waitForEvent('popup'),page.getByRole('link',{name:'Öppna filmen i ny flik'}).click()]);
+        await popup.close();
+        await page.reload();
+        await page.getByRole('heading',{name:'Kraftarmen'}).waitFor();
+        await advance(page,'Jag har tittat klart');
+        await page.getByText('Markera stödpunkten.').waitFor();
+        await advance(page,'Jag är klar med uppgiften');
+        await page.getByRole('heading',{name:'Repetition',exact:true}).waitFor();
+        assert.equal(await page.locator('[aria-current=step]').textContent().then(x=>x.includes('Repetera')),true);
+        await advance(page,'Den kortare');
+        assert.equal(await page.getByRole('button',{name:'Fortsätt med frågan olöst'}).count(),0);
+        for (let retry=0;retry<3;retry++) {
+            await advance(page,'Försök igen');
+            await advance(page,'Den kortare');
+        }
+        if (saveImage) await page.screenshot({path:shot('larstig-review.png'),fullPage:true});
+        await advance(page,'Fortsätt med frågan olöst');
+        await advance(page,'Slutför');
+        await page.getByRole('heading',{name:'Färdig'}).waitFor();
+    }
+
+    await teacher.getByRole('link',{name:'Nytt utkast'}).click();
+    await saveDraft(teacher,extended);
+    const extendedId = new URL(teacher.url()).searchParams.get('id');
+    await teacher.getByRole('link',{name:'Förhandsgranska utkast'}).click();
+    await runActivities(teacher);
+    await teacher.getByRole('link',{name:'Till utkastet'}).click();
+    await advance(teacher,'Publicera granskad version');
+    await resumed.goto(fixture.base + '/play/larstig.php?id=' + extendedId);
+    await runActivities(resumed,true);
+    const attempts = php([...phpOptions,'-r',`$db=new PDO("sqlite:".$argv[1]);
+        $q=$db->prepare("SELECT number,phase,support FROM trail_attempts WHERE trail=? ORDER BY number");
+        $q->execute([$argv[2]]); echo json_encode($q->fetchAll(PDO::FETCH_ASSOC));`,original,extendedId]);
+    assert.deepEqual(JSON.parse(attempts),[
+        {number:1,phase:'work',support:1},
+        {number:2,phase:'review',support:0},
+        {number:3,phase:'review',support:0},
+        {number:4,phase:'review',support:0},
+        {number:5,phase:'review',support:0}
+    ]);
+    console.log('PASS: trail import, preview, publication, version pinning, two pupils, ownership, persisted checklist, media, practical work and end repetition');
 })().catch(error => {
     console.error(error);
     process.exitCode = 1;
