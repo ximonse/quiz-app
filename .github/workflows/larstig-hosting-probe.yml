@@ -50,6 +50,10 @@ jobs:
           header('Cache-Control: no-store');
           $root = realpath($_SERVER['DOCUMENT_ROOT']);
           $bases = [
+              'private_webroots'=> dirname($root ?: $_SERVER['DOCUMENT_ROOT']).'/private',
+              'private_account'=> dirname($root ?: $_SERVER['DOCUMENT_ROOT'],2).'/private',
+              'private_account_httpd'=> dirname($root ?: $_SERVER['DOCUMENT_ROOT'],2).'/httpd.private',
+              'account_home'=> dirname($root ?: $_SERVER['DOCUMENT_ROOT'],2),
               'sftp'=> '/customers/a/b/a/ximon.se/httpd.private',
               'document_root'=> dirname($root ?: $_SERVER['DOCUMENT_ROOT']).'/httpd.private',
               'script_root'=> dirname(__DIR__,2).'/httpd.private',
@@ -63,6 +67,7 @@ jobs:
           foreach ($bases as $label=>$base) {
               $actual = @realpath($base);
               $access[$label] = ['exists'=>!!$actual,'writable'=>$actual && is_writable($actual)];
+              if ($label === 'account_home' && (!$actual || @fileowner($actual) !== @fileowner(__FILE__))) continue;
               if (!$root || !$actual || str_starts_with($actual.'/',rtrim($root,'/').'/')) continue;
               $candidate = $actual.'/larstig-test-261201';
               if (!is_dir($candidate)) @mkdir($candidate,0700);
