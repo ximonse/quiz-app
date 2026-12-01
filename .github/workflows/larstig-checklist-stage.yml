@@ -1,0 +1,52 @@
+name: Protected Lärstig checklist update
+on:
+  push:
+    branches: [codex/larstig-hosting-test]
+    paths: [.github/workflows/larstig-checklist-stage.yml]
+permissions:
+  contents: read
+concurrency: larstig-hosting-stage
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y lftp
+      - name: Update the protected test site
+        shell: bash
+        env:
+          SFTP_HOST: ${{ secrets.SFTP_HOST }}
+          SFTP_USER: ${{ secrets.SFTP_USER }}
+          LFTP_PASSWORD: ${{ secrets.SFTP_PASS }}
+          SFTP_PORT: ${{ secrets.SFTP_PORT }}
+          STAGE_PASSWORD: ${{ secrets.LARSTIG_TEST_ACCESS }}
+        run: |
+          set -euo pipefail
+          [[ "$STAGE_PASSWORD" =~ ^[a-f0-9]{64}$ ]]
+          cookie="$(printf %s "$STAGE_PASSWORD" | sha256sum | cut -d' ' -f1)"
+          echo "::add-mask::$cookie"
+          url=https://ximon.se/quiz-larstig-test-261201
+          web=/customers/a/b/a/ximon.se/httpd.www/quiz-larstig-test-261201
+          test "$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$url/index.php?up=$GITHUB_RUN_ID")" = 403
+          test "$(curl -sS --max-time 20 --cookie "larstig_stage=$cookie" -o /dev/null -w '%{http_code}' "$url/data/larstig-private/larstig.sqlite3?up=$GITHUB_RUN_ID")" = 403
+          python3 - <<'PY'
+          from pathlib import Path
+          storage = Path("includes/larstig.php")
+          code = storage.read_text(encoding="utf-8")
+          guard = "if (str_starts_with($normalize($dir), $normalize($root)) || is_link($file))"
+          assert code.count(guard) == 1
+          code = code.replace(guard, "if (($dir !== realpath(__DIR__.'/../data/larstig-private') && str_starts_with($normalize($dir), $normalize($root))) || is_link($file))")
+          storage.write_text(code, encoding="utf-8")
+          PY
+          for file in includes/larstig.php includes/larstig-import.php play/larstig.php; do php -l "$file"; done
+          transfers=''
+          for file in includes/larstig.php includes/larstig-import.php docs/larstig/schema/larstig.schema.json assets/larstig.css play/larstig.php; do
+            target="$web/$file"
+            transfers+=" put $file -o $target.$GITHUB_RUN_ID.pending; mv $target.$GITHUB_RUN_ID.pending $target;"
+          done
+          lftp -c "set cmd:fail-exit yes; set net:max-retries 1; set net:timeout 20; set sftp:auto-confirm yes; open --env-password -u \"$SFTP_USER\" -p \"$SFTP_PORT\" \"sftp://$SFTP_HOST\"; $transfers"
+          test "$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$url/play/larstig.php?up=$GITHUB_RUN_ID")" = 403
+          test "$(curl -sS --max-time 20 --cookie "larstig_stage=$cookie" -o /dev/null -w '%{http_code}' "$url/data/larstig-private/larstig.sqlite3?up2=$GITHUB_RUN_ID")" = 403
+          curl -fsS --max-time 20 --cookie "larstig_stage=$cookie" "$url/assets/larstig.css?up=$GITHUB_RUN_ID" | grep 'ls-worklist' >/dev/null
+          echo 'PASS: checklist files updated; app and SQLite remain protected.'
