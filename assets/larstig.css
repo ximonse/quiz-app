@@ -114,3 +114,5 @@
 .larstig .ls-step-link { display: block; color: inherit; text-decoration: none; }
 .larstig .ls-step-link:hover { text-decoration: underline; }
 .larstig .ls-step-link:focus-visible { outline-offset: -2px; }
+
+.larstig .ls-goals { margin: 0 0 1.15rem; padding-inline-start: 1.35em; max-width: 68ch; }

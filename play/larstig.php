@@ -202,8 +202,9 @@ foreach ($document['moments'] as $step=>$entry):
     </div>
 <?php endif; ?>
 <?php if ($block['type'] === 'introduction'): ?>
+    <h3>Lärandemål</h3>
+    <ul class="ls-goals"><?php foreach ($document['learningGoals'] as $goal): ?><li><?= $escape($goal) ?></li><?php endforeach; ?></ul>
     <p><?= $escape($block['body']) ?></p>
-    <ul><?php foreach ($document['learningGoals'] as $goal): ?><li><?= $escape($goal) ?></li><?php endforeach; ?></ul>
 <?php elseif ($block['type'] === 'conclusion'): ?>
     <p><?= $escape($block['summary']) ?></p><p><strong><?= $escape($block['nextAction']) ?></strong></p>
 <?php elseif ($block['type'] === 'image'): ?>
