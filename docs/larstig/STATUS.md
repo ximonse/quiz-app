@@ -15,3 +15,7 @@
 Testmiljön är verifierad på https://ximon.se/quiz-larstig-test-261201/access.php. Den använder separata syntetiska lärar- och elevkonton, egen sessionskaka och egen SQLite-fil. Databasen ligger i en särskild katalog under testinstallationens webbrot. Endast testpaketet tillåter det exakta katalogläget. Apache spärrar hela katalogen både utan och med testmiljöns sessionskaka.
 
 GitHub Actions 46718981382 verifierade arkitekturen hos webbhotellet. Utkast, förhandsgranskning, publicering, två elevkonton och återupptagning efter ny inloggning fungerade. En SQLite-kopia skapades med VACUUM INTO, hämtades via SFTP och öppnades separat. Integritetskontrollen, publicerad lärstig och sparade syntetiska elevsvar stämde. Den verifierade lagringen gäller test. Leverantörens backup för den långsiktiga miljön och åtkomst för en elevpilot återstår.
+
+## Arbetssteg med visningsgräns
+
+Ett arbetsblock kan visa högst tre punkter samtidigt som standard, med ett val på en till fem per block. Aktuell obligatorisk punkt framhävs och senare obligatoriska punkter öppnas i ordning. Avklarade punkter markeras med bock och lugnare ton. Materiallistor behåller sitt vanliga beteende. Syntetiskt Chromium-prov verifierade gräns, fokus efter avbockning, avvisad för tidig avbockning, valfri punkt och sparad status vid omladdning. Den här ändringen är verifierad lokalt. Ritningsutkastet finns på den skyddade testadressen.

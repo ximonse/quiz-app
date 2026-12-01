@@ -61,7 +61,7 @@ function trailImport(string $json, string $teacher): array {
             $allowed = match ($type) {
                 'introduction','text' => ['body'],
                 'conclusion' => ['summary','nextAction'],
-                'checklist' => ['items'],
+                'checklist' => ['items','mode','maxVisible'],
                 'image' => ['resource','alt','caption'],
                 'video' => ['resource','title','description','instruction','minutes'],
                 'practical' => ['instruction','criteria'],
@@ -147,6 +147,16 @@ function trailDraftJson(string $stored): string {
 function trailImportActivity(array $block, string $teacher): array {
     $type = $block['type'];
     if ($type === 'checklist') {
+        if (array_key_exists('mode',$block) && $block['mode'] !== 'steps') {
+            throw new QuizAiError('Använd steps för en arbetschecklista.');
+        }
+        if (($block['mode'] ?? null) === 'steps' && !array_key_exists('maxVisible',$block)) {
+            $block['maxVisible'] = 3;
+        }
+        if (array_key_exists('maxVisible',$block) &&
+            (!is_int($block['maxVisible']) || $block['maxVisible']<1 || $block['maxVisible']>5)) {
+            throw new QuizAiError('Antalet synliga arbetspunkter måste vara mellan 1 och 5.');
+        }
         $ids = [];
         $items = trailList($block['items'] ?? null,1,20,'items');
         foreach ($items as &$item) {

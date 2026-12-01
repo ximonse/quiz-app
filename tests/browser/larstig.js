@@ -150,6 +150,12 @@ async function preview(page) {
     extended.title = 'Hävarm med material och repetition';
     extended.settings = {requireCorrect:false,repeatWrongAtEnd:true,maxImmediateRetries:3};
     extended.moments[0].blocks.push({id:'gear',type:'checklist',items:[{id:'pen',label:'Penna',required:true}]});
+    extended.moments[0].blocks.push({id:'work-steps',type:'checklist',mode:'steps',items:[
+        {id:'base',label:'Rita basen',required:true},
+        {id:'mid',label:'Markera mitten',required:true},
+        {id:'compare',label:'Jämför med grannen',required:false},
+        {id:'tip',label:'Markera toppen',required:true}
+    ]});
     extended.moments[1].blocks.splice(1,0,{id:'chart',type:'image',alt:'Illustration av en hävarm',
         resource:{kind:'asset',image:{file:image,alt:'Illustration av en hävarm'}}});
     extended.moments[1].blocks.push({id:'movie',type:'video',title:'Kraftarmen',instruction:'Titta på var handen tar i.',
@@ -162,6 +168,28 @@ async function preview(page) {
         await Promise.all([page.waitForNavigation(),page.getByRole('checkbox',{name:'Penna'}).check()]);
         await page.reload();
         assert.equal(await page.getByRole('checkbox',{name:'Penna'}).isChecked(),true);
+        await advance(page);
+        const work = page.locator('.ls-worklist');
+        await work.waitFor();
+        assert.equal(await work.getByRole('checkbox').count(),3);
+        assert.equal(await work.getByRole('checkbox',{name:/Markera mitten/}).isDisabled(),true);
+        const form=await page.locator('#trail-form').evaluate(node=>Object.fromEntries(new FormData(node)));
+        const blocked=await page.request.post(page.url(),{form:{...form,action:'checklist','checked[]':'mid'},maxRedirects:0});
+        assert.equal(blocked.status(),409);
+        const first=work.getByRole('checkbox',{name:/Rita basen/});
+        const middle=work.getByRole('checkbox',{name:/Markera mitten/});
+        await Promise.all([page.waitForNavigation(),first.check()]);
+        assert.equal(await first.isChecked(),true);
+        assert.equal(await middle.isEnabled(),true);
+        assert.equal(await middle.evaluate(node=>document.activeElement===node),true);
+        if (saveImage) await page.screenshot({path:shot('larstig-worklist.png'),fullPage:true});
+        await Promise.all([page.waitForNavigation(),middle.check()]);
+        assert.equal(await work.getByRole('checkbox').count(),1);
+        assert.equal(await page.getByRole('button',{name:'Nästa',exact:true}).count(),0);
+        const last=work.getByRole('checkbox',{name:/Markera toppen/});
+        await Promise.all([page.waitForNavigation(),last.check()]);
+        await page.reload();
+        assert.equal(await last.isChecked(),true);
         await advance(page);
         await advance(page);
         const picture = page.getByRole('img',{name:'Illustration av en hävarm'});
