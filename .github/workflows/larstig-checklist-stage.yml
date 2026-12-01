@@ -1,4 +1,4 @@
-name: Protected Lärstig checklist update
+name: Protected Lärstig player update
 on:
   push:
     branches: [codex/larstig-hosting-test]
@@ -41,12 +41,13 @@ jobs:
           PY
           for file in includes/larstig.php includes/larstig-import.php play/larstig.php; do php -l "$file"; done
           transfers=''
-          for file in includes/larstig.php includes/larstig-import.php docs/larstig/schema/larstig.schema.json assets/larstig.css play/larstig.php; do
+          for file in includes/larstig.php includes/larstig-import.php docs/larstig/schema/larstig.schema.json assets/larstig.css play/larstig.php engine/larstig.js; do
             target="$web/$file"
             transfers+=" put $file -o $target;"
           done
           lftp -c "set cmd:fail-exit yes; set net:max-retries 1; set net:timeout 20; set sftp:auto-confirm yes; open --env-password -u \"$SFTP_USER\" -p \"$SFTP_PORT\" \"sftp://$SFTP_HOST\"; $transfers"
           test "$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$url/play/larstig.php?up=$GITHUB_RUN_ID")" = 403
           test "$(curl -sS --max-time 20 --cookie "larstig_stage=$cookie" -o /dev/null -w '%{http_code}' "$url/data/larstig-private/larstig.sqlite3?up2=$GITHUB_RUN_ID")" = 403
-          curl -fsS --max-time 20 --cookie "larstig_stage=$cookie" "$url/assets/larstig.css?up=$GITHUB_RUN_ID" | grep 'ls-worklist' >/dev/null
-          echo 'PASS: checklist files updated; app and SQLite remain protected.'
+          curl -fsS --max-time 20 --cookie "larstig_stage=$cookie" "$url/assets/larstig.css?up=$GITHUB_RUN_ID" | grep 'ls-listen' >/dev/null
+          curl -fsS --max-time 20 --cookie "larstig_stage=$cookie" "$url/engine/larstig.js?up=$GITHUB_RUN_ID" | grep 'initTrailForm' >/dev/null
+          echo 'PASS: player files updated; app and SQLite remain protected.'

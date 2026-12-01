@@ -275,7 +275,7 @@ function trailMayRetry(array $document, array $state): bool {
 
 // Only work checklists set maxVisible. Material lists remain freely checkable.
 function trailChecklistWindow(array $block, array $checked): array {
-    $items = $block['items'];
+    $items = array_values(array_filter($block['items'],static fn($item)=>$item['required']));
     $required = array_filter($items,static fn($item)=>$item['required'] && !in_array($item['id'],$checked,true));
     $current = array_key_first($required);
     $limit = $block['maxVisible'];
@@ -318,10 +318,8 @@ function trailApply(array $document, array $state, string $action, string $choic
         if (isset($block['maxVisible'])) {
             $previous = $state['checks'][$id] ?? [];
             $window = trailChecklistWindow($block,$previous);
-            $allowed = [];
-            foreach ($window['items'] as $index=>$item) {
-                if ($index === $window['current'] || !$item['required']) $allowed[] = $item['id'];
-            }
+            $allowed = array_column(array_filter($block['items'],static fn($item)=>!$item['required']),'id');
+            if ($window['current'] !== null) $allowed[] = $window['items'][$window['current']]['id'];
             if (array_diff($previous,$selected) || array_diff($selected,$previous,$allowed)) {
                 throw new QuizAiError('Markera den aktuella punkten först.',409);
             }
