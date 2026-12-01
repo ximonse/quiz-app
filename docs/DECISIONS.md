@@ -1,0 +1,14 @@
+# Beslutsregister
+
+Datum för v0.0 · 2026-12-01.
+
+| Beslut | Status | Bakgrund och konsekvens |
+|---|---|---|
+| D1 · JSON som innehållsformat och MCP som primär författaringång | Produktkrav från Simon | AI-agenter gör utkast. En full visuell editor skjuts upp. Förhandsgranskning och avsiktlig publicering krävs. |
+| D2 · Håll första försök, senare försök och genomförande isär | Produktkrav från Simon | Formativ tolkning bygger på vilka villkor svaret gavs under. Självrapport och avslut visar genomförande. |
+| D3 · Behåll PHP och befintlig frontend, extrahera frågekomponenter stegvis | Etapp 1 godkänd av Simon | En ramverksmigrering skulle öka regressionsytan. Första snittet är fact-flerval. |
+| D4 · Oföränderliga publicerade snapshots och transaktionell elevprogression | Rekommendation för godkännande, databas villkorad | Levande referenser kan byta betydelse under arbete. Centrala JSON-filer är breda skrivgränser. PDO SQLite är förstaval under angivna driftvillkor, annars befintlig SQL. |
+| D5 · Endast inloggade elever i piloten | Beslutat av Simon | Befintlig elevidentitet ger återupptagning och åtkomstkontroll. Anonym delning kräver separat beslut om historik och integritet. |
+| D6 · Direkta omförsök och möjlighet att fortsätta olöst | Beslutat av Simon | Frågan kan upprepas direkt två till tre gånger, både i arbetet och i slutrepetitionen. Därefter kan eleven fortsätta med frågan olöst. Föreslagen standard i v1-kraven. |
+
+[Granskning](ARCHITECTURE_REVIEW.md) · [Tekniska konsekvenser](ARCHITECTURE.md) · [Krav](larstig/V1_SPEC.md)
