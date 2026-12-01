@@ -41,3 +41,5 @@ Lärarvyn använder Lärstigs grafiska profil med en momentlista och en arbetsyt
 Elevvyns första sida har Lektionsmål som huvudrubrik och placerar startinstruktionen under Tänk på.
 
 När text, bild och en fråga med hänvisning till texten följer på varandra i samma moment visas text och bild ovanför frågan. Stödet står kvar vid svar och omförsök.
+
+Lektionsmålen framhävs på startsidan i en blågrå ruta. Tänk på visas som en separat gul anteckning.

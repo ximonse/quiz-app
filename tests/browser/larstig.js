@@ -65,7 +65,11 @@ async function preview(page) {
     await page.getByRole('heading',{name:'Lektionsmål',level:2}).waitFor();
     await page.getByRole('heading',{name:'Tänk på',level:3}).waitFor();
     assert.equal(await page.locator('.ls-goals').textContent(),sample.learningGoals[0]);
-    assert.equal(await page.locator('.ls-goals + h3 + p').textContent(),sample.moments[0].blocks[0].body);
+    assert.equal(await page.locator('.ls-opening-note p').textContent(),sample.moments[0].blocks[0].body);
+    const viewport = page.viewportSize();
+    await page.setViewportSize({width:1024,height:768});
+    await page.screenshot({path:shot('larstig-oppning-ipad.png')});
+    await page.setViewportSize(viewport);
     await advance(page);
     await advance(page);
     await advance(page, 'Den längre');
