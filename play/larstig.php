@@ -46,7 +46,7 @@ try {
         if ($posted === false || !is_string($action) || !in_array($action,['answer','retry','next','checklist'],true) ||
             !is_string($request) || !preg_match('/^[a-f0-9]{32}$/D',$request) ||
             !is_array($checked) || count($checked)>20 || array_filter($checked,static fn($item)=>!is_string($item)) ||
-            !is_string($choice) || ($choice !== '' && !preg_match('/^[a-f0-9]{32}$/D',$choice))) {
+            !is_string($choice) || strlen($choice)>4096) {
             throw new QuizAiError('Handlingen kunde inte läsas.');
         }
         if ($preview) {
@@ -88,7 +88,11 @@ foreach ($document['moments'] as $index=>$moment) {
 }
 $feedback = $revisiting ? null : $state['feedback'];
 $isQuestion = $block['type'] === 'question';
-$optionLabels = $isQuestion ? trailOptions($block) : [];
+$question = $isQuestion ? trailQuestionProjection($block) : null;
+$questionType = $question['type'] ?? null;
+$usesBoard = in_array($questionType,['sort','order'],true);
+$isPicture = $questionType === 'image_choice';
+$manual = $usesBoard || ($isPicture && $question['multiple']);
 $support = null;
 if (isset($block['supportTextBlockId'])) {
     foreach ($blocks as $candidate) {
@@ -105,7 +109,7 @@ $nextLabel = match ($block['type']) {
 };
 $request = trailId();
 $readText = match ($block['type']) {
-    'question' => $block['source']['item']['concept'],
+    'question' => $question['prompt'],
     'conclusion' => $block['summary'].' '.$block['nextAction'],
     'video','practical' => $block['instruction'],
     'image' => $block['alt'],
@@ -117,6 +121,7 @@ $readText = match ($block['type']) {
 <html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= $escape($document['title']) ?></title>
 <link rel="stylesheet" href="../assets/larstig.css?v=<?= filemtime(__DIR__.'/../assets/larstig.css') ?>">
+<?php if ($usesBoard): ?><link rel="stylesheet" href="../engine/sort.css"><?php endif; ?>
 <body class="larstig"><main class="ls-shell">
 <header class="ls-header"><h1><?= $escape($document['title']) ?></h1>
 <?php if ($preview): ?><a href="../admin/larstig.php?id=<?= $id ?>">Till utkastet</a><?php endif; ?></header>
@@ -195,16 +200,36 @@ $readText = match ($block['type']) {
 <?php if ($support !== null): ?>
 <details class="ls-support"><summary>Visa undervisningstexten igen</summary><p><?= $escape($support) ?></p></details>
 <?php endif; ?>
-<div id="trail-choice"></div>
-<script type="application/json" id="trail-question"><?= json_encode([
-    'prompt'=>$readText,
-    'options'=>array_map(static fn($id,$label)=>['id'=>$id,'label'=>$label],array_keys($optionLabels),array_values($optionLabels)),
-    'feedback'=>$feedback,
-],JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_THROW_ON_ERROR) ?></script>
-<button type="submit" name="action" value="answer" id="trail-answer" hidden></button>
+<?php if ($question['image']): ?>
+<figure class="ls-media"><img src="../api/question-image.php?file=<?= rawurlencode($question['image']['file']) ?>"
+    alt="<?= $escape($question['image']['alt']) ?>"></figure>
+<?php endif; ?>
+<?php if ($usesBoard): ?>
+<h3><?= $escape($readText) ?></h3>
+<p><?= $questionType === 'sort' ? 'Flytta föremålen till rätt fält.' : 'Lägg föremålen i rätt ordning på linjen.' ?>
+Du kan välja ett föremål med Enter eller mellanslag och sedan välja plats.</p>
+<div id="trail-sort" class="sort-board">
+<?php if ($questionType === 'order'): ?>
+<div class="order-track <?= $question['orientation'] === 'vertical' ? 'vertical' : '' ?>">
+    <div class="order-labels"><?php foreach (['start','middle','end'] as $label): ?><span><?= $escape($question['labels'][$label]) ?></span><?php endforeach; ?></div>
+    <div class="order-line" data-field="line" data-axis="<?= $question['orientation'] === 'vertical' ? 'y' : 'x' ?>" tabindex="0" aria-label="Ordning"></div>
+</div>
+<?php else: ?><div class="sort-fields"></div><?php endif; ?>
+<div class="sort-tray" data-field="" tabindex="0" aria-label="Objekt som inte ligger i något fält"></div></div>
+<?php elseif ($isPicture): ?>
+<h3><?= $escape($readText) ?></h3>
+<p><?= $question['multiple'] ? 'Välj alla bilder som stämmer.' : 'Välj en bild.' ?></p>
+<div id="trail-pictures"></div>
+<?php else: ?><div id="trail-choice"></div><?php endif; ?>
+<script type="application/json" id="trail-question"><?= json_encode($question+['feedback'=>$feedback],
+    JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_THROW_ON_ERROR) ?></script>
+<button type="submit" class="ls-button ls-button--primary" name="action" value="answer" id="trail-answer"
+    <?= $manual && !$feedback ? '' : 'hidden' ?>>Kontrollera svaret</button>
 <?php if ($feedback): ?>
 <div class="ls-feedback" tabindex="-1" data-state="<?= $feedback['correct'] ? 'correct' : 'retry' ?>" id="trail-feedback">
     <strong><?= $feedback['correct'] ? 'Rätt svar' : 'Försök att se sambandet' ?></strong>
+    <?php if ($usesBoard): ?><p><?= $feedback['right'] ?> av <?= $feedback['total'] ?> <?= $questionType === 'order' ? 'i rätt ordning' : 'rätt placerade' ?>.</p><?php endif; ?>
+    <?php if ($isPicture): ?><p><?= $feedback['right'] ?> rätt valda, <?= $feedback['wrong'] ?> fel valda och <?= $feedback['missed'] ?> missade.</p><?php endif; ?>
     <p><?= $escape($feedback['correct'] ? ($block['correctFeedback'] ?? 'Du kan gå vidare.') :
         ($block['incorrectFeedback'] ?? ($canRetry ? 'Tänk på vad som står i undervisningstexten.' : 'Du kan fortsätta med frågan markerad som olöst.'))) ?></p>
 </div>
@@ -222,7 +247,13 @@ $readText = match ($block['type']) {
 <?php else: ?><a href="../student/">Mina uppgifter</a><?php endif; ?>
 </section></main>
 <script src="../engine/tts.js"></script>
-<?php if ($isQuestion && !$revisiting): ?>
+<?php if ($usesBoard && !$revisiting): ?>
+<script src="../engine/hold-speak.js"></script>
+<script src="../engine/drag-board.js"></script>
+<script src="../engine/sort-board.js"></script>
+<?php elseif ($isPicture && !$revisiting): ?>
+<script src="../engine/picture-choice.js"></script>
+<?php elseif ($isQuestion && !$revisiting): ?>
 <script src="../assets/vendor/react-18.3.1.min.js"></script>
 <script src="../assets/vendor/react-dom-18.3.1.min.js"></script>
 <script src="../engine/choice-question.js"></script>

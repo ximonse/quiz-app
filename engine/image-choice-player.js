@@ -4,12 +4,6 @@
     const $=id=>document.getElementById(id); const preview=root.dataset.preview==='1';
     let quiz,engine,item,selected=new Set(),submitted=false;
     const wrongCounts={}; // item index -> accumulated wrong tries, for the spaced-repetition signal
-    const imageNode=image=>{
-        const img=document.createElement('img'); img.alt=image.alt;
-        img.src='../api/question-image.php?file='+encodeURIComponent(image.file);
-        img.addEventListener('error',()=>{ img.alt='Bilden kunde inte laddas. '+image.alt; });
-        return img;
-    };
     // The header mute switch silences all reading; holding the question reads it again (hold-speak.js).
     function speak() { if (quiz.settings.tts_enabled && item) speakText(item.question,quiz.settings.language); }
     function renderMute() {
@@ -29,18 +23,10 @@
         const multiple=item.choices.filter(c=>c.correct).length>1;
         $('instructions').textContent=multiple?'Välj alla bilder som stämmer. Tryck sedan på Kontrollera.':'Välj en bild.';
         $('check').hidden=!multiple; $('check').disabled=true; $('next').hidden=true; $('feedback').textContent='';
-        $('info-image').replaceChildren(); if (item.image) $('info-image').append(imageNode(item.image));
+        $('info-image').replaceChildren(); if (item.image) $('info-image').append(pictureImageNode(item.image));
         $('choices').replaceChildren();
         item.choices.forEach((choice,index)=>{
-            const button=document.createElement('button'); button.className='choice'; button.dataset.id=choice.id;
-            button.setAttribute('aria-pressed','false'); button.setAttribute('aria-label',`Bild ${index+1}: ${choice.image.alt}`);
-            const image=imageNode(choice.image);
-            const crop=choice.image.crop||{x:50,y:50,zoom:100};
-            image.style.setProperty('--crop-x',crop.x+'%');
-            image.style.setProperty('--crop-y',crop.y+'%');
-            image.style.setProperty('--crop-zoom',String(crop.zoom/100));
-            button.append(image);
-            const status=document.createElement('span'); status.className='choice-status'; button.append(status);
+            const button=pictureChoiceNode(choice,index);
             button.addEventListener('click',()=>{
                 if (submitted) return;
                 if (multiple) {

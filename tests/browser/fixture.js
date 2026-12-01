@@ -21,6 +21,9 @@ function startFixture({phpOptions = [], env = {}} = {}) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'quiz-browser-'));
     for (const d of ['admin', 'ai', 'api', 'assets', 'engine', 'includes', 'play', 'q', 'student']) fs.cpSync(path.join(root, d), path.join(dir, d), {recursive: true});
     for (const f of ['config.php', 'index.php']) fs.copyFileSync(path.join(root, f), path.join(dir, f));
+    const schema = 'docs/larstig/schema/larstig.schema.json';
+    fs.mkdirSync(path.dirname(path.join(dir,schema)),{recursive:true});
+    fs.copyFileSync(path.join(root,schema),path.join(dir,schema));
     fs.mkdirSync(path.join(dir, 'data'), {recursive: true}); fs.mkdirSync(path.join(dir, 'sessions'));
     fs.copyFileSync(path.join(__dirname, 'seed.php'), path.join(dir, 'seed.php'));
     execFileSync('php', [path.join(dir, 'seed.php')]);
