@@ -17,7 +17,7 @@ function freePort() {
     });
 }
 
-function startFixture() {
+function startFixture({phpOptions = [], env = {}} = {}) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'quiz-browser-'));
     for (const d of ['admin', 'ai', 'api', 'assets', 'engine', 'includes', 'play', 'q', 'student']) fs.cpSync(path.join(root, d), path.join(dir, d), {recursive: true});
     for (const f of ['config.php', 'index.php']) fs.copyFileSync(path.join(root, f), path.join(dir, f));
@@ -30,7 +30,7 @@ function startFixture() {
         async ready() {
             const port = await freePort();
             fx.base = `http://127.0.0.1:${port}`;
-            server = spawn('php', ['-d', 'session.save_path=' + path.join(dir, 'sessions'), '-S', `127.0.0.1:${port}`, '-t', dir], {cwd: dir, stdio: 'ignore'});
+            server = spawn('php', [...phpOptions, '-d', 'session.save_path=' + path.join(dir, 'sessions'), '-S', `127.0.0.1:${port}`, '-t', dir], {cwd: dir, stdio: 'ignore', env: {...process.env,...env}});
             for (let i = 0; i < 100; i++) {
                 try { if ((await fetch(fx.base + '/student/')).ok) return fx; } catch {}
                 await new Promise(r => setTimeout(r, 100));
