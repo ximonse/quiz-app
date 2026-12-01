@@ -105,6 +105,13 @@ async function preview(page) {
     await advance(first);
     await first.getByRole('button',{name:'Den kortare'}).waitFor();
     assert.equal(await first.getByRole('button',{name:'Nästa',exact:true}).isDisabled(),true);
+    const steps = first.getByRole('list',{name:'Arbetsmoment'});
+    assert.equal(await steps.getByRole('link',{name:'Avsluta'}).count(),0);
+    await steps.getByRole('link',{name:'Förbered dig'}).click();
+    await first.getByRole('link',{name:'Nästa',exact:true}).click();
+    await first.getByText('Samma last kan lyftas med mindre kraft när kraftarmen är längre.').waitFor();
+    await first.getByRole('link',{name:'Nästa',exact:true}).click();
+    await first.getByRole('button',{name:'Den kortare'}).waitFor();
     assert.equal(await first.locator('.ls-step[aria-current="step"] svg circle').count(),2);
     assert.equal(await first.locator('#trail-question').textContent().then(JSON.parse).then(x => 'correctId' in x), false);
     await first.getByText('Visa undervisningstexten igen').click();
@@ -233,7 +240,7 @@ async function preview(page) {
         await advance(page);
         await page.getByRole('link',{name:'Tillbaka'}).click();
         await picture.waitFor();
-        await page.getByRole('link',{name:'Till sparad position'}).click();
+        await page.getByRole('link',{name:'Nästa',exact:true}).click();
         await page.getByText('Visa undervisningstexten igen').click();
         await page.locator('input[name=support][value="1"]').waitFor({state:'attached'});
         await advance(page,'Den kortare');

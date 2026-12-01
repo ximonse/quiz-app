@@ -32,7 +32,7 @@
 .larstig .ls-step-icon { display: grid; place-items: center; min-height: 36px; border-radius: 6px; background: var(--ls-subtle); margin-bottom: 4px; }
 .larstig .ls-step[aria-current='step'] { font-weight: 700; }
 .larstig .ls-step[aria-current='step'] .ls-step-icon { background: #aedcf8; color: #173b57; }
-.larstig .ls-step[data-state='done'] .ls-step-icon { background: var(--ls-success); color: #fff; }
+.larstig .ls-step[data-state='done']:not([aria-current]) .ls-step-icon { background: var(--ls-success); color: #fff; }
 .larstig .ls-step-state { margin-inline-start: .2em; color: var(--ls-success); }
 .larstig .ls-button, .larstig #trail-choice button {
     min-height: 44px;
@@ -110,3 +110,7 @@
 .larstig .ls-step[data-state='pending']:not([aria-current]) .ls-step-icon { background: #edf0f2; color: #737d84; }
 .larstig .ls-worklist li[data-state='Kommer sedan'] { color: #68737b; }
 .larstig .ls-nav .ls-back { margin-inline-end: auto; }
+
+.larstig .ls-step-link { display: block; color: inherit; text-decoration: none; }
+.larstig .ls-step-link:hover { text-decoration: underline; }
+.larstig .ls-step-link:focus-visible { outline-offset: -2px; }
