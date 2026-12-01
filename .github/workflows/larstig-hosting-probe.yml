@@ -50,6 +50,7 @@ jobs:
           header('Cache-Control: no-store');
           $root = realpath($_SERVER['DOCUMENT_ROOT']);
           $bases = [
+              'support_path'=> '/customers/a/a/0/citxi9ysc/webroots/httpd.private',
               'private_webroots'=> dirname($root ?: $_SERVER['DOCUMENT_ROOT']).'/private',
               'private_account'=> dirname($root ?: $_SERVER['DOCUMENT_ROOT'],2).'/private',
               'private_account_httpd'=> dirname($root ?: $_SERVER['DOCUMENT_ROOT'],2).'/httpd.private',
