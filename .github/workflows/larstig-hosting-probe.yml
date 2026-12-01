@@ -29,21 +29,21 @@ jobs:
           url=https://ximon.se/quiz-larstig-test-261201
           password="$(openssl rand -hex 32)"
           echo "::add-mask::$password"
-          printf 'larstig-probe:%s\n' "$(openssl passwd -apr1 "$password")" > passwd
           cat > access <<EOF
-          AuthType Basic
-          AuthName "Lärstig test"
-          AuthUserFile $private/.htpasswd
-          Require valid-user
+          RewriteEngine On
+          RewriteCond %{HTTP:X-Larstig-Preview} !^$password$
+          RewriteRule ^ - [F,L]
           EOF
           printf 'larstig-hosting-probe-261201\n' > sentinel.txt
           sftp_run() {
             lftp -c "set cmd:fail-exit yes; set net:max-retries 1; set net:timeout 20; set sftp:auto-confirm yes; open --env-password -u \"$SFTP_USER\" -p \"$SFTP_PORT\" \"sftp://$SFTP_HOST\"; $1"
           }
-          sftp_run "mkdir $private; put passwd -o $private/.htpasswd; mkdir $web; put access -o $web/.htaccess; put sentinel.txt -o $web/sentinel.txt"
+          sftp_run "put access -o $web/.htaccess; put sentinel.txt -o $web/sentinel.txt"
           status="$(curl --max-time 20 -sS -o /dev/null -w '%{http_code}' "$url/sentinel.txt")"
-          test "$status" = 401
-          test "$(curl --max-time 20 -fsS -u "larstig-probe:$password" "$url/sentinel.txt")" = larstig-hosting-probe-261201
+          echo "Anonymous sentinel status: $status"
+          test "$status" = 403
+          test "$(curl --max-time 20 -fsS -H "X-Larstig-Preview: $password" "$url/sentinel.txt")" = larstig-hosting-probe-261201
+          echo "Authorized static request succeeded"
           cat > probe.php <<'PHP'
           <?php
           header('Content-Type: application/json');
@@ -51,8 +51,9 @@ jobs:
           $private = '/customers/a/b/a/ximon.se/httpd.private/larstig-test-261201';
           $root = realpath($_SERVER['DOCUMENT_ROOT']);
           $dir = realpath($private);
-          $pdo = class_exists(PDO::class) && in_array('sqlite', PDO::getAvailableDrivers(), true);
-          $result = ['php'=>PHP_VERSION,'pdo_sqlite'=>$pdo,'private_outside_webroot'=>$root && $dir && !str_starts_with($dir.'/',rtrim($root,'/').'/'),
+          $drivers = class_exists(PDO::class) ? PDO::getAvailableDrivers() : [];
+          $pdo = in_array('sqlite', $drivers, true);
+          $result = ['php'=>PHP_VERSION,'pdo_sqlite'=>$pdo,'pdo_mysql'=>in_array('mysql',$drivers,true),'private_outside_webroot'=>$root && $dir && !str_starts_with($dir.'/',rtrim($root,'/').'/'),
               'private_writable'=>$dir && is_writable($dir)];
           if ($pdo && $result['private_outside_webroot'] && $result['private_writable']) {
               try {
@@ -71,9 +72,9 @@ jobs:
           echo json_encode($result,JSON_THROW_ON_ERROR);
           PHP
           sftp_run "put probe.php -o $web/probe.php"
-          test "$(curl --max-time 20 -sS -o /dev/null -w '%{http_code}' "$url/probe.php")" = 401
-          curl --max-time 20 -fsS -u "larstig-probe:$password" "$url/probe.php" > first.json
-          curl --max-time 20 -fsS -u "larstig-probe:$password" "$url/probe.php" > second.json
+          test "$(curl --max-time 20 -sS -o /dev/null -w '%{http_code}' "$url/probe.php")" = 403
+          curl --max-time 20 -fsS -H "X-Larstig-Preview: $password" "$url/probe.php" > first.json
+          curl --max-time 20 -fsS -H "X-Larstig-Preview: $password" "$url/probe.php" > second.json
           jq -c . first.json second.json
-          jq -e '(.php | split(".") | .[0] == "8" and (.[1]|tonumber) >= 4) and .pdo_sqlite and .private_outside_webroot and .private_writable and .retained_rows == 1 and .restored_rows == 1 and .integrity' first.json
-          jq -e '.retained_rows == 2 and .restored_rows == 2 and .integrity' second.json
+          jq -e '(.php | split(".") | .[0] == "8" and (.[1]|tonumber) >= 4) and .pdo_sqlite and .private_outside_webroot and .private_writable and .retained_rows >= 1 and .restored_rows == .retained_rows and .integrity' first.json
+          jq -es '.[1].retained_rows == (.[0].retained_rows + 1) and .[1].restored_rows == .[1].retained_rows and .[1].integrity' first.json second.json
