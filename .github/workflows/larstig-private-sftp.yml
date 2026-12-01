@@ -17,16 +17,72 @@ jobs:
           SFTP_HOST: ${{ secrets.SFTP_HOST }}
           SFTP_USER: ${{ secrets.SFTP_USER }}
           LFTP_PASSWORD: ${{ secrets.SFTP_PASS }}
+          STAGE_PASSWORD: ${{ secrets.LARSTIG_TEST_ACCESS }}
           SFTP_PORT: ${{ secrets.SFTP_PORT }}
         run: |
           set -euo pipefail
+          web=/customers/a/b/a/ximon.se/httpd.www/quiz-larstig-test-261201
+          url=https://ximon.se/quiz-larstig-test-261201
+          run="$GITHUB_RUN_ID"
+          probe="larstig-private-probe-$run.php"
+          proof="$(openssl rand -hex 32)"
+          cookie="$(printf %s "$STAGE_PASSWORD" | sha256sum | cut -d' ' -f1)"
+          echo "::add-mask::$cookie"
+          echo "::add-mask::$proof"
+          printf %s "$proof" > marker
+          sftp() {
+            lftp -c "set cmd:fail-exit yes; set net:max-retries 1; set net:timeout 12; set sftp:auto-confirm yes; open --env-password -u "$SFTP_USER" -p "$SFTP_PORT" "sftp://$SFTP_HOST"; $1"
+          }
+          folders=()
+          cleanup() {
+            sftp "rm $web/$probe" >/dev/null 2>&1 || true
+            for folder in "${folders[@]}"; do
+              sftp "rm -f $folder/marker $folder/probe.sqlite3 $folder/backup.sqlite3; rmdir $folder" >/dev/null 2>&1 || true
+            done
+          }
+          trap cleanup EXIT
           for prefix in /httpd.private /customers/a/b/a/ximon.se/httpd.private /customers/a/a/0/citxi9ysc/webroots/httpd.private; do
-            folder="$prefix/larstig-preflight-$GITHUB_RUN_ID"
-            if lftp -c "set cmd:fail-exit yes; set net:max-retries 1; set net:timeout 12; set sftp:auto-confirm yes; open --env-password -u \"$SFTP_USER\" -p \"$SFTP_PORT\" \"sftp://$SFTP_HOST\"; cd $prefix; mkdir $folder; rmdir $folder" >/dev/null 2>&1; then
-              echo 'PASS: existing SFTP credentials can write to a private provider directory.'
+            folder="$prefix/larstig-preflight-$run"
+            if sftp "cd $prefix; mkdir $folder; put marker -o $folder/marker" >/dev/null 2>&1; then
+              folders+=("$folder")
+            fi
+          done
+          test "${#folders[@]}" -ge 1
+          cat > probe.php <<'PHP'
+          <?php
+          header('Cache-Control: no-store');
+          $suffix = 'larstig-preflight-RUN_MARKER';
+          $docroot = realpath($_SERVER['DOCUMENT_ROOT']);
+          $bases = ['/httpd.private', '/home/ximon.se', '/customers/a/b/a/ximon.se/httpd.private',
+              '/customers/a/a/0/citxi9ysc/webroots/httpd.private',
+              dirname($docroot).'/httpd.private', dirname($docroot,2).'/httpd.private'];
+          foreach ($bases as $base) {
+              $dir = realpath($base.'/'.$suffix);
+              if (!$dir || !$docroot || str_starts_with($dir.'/',rtrim($docroot,'/').'/')) continue;
+              if (@file_get_contents($dir.'/marker') !== 'PROOF_MARKER') continue;
+              try {
+                  $db = new PDO('sqlite:'.$dir.'/probe.sqlite3');
+                  $db->exec('CREATE TABLE IF NOT EXISTS probe (id INTEGER PRIMARY KEY); INSERT INTO probe DEFAULT VALUES');
+                  $rows = (int)$db->query('SELECT COUNT(*) FROM probe')->fetchColumn();
+                  if ($rows === 2) $db->exec("VACUUM INTO ".$db->quote($dir.'/backup.sqlite3'));
+                  echo 'ROWS='.$rows;
+                  exit;
+              } catch (Throwable $e) { http_response_code(500); exit('Private SQLite unavailable'); }
+          }
+          http_response_code(503);
+          echo 'No private SFTP marker accessible to PHP outside document root';
+          PHP
+          sed -i "s/RUN_MARKER/$run/g; s/PROOF_MARKER/$proof/g" probe.php
+          sftp "put probe.php -o $web/$probe"
+          test "$(curl -sS -o /dev/null -w '%{http_code}' "$url/$probe")" = 403
+          status="$(curl -sS --cookie "larstig_stage=$cookie" "$url/$probe?v=1")"
+          if [[ "$status" != ROWS=1 ]]; then echo "$status"; exit 1; fi
+          test "$(curl -fsS --cookie "larstig_stage=$cookie" "$url/$probe?v=2")" = ROWS=2
+          for folder in "${folders[@]}"; do
+            if sftp "get $folder/backup.sqlite3 -o restored.sqlite3" >/dev/null 2>&1; then
+              python3 -c 'import sqlite3; d=sqlite3.connect("restored.sqlite3"); assert d.execute("pragma integrity_check").fetchone()==("ok",); assert d.execute("select count(*) from probe").fetchone()==(2,)'
+              echo 'PASS: private PHP SQLite retained rows and was restored from a downloaded consistent copy.'
               exit 0
             fi
           done
-          echo 'No documented private path was writable through the existing SFTP account.'
           exit 1
-
