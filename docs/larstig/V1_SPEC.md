@@ -1,0 +1,28 @@
+# Lärstig v1.0
+
+Produktkrav nedan gäller målversionen. Produktbeslut och föreslagna standarder framgår av [beslutsregistret](../DECISIONS.md).
+
+## Elevflöde och innehåll
+
+Elev öppnar via länk och befintlig elevinloggning. Piloten är för inloggade elever. Fokusläget visar stegrad med genomfört, aktuellt och återstående, arbetsmängd, eventuell frågeposition och nästa handling. Introduktion visar mål, arbetets omfattning, material, eventuell tid och vad som händer sist. Moment kan blanda block med text, bild, frågor, checklistor, film och praktiska instruktioner. Avslutet sammanfattar arbetet och ger en konkret nästa handling.
+
+Tillbaka kan visa tidigare genomförda steg. Nästa är tillgänglig när nödvändiga block är genomförda. Återbesök ändrar inte redan genomförda steg och kan återgå till den sparade arbetspositionen. Text och bild kvitteras med Nästa. Obligatoriska material ska markeras före nästa moment. Film öppnas i ny flik efter sparning och eleven kvitterar momentet efter återkomst. Praktiskt arbete markeras uttryckligen som genomfört av eleven. Frågor använder befintliga typer och rättningskontrakt. Undervisningstexten kan öppnas intill relevanta frågor med bibehållen position och svarsinmatning. Uppläsning begärs av eleven.
+
+## Föreslagna standarder och regler
+
+| Inställning | Standard | Beteende |
+|---|---|---|
+| requireCorrect | false | När true får eleven försöka igen direkt med återkoppling före vidaregång. |
+| repeatWrongAtEnd | true | Fel som fortfarande är olösta när eleven går vidare läggs en gång i slutkön. En fråga som rättats före vidaregång tas bort. |
+| maxImmediateRetries | 2, tillåtet 2–3 | Antalet direkta omförsök efter första felsvaret i respektive fas. Vid gränsen visas hjälp och en väg vidare med olöst status. |
+| Repetitionsregel | FIFO | Genererad fas mellan ordinarie arbete och avslut. Upprepa den aktuella frågan direkt efter felsvar upp till gränsen. Gå sedan vidare i kön vid rätt svar eller när eleven väljer att fortsätta med frågan olöst. Tom kö hoppar över fasen. |
+
+Fortsatt arbete efter fel kräver en avsiktlig elevhandling. Efter ett felsvar kan eleven göra direkta omförsök på samma fråga, både i arbetet och i slutrepetitionen. Vid gränsen får eleven fortsätta även om frågan är olöst. När krav på rätt är avstängt får eleven i ordinarie arbete också välja att gå vidare före gränsen. Undantaget kan följas av repetition om den är på. Utan slutrepetition kan ordinarie arbete avslutas med olösta frågor. Genomfört arbete ligger kvar när repetition börjar. Registrera alla svar med första försöket separat, fas och stöd som visats före svaret. Om en typ visar facit, skilj det från stödtext och spara exponeringen på servern innan nästa svar. Visa aldrig ett assisterat svar som oberoende behärskning.
+
+Hämta kvitterad position, uppfyllda kriterier, tidigare svar och kö efter omladdning, stängd flik, filmlänk och ny inloggning. Visa begriplig status vid sparfel och undvik dubbla handlingar. UI och server får endast markera lyckad sparning efter kvitto.
+
+## Lärare och leverans
+
+Validera JSON från import och MCP genom samma regler. Lista utkast och publicerade, förhandsgranska hela elevflödet, publicera granskad revision, avpublicera, arkivera och kopiera delningslänk. Förhandsgranskning ska ha alla interaktioner inklusive rätt/fel, uppläsning, repetition och avslut, utan elevskrivningar. Behåll tidigare innehållsversion för startade sessioner efter normal uppdatering. Kontrollera ägarskap och elevbehörighet, och exponera enbart elevens egen progression. UI ska stödja mobil, surfplatta, dator, tangentbord, synligt fokus, status utan färg, alternativ till drag och reducerad rörelse.
+
+V1 är accepterad när samtliga relevanta automatiska och manuella prov i [testplanen](TEST_PLAN.md) passerar, med befintliga quiz och data bevarade. [Roadmapen](ROADMAP.md) anger uppskjuten omfattning.

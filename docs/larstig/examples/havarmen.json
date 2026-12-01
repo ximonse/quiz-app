@@ -1,0 +1,286 @@
+{
+  "schemaVersion": 1,
+  "title": "Teknik i rörelse – hävarmen",
+  "theme": "Enkla maskiner",
+  "audience": "Årskurs 6",
+  "learningGoals": [
+    "Förklara hur kraftarmens längd påverkar den kraft som behövs för att lyfta samma last när lastarmen är lika lång.",
+    "Känna igen stödpunkt, last, kraftarm och lastarm i en ritning och i vardagliga exempel."
+  ],
+  "estimatedMinutes": 30,
+  "draftNotes": [
+    "Ersätt de tre bildplatshållarna med lärarägda illustrationer och kontrollera att avstånden stämmer.",
+    "Välj och granska en verklig tillgänglig film som visar kraftarmens betydelse. Repetitionsmomentet före avslut genereras av spelaren från olösta felsvar."
+  ],
+  "settings": {
+    "requireCorrect": false,
+    "repeatWrongAtEnd": true,
+    "maxImmediateRetries": 2
+  },
+  "moments": [
+    {
+      "id": "prepare",
+      "label": "prepare",
+      "title": "Förbered dig",
+      "blocks": [
+        {
+          "id": "intro",
+          "type": "introduction",
+          "body": "Du ska läsa om hävarmen, jämföra två fall, titta på en kort film och göra en ritning. Svara på frågorna och repetera vid behov. När du är klar visar du ritningen för läraren."
+        },
+        {
+          "id": "materials",
+          "type": "checklist",
+          "items": [
+            {
+              "id": "paper",
+              "label": "Papper",
+              "required": true
+            },
+            {
+              "id": "pen",
+              "label": "Penna",
+              "required": true
+            },
+            {
+              "id": "ruler",
+              "label": "Linjal",
+              "required": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lever",
+      "label": "read",
+      "title": "Vad är en hävarm?",
+      "blocks": [
+        {
+          "id": "definitions",
+          "type": "text",
+          "body": "En hävarm är en stel del som kan vrida sig kring en stödpunkt. Lasten är det du vill flytta. Kraft är det du trycker eller drar med. När kraften och lastens tyngd verkar vinkelrätt mot hävarmen är kraftarmen avståndet från stödpunkten till där du trycker, och lastarmen avståndet från stödpunkten till lasten."
+        },
+        {
+          "id": "lever_image",
+          "type": "image",
+          "resource": {
+            "kind": "placeholder",
+            "note": "Rita en horisontell hävarm med stödpunkt, last och två märkta avstånd."
+          },
+          "alt": "Stödpunkten är mellan lasten till vänster och den nedåtriktade handkraften till höger. Två pilar visar lastarmen och kraftarmen.",
+          "caption": "Följ avstånden från stödpunkten ut till lasten och handen."
+        },
+        {
+          "id": "fulcrum",
+          "type": "question",
+          "source": {
+            "kind": "inline",
+            "quizType": "fact",
+            "item": {
+              "concept": "Vilken del vrider sig hävarmen kring?",
+              "description": "Stödpunkten",
+              "wrong_options": [
+                "Lasten",
+                "Handen",
+                "Kraftarmen"
+              ]
+            }
+          },
+          "supportTextBlockId": "definitions",
+          "incorrectFeedback": "Leta efter punkten som hävarmen kan vrida sig kring."
+        }
+      ]
+    },
+    {
+      "id": "compare",
+      "label": "practice",
+      "title": "Jämför två hävarmar",
+      "blocks": [
+        {
+          "id": "comparison",
+          "type": "text",
+          "body": "I båda fallen ligger samma last 10 cm från stödpunkten. Du trycker rakt ned på andra sidan. I A trycker du 15 cm från stödpunkten. I B trycker du 30 cm från stödpunkten. Hävarmens egen tyngd försummas. Jämför vilken kraft som behövs precis när lasten börjar lyfta."
+        },
+        {
+          "id": "comparison_image",
+          "type": "image",
+          "resource": {
+            "kind": "placeholder",
+            "note": "Rita A och B i samma skala och ändra enbart kraftens angreppspunkt."
+          },
+          "alt": "Båda har samma last 10 cm från stödpunkten. Handen är 15 cm från stödpunkten i A och 30 cm från den i B.",
+          "caption": "Jämför avståndet mellan stödpunkten och handen."
+        },
+        {
+          "id": "which",
+          "type": "question",
+          "source": {
+            "kind": "inline",
+            "quizType": "fact",
+            "item": {
+              "concept": "I vilket fall behöver handen trycka med mindre kraft?",
+              "description": "I B, där kraftarmen är längre.",
+              "wrong_options": [
+                "I A, där kraftarmen är kortare.",
+                "Lika mycket, eftersom lasten väger lika mycket.",
+                "Det går inte att jämföra när handen trycker på olika ställen."
+              ]
+            }
+          },
+          "supportTextBlockId": "comparison",
+          "incorrectFeedback": "Jämför vad som har ändrats mellan A och B."
+        }
+      ]
+    },
+    {
+      "id": "watch",
+      "label": "watch",
+      "title": "Titta på en film",
+      "blocks": [
+        {
+          "id": "movie",
+          "type": "video",
+          "resource": {
+            "kind": "placeholder",
+            "note": "Välj en granskad film som visar samma last med kort respektive lång kraftarm."
+          },
+          "title": "Kraftarmens längd",
+          "instruction": "Titta efter var handen hamnar när samma last blir lättare att lyfta. Gå tillbaka till lärstigen när du sett exemplet."
+        },
+        {
+          "id": "watch_q",
+          "type": "question",
+          "source": {
+            "kind": "inline",
+            "quizType": "fact",
+            "item": {
+              "concept": "Vad händer med kraftarmen när handen flyttas längre från stödpunkten och kraften fortsätter verka vinkelrätt?",
+              "description": "Den blir längre.",
+              "wrong_options": [
+                "Den blir kortare.",
+                "Den ändras inte."
+              ]
+            }
+          },
+          "supportTextBlockId": "definitions",
+          "incorrectFeedback": "Tänk på vilket avstånd kraftarmen beskriver."
+        }
+      ]
+    },
+    {
+      "id": "draw",
+      "label": "do",
+      "title": "Gör själv",
+      "blocks": [
+        {
+          "id": "drawing",
+          "type": "practical",
+          "instruction": "Rita en hävarm på ditt papper. Markera stödpunkten, lasten och var kraften verkar.",
+          "criteria": [
+            "Ritningen visar stödpunkten och lasten.",
+            "Ritningen visar var du trycker eller drar och åt vilket håll."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "apply",
+      "label": "practice",
+      "title": "Känn igen hävarmar i vardagen",
+      "blocks": [
+        {
+          "id": "everyday",
+          "type": "text",
+          "body": "Dörrens gångjärn är dess vridaxel. En kofot vrids där den tar stöd mot underlaget. När du lyfter en skottkärra i handtagen kan du tänka på hjulaxeln som stödpunkt. Sök samma princip även när föremålen ser olika ut."
+        },
+        {
+          "id": "everyday_image",
+          "type": "image",
+          "resource": {
+            "kind": "placeholder",
+            "note": "Illustrera dörr, kofot och skottkärra med märkt vridpunkt och kraftens angreppspunkt."
+          },
+          "alt": "På dörren är vridaxeln vid gångjärnen, på kofoten ligger stödpunkten mot underlaget och på skottkärran är den vid hjulaxeln.",
+          "caption": "Peka ut vridpunkten och var handen verkar."
+        },
+        {
+          "id": "door",
+          "type": "question",
+          "source": {
+            "kind": "inline",
+            "quizType": "fact",
+            "item": {
+              "concept": "Var är det lättast att öppna dörren om du trycker vinkelrätt mot dörrbladet?",
+              "description": "Vid handtaget långt från gångjärnen.",
+              "wrong_options": [
+                "Nära gångjärnen.",
+                "Det går lika lätt på alla avstånd."
+              ]
+            }
+          },
+          "supportTextBlockId": "everyday",
+          "incorrectFeedback": "Utgå från gångjärnen och jämför avståndet till handen."
+        },
+        {
+          "id": "sort_examples",
+          "type": "question",
+          "source": {
+            "kind": "inline",
+            "quizType": "sort",
+            "item": {
+              "question": "Sortera platserna efter vilken funktion de har i exemplen.",
+              "fields": [
+                {
+                  "id": "pivot",
+                  "title": "Stödpunkt eller vridaxel"
+                },
+                {
+                  "id": "force",
+                  "title": "Där handkraften verkar"
+                }
+              ],
+              "objects": [
+                {
+                  "id": "hinges",
+                  "text": "Dörrens gångjärn",
+                  "field": "pivot"
+                },
+                {
+                  "id": "wheel",
+                  "text": "Skottkärrans hjulaxel",
+                  "field": "pivot"
+                },
+                {
+                  "id": "wheelbarrow_handles",
+                  "text": "Skottkärrans handtag när du lyfter den",
+                  "field": "force"
+                },
+                {
+                  "id": "crowbar_grip",
+                  "text": "Stället där du greppar kofoten",
+                  "field": "force"
+                }
+              ]
+            }
+          },
+          "supportTextBlockId": "everyday",
+          "incorrectFeedback": "Fråga var föremålet vrider sig och var handen tar i."
+        }
+      ]
+    },
+    {
+      "id": "finish",
+      "label": "finish",
+      "title": "Färdig",
+      "blocks": [
+        {
+          "id": "closing",
+          "type": "conclusion",
+          "summary": "Du har jämfört kraftarmar, använt principen på vardagsföremål och gjort en egen ritning.",
+          "nextAction": "Visa din ritning för läraren."
+        }
+      ]
+    }
+  ]
+}
