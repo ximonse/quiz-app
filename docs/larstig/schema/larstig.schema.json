@@ -773,6 +773,15 @@
             "type": {
               "const": "checklist"
             },
+            "mode": {
+              "const": "steps"
+            },
+            "maxVisible": {
+              "description": "Enables a stepwise work checklist. Use 3 as the usual max.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            },
             "items": {
               "type": "array",
               "items": {

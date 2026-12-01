@@ -273,6 +273,18 @@ function trailMayRetry(array $document, array $state): bool {
         $state['attempts'] <= $document['settings']['maxImmediateRetries'];
 }
 
+// Only work checklists set maxVisible. Material lists remain freely checkable.
+function trailChecklistWindow(array $block, array $checked): array {
+    $items = $block['items'];
+    $required = array_filter($items,static fn($item)=>$item['required'] && !in_array($item['id'],$checked,true));
+    $current = array_key_first($required);
+    $limit = $block['maxVisible'];
+    $lastRequired = array_key_last(array_filter($items,static fn($item)=>$item['required']));
+    $selected = $current ?? $lastRequired ?? 0;
+    $start = intdiv($selected,$limit)*$limit;
+    return ['current'=>$current,'items'=>array_slice($items,$start,$limit,true)];
+}
+
 function trailMayAdvance(array $document, array $block, array $state, bool $repeating): bool {
     if ($block['type'] === 'question') {
         return $state['feedback'] && ($state['feedback']['correct'] ||
@@ -302,7 +314,19 @@ function trailApply(array $document, array $state, string $action, string $choic
     } elseif ($action === 'retry' && trailMayRetry($document,$state)) {
         $state['feedback'] = null;
     } elseif ($action === 'checklist' && $block['type'] === 'checklist') {
-        $state['checks'][$id] = array_values(array_intersect(array_column($block['items'],'id'),$checked));
+        $selected = array_values(array_intersect(array_column($block['items'],'id'),$checked));
+        if (isset($block['maxVisible'])) {
+            $previous = $state['checks'][$id] ?? [];
+            $window = trailChecklistWindow($block,$previous);
+            $allowed = [];
+            foreach ($window['items'] as $index=>$item) {
+                if ($index === $window['current'] || !$item['required']) $allowed[] = $item['id'];
+            }
+            if (array_diff($previous,$selected) || array_diff($selected,$previous,$allowed)) {
+                throw new QuizAiError('Markera den aktuella punkten först.',409);
+            }
+        }
+        $state['checks'][$id] = $selected;
     } elseif ($action === 'next' && trailMayAdvance($document,$block,$state,$repeating)) {
         if ($feedback) {
             $state['results'][$id] = $feedback['correct'] ? 'correct' : 'unresolved';

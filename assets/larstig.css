@@ -84,3 +84,12 @@
 .larstig #trail-pictures .choice[aria-pressed='true'] { border-color: var(--ls-accent); outline: 2px solid var(--ls-accent); outline-offset: -2px; }
 .larstig #trail-pictures .choice img { display: block; width: 100%; aspect-ratio: 4/3; object-fit: cover; object-position: var(--crop-x) var(--crop-y); transform: scale(var(--crop-zoom,1)); transform-origin: var(--crop-x) var(--crop-y); }
 .larstig .ls-button:disabled { background: var(--ls-subtle); color: var(--ls-muted); border-color: var(--border); cursor: not-allowed; }
+
+.larstig .ls-worklist ol { margin: 0; padding: 0; list-style: none; }
+.larstig .ls-worklist li + li { border-top: 1px solid var(--border); }
+.larstig .ls-worklist label { padding: 6px 8px; }
+.larstig .ls-worklist label input { flex: 0 0 20px; }
+.larstig .ls-worklist label span:first-of-type { overflow-wrap: anywhere; }
+.larstig .ls-worklist li[data-state='Aktuell'] { background: var(--ls-subtle); color: var(--text-primary); }
+.larstig .ls-worklist li[data-state='Kommer sedan'], .larstig .ls-worklist li[data-state='Klar'] { color: var(--ls-muted); }
+.larstig .ls-work-state { margin-inline-start: auto; font-size: .75rem; text-align: end; }

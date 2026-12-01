@@ -61,7 +61,8 @@ try {
             trailProgress($db,$id,$student,$posted,$request,$action,$choice,$checked,$usedSupport);
         }
         if ($preview) $_SESSION['trail_preview'] = $previewState;
-        header('Location: '.$url,true,303);
+        $focus = $action === 'checklist' ? '&focus=checklist' : '';
+        header('Location: '.$url.$focus,true,303);
         exit;
     }
     if ($preview) $_SESSION['trail_preview'] = $previewState;
@@ -108,12 +109,15 @@ $nextLabel = match ($block['type']) {
     default => $feedback && !$feedback['correct'] ? 'Fortsätt med frågan olöst' : 'Nästa'
 };
 $request = trailId();
+$workList = $block['type'] === 'checklist' && isset($block['maxVisible']);
+$checked = $state['checks'][$block['id']] ?? [];
+$window = $workList ? trailChecklistWindow($block,$checked) : null;
 $readText = match ($block['type']) {
     'question' => $question['prompt'],
     'conclusion' => $block['summary'].' '.$block['nextAction'],
     'video','practical' => $block['instruction'],
     'image' => $block['alt'],
-    'checklist' => implode('. ',array_column($block['items'],'label')),
+    'checklist' => implode('. ',array_column($window['items'] ?? $block['items'],'label')),
     default => $block['body'],
 };
 ?>
@@ -168,7 +172,7 @@ $readText = match ($block['type']) {
 <?php elseif ($revisiting && $isQuestion): ?>
     <p><?= $escape($readText) ?></p>
 <?php elseif ($revisiting && $block['type'] === 'checklist'): ?>
-    <ul><?php foreach ($block['items'] as $item): ?><li><?= $escape($item['label']) ?></li><?php endforeach; ?></ul>
+    <ul><?php foreach ($window['items'] ?? $block['items'] as $item): ?><li><?= $escape($item['label']) ?></li><?php endforeach; ?></ul>
 <?php elseif (!$isQuestion && $block['type'] !== 'checklist'): ?>
     <p><?= $escape($block['body']) ?></p>
 <?php endif; ?>
@@ -185,16 +189,40 @@ $readText = match ($block['type']) {
 <input type="hidden" name="choice" value="">
 <input type="hidden" name="support" value="0">
 <?php if ($block['type'] === 'checklist'): ?>
-    <fieldset id="trail-materials"><legend>Markera materialet du har framme</legend>
+    <fieldset id="trail-materials"<?= $workList ? ' class="ls-worklist"' : '' ?>>
+<legend><?= $workList ? 'Arbeta steg för steg' : 'Markera materialet du har framme' ?></legend>
+<?php if ($workList):
+    $required = array_column(array_filter($block['items'],static fn($item)=>$item['required']),'id');
+?>
+<p class="ls-muted"><?= count(array_intersect($required,$checked)) ?> av <?= count($required) ?> obligatoriska klara</p>
+<?php foreach ($checked as $idChecked): ?><input type="hidden" name="checked[]" value="<?= $escape($idChecked) ?>"><?php endforeach; ?>
+<ol start="<?= array_key_first($window['items'])+1 ?>">
+<?php foreach ($window['items'] as $itemIndex=>$item):
+    $done = in_array($item['id'],$checked,true);
+    $active = $itemIndex === $window['current'];
+    $pending = !$done && !$active && $item['required'];
+    $status = $done ? 'Klar' : ($active ? 'Aktuell' : ($pending ? 'Kommer sedan' : 'Valfri'));
+?>
+    <li data-state="<?= $escape($status) ?>">
+        <label><input type="checkbox" name="checked[]" value="<?= $escape($item['id']) ?>"
+            <?= $done ? 'checked disabled' : ($pending ? 'disabled' : '') ?>
+            <?= $active && ($_GET['focus'] ?? '') === 'checklist' ? 'autofocus' : '' ?>>
+            <span><?= $escape($item['label']) ?></span><span class="ls-work-state"><?= $status ?></span>
+        </label>
+    </li>
+<?php endforeach; ?>
+</ol>
+<?php else: ?>
     <?php foreach ($block['items'] as $item): ?>
         <label><input type="checkbox" name="checked[]" value="<?= $escape($item['id']) ?>"
             <?= in_array($item['id'],$state['checks'][$block['id']] ?? [],true) ? 'checked' : '' ?>>
             <?= $escape($item['label']) ?><?= $item['required'] ? '' : ' (valfritt)' ?></label>
     <?php endforeach; ?>
+<?php endif; ?>
     </fieldset>
     <button type="submit" name="action" value="checklist" id="trail-checklist" hidden></button>
     <noscript><button name="action" value="checklist">Spara material</button></noscript>
-    <?php if (!$showNext): ?><p>Markera allt obligatoriskt material för att gå vidare.</p><?php endif; ?>
+    <?php if (!$showNext): ?><p><?= $workList ? 'Markera de obligatoriska punkterna för att gå vidare.' : 'Markera allt obligatoriskt material för att gå vidare.' ?></p><?php endif; ?>
 <?php endif; ?>
 <?php if ($isQuestion): ?>
 <?php if ($support !== null): ?>
