@@ -1,12 +1,44 @@
-.trail-fields { max-width: 62rem; margin-block: 1.25rem; font: 1rem/1.5 system-ui, sans-serif; color: #233242; }
-.trail-fields h2 { font-size: 1.4rem; margin: 0 0 .75rem; }
-.trail-fields details { margin-block: .6rem; padding: .6rem .8rem; border: 1px solid #d5dee6; border-radius: .45rem; background: #fff; }
-.trail-fields summary, #trail-json summary { cursor: pointer; }
-.trail-fields fieldset { margin: .85rem 0; border: 1px solid #d5dee6; border-radius: .4rem; }
-.trail-fields label { display: grid; gap: .2rem; margin-block: .5rem; }
+.trail-teacher-page { margin: 0; background: #f4f6f7; }
+.trail-teacher, .trail-alert { font: 1rem/1.5 system-ui, sans-serif; color: #25343e; }
+.trail-teacher { --trail-line: #d7e0e5; --trail-muted: #52636f; margin-block: 1.15rem; }
+.trail-teacher *, .trail-teacher *::before { box-sizing: border-box; }
+.trail-top, .trail-actions, .trail-management { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; }
+.trail-top { justify-content: space-between; margin-block: .6rem 1rem; }
+.trail-top h1 { font-size: clamp(1.15rem, 2.2vw, 1.35rem); font-weight: 600; margin: 0; }
+.trail-state { color: var(--trail-muted); font-size: .88rem; margin: .25rem 0 0; }
+.trail-top .trail-state::before { content: ''; display: inline-block; width: .48rem; height: .48rem; margin-inline-end: .45rem; border-radius: 50%; background: #768e9d; vertical-align: .12em; }
+#trail-editor-status { margin-block: -.35rem .7rem; }
+.trail-teacher button, .trail-button { display: inline-block; padding: .42rem .72rem; color: inherit; background: white; border: 1px solid var(--trail-line); border-radius: 6px; font: inherit; cursor: pointer; text-decoration: none; }
+.trail-teacher .trail-primary { background: #436277; border-color: #436277; color: white; }
+.trail-teacher button:disabled { color: var(--trail-muted); background: #e9eef1; cursor: default; }
+.trail-teacher :where(button, a, summary, input, textarea, select):focus-visible { outline: 2px solid #315d82; outline-offset: 2px; }
+.trail-panel { min-width: 0; padding: 1rem; background: white; border: 1px solid var(--trail-line); border-radius: 10px; }
+.trail-list { margin-bottom: 1rem; }
+.trail-list-row { display: flex; justify-content: space-between; gap: .6rem; padding: .5rem 0; border-top: 1px solid var(--trail-line); color: #315d82; }
+.trail-fields { display: grid; grid-template-columns: minmax(12rem, 15.75rem) minmax(0, 1fr); align-items: start; gap: 1rem; }
+.trail-sidebar h2 { font-size: 1.08rem; margin: 0 0 .55rem; }
+.trail-sidebar ul { list-style: none; padding: 0; margin: 0 0 .65rem; }
+.trail-sidebar li button { display: flex; align-items: center; gap: .55rem; width: 100%; padding: .45rem .55rem; border: 0; text-align: start; }
+.trail-sidebar li button[aria-current] { color: #25465c; background: #e2eef5; font-weight: 600; }
+.trail-sidebar svg { width: 1.1rem; height: 1.1rem; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+.trail-workspace { padding: clamp(1rem, 2vw, 1.25rem); }
+.trail-workspace h2 { margin: 0 0 .65rem; font: 400 clamp(1.55rem, 3.2vw, 2rem)/1.2 Georgia, "Times New Roman", serif; }
+.trail-fields fieldset { min-width: 0; margin: .7rem 0; border: 1px solid var(--trail-line); border-radius: 8px; background: #f8fafb; }
+.trail-fields fieldset fieldset { background: white; }
+.trail-fields label { display: grid; gap: .22rem; margin-block: .45rem; font-size: .92rem; }
 .trail-fields label:has(input[type="checkbox"]) { display: flex; align-items: center; }
-.trail-fields input:not([type="checkbox"]), .trail-fields textarea, .trail-fields select { box-sizing: border-box; width: 100%; padding: .35rem .5rem; font: inherit; color: inherit; border: 1px solid #8797a5; border-radius: .3rem; background: #fff; }
-.trail-fields textarea { resize: vertical; }
-.trail-fields button { margin: .25rem .4rem .25rem 0; font: inherit; }
-.trail-fields img { display: block; max-width: min(100%, 12rem); max-height: 8rem; object-fit: contain; }
-.trail-fields [hidden], .trail-fields[hidden] { display: none; }
+.trail-teacher :is(input:not([type="checkbox"]):not([type="hidden"]),textarea,select) { width: 100%; padding: .38rem .55rem; font: inherit; color: inherit; border: 1px solid #8797a5; border-radius: 6px; background: white; }
+.trail-teacher textarea { resize: vertical; }
+.trail-fields img { display: block; max-width: 100%; max-height: 7rem; margin: auto; object-fit: contain; }
+.trail-answers { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,13rem),1fr)); gap: .55rem; }
+.trail-fields .trail-answer[data-correct="true"] { border-color: #82a99b; background: #eaf3ee; }
+.trail-advanced { margin-top: .75rem; color: var(--trail-muted); }
+.trail-advanced summary { cursor: pointer; }
+.trail-management { margin-top: .9rem; }
+.trail-management .trail-advanced { margin: 0; }
+.trail-teacher [hidden] { display: none; }
+@media (max-width: 720px) {
+    .trail-fields { grid-template-columns: minmax(0, 1fr); }
+    .trail-sidebar ul { display: flex; gap: .25rem; overflow-x: auto; padding: 2px; }
+    .trail-sidebar li { min-width: max-content; }
+}

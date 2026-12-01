@@ -185,8 +185,9 @@ foreach ($document['moments'] as $step=>$entry):
 <?php $start = $end; endforeach; ?>
 </ol>
 <section class="ls-card" aria-labelledby="moment">
-<h2 id="moment"><?= $atEnd ? 'Färdig' : ($repeating ? 'Repetition' :
-    ($block['type'] === 'introduction' ? 'Lektionsmål' : $escape($moment['title']))) ?></h2>
+<?php if ($block['type'] !== 'introduction'): ?>
+<h2 id="moment"><?= $atEnd ? 'Färdig' : ($repeating ? 'Repetition' : $escape($moment['title'])) ?></h2>
+<?php endif; ?>
 <?php if ($film): ?>
     <div class="ls-film" data-film="<?= $escape($film['id']) ?>">
     <h3><?= $escape($film['title']) ?></h3>
@@ -220,9 +221,14 @@ foreach ($document['moments'] as $step=>$entry):
 </div>
 <?php endif; ?>
 <?php if ($block['type'] === 'introduction'): ?>
-    <ul class="ls-goals"><?php foreach ($document['learningGoals'] as $goal): ?><li><?= $escape($goal) ?></li><?php endforeach; ?></ul>
-    <h3>Tänk på</h3>
-    <p><?= $escape($block['body']) ?></p>
+    <div class="ls-goal-card">
+        <h2 id="moment">Lektionsmål</h2>
+        <ul class="ls-goals"><?php foreach ($document['learningGoals'] as $goal): ?><li><?= $escape($goal) ?></li><?php endforeach; ?></ul>
+    </div>
+    <aside class="ls-opening-note" aria-labelledby="opening-note">
+        <h3 id="opening-note">Tänk på</h3>
+        <p><?= $escape($block['body']) ?></p>
+    </aside>
 <?php elseif ($block['type'] === 'conclusion'): ?>
     <p><?= $escape($block['summary']) ?></p><p><strong><?= $escape($block['nextAction']) ?></strong></p>
 <?php elseif ($block['type'] === 'image'): ?>
