@@ -59,7 +59,19 @@ function trailDb(): PDO {
             }
         });
     }
-    if ((int)$db->query('PRAGMA user_version')->fetchColumn() !== 2) {
+    if ((int)$db->query('PRAGMA user_version')->fetchColumn() === 2) {
+        trailTransaction($db,static function () use ($db) {
+            if ((int)$db->query('PRAGMA user_version')->fetchColumn() === 2) {
+                $db->exec("ALTER TABLE trails ADD COLUMN archived INTEGER NOT NULL DEFAULT 0;
+                    CREATE TABLE trail_draft_receipts (
+                        teacher TEXT NOT NULL, request TEXT NOT NULL, hash TEXT NOT NULL,
+                        response TEXT NOT NULL, PRIMARY KEY (teacher,request)
+                    );
+                    PRAGMA user_version=3");
+            }
+        });
+    }
+    if ((int)$db->query('PRAGMA user_version')->fetchColumn() !== 3) {
         throw new QuizAiError('Lärstigs databasversion stöds inte.', 503);
     }
     return $db;
@@ -102,7 +114,7 @@ function trailSaveDraft(PDO $db, string $teacher, ?string $id, string $revision,
         return $id;
     }
     trailGet($db,$id,$teacher);
-    $updated = trailQuery($db, 'UPDATE trails SET draft=?, draft_revision=? WHERE id=? AND teacher=? AND draft_revision=?',
+    $updated = trailQuery($db, 'UPDATE trails SET draft=?, draft_revision=? WHERE id=? AND teacher=? AND draft_revision=? AND archived=0',
         [$draft,$next,$id,$teacher,$revision]);
     if (!$updated->rowCount()) throw new QuizAiError('Utkastet har ändrats. Ladda om och granska igen.',409);
     return $id;
@@ -111,6 +123,7 @@ function trailSaveDraft(PDO $db, string $teacher, ?string $id, string $revision,
 function trailPublish(PDO $db, string $teacher, string $id, string $revision): void {
     trailTransaction($db, static function () use ($db,$teacher,$id,$revision) {
         $row = trailGet($db,$id,$teacher);
+        if ($row['archived']) throw new QuizAiError('Lärstigen är arkiverad.',409);
         if (!hash_equals($row['draft_revision'],$revision)) {
             throw new QuizAiError('Utkastet har ändrats. Ladda om och granska igen.',409);
         }
@@ -125,6 +138,12 @@ function trailPublish(PDO $db, string $teacher, string $id, string $revision): v
     });
 }
 
+function trailHide(PDO $db, string $teacher, string $id, bool $archive): void {
+    trailGet($db,$id,$teacher);
+    trailQuery($db,'UPDATE trails SET published=NULL,archived=CASE WHEN CAST(? AS INTEGER)=1 THEN 1 ELSE archived END WHERE id=? AND teacher=?',
+        [(int)$archive,$id,$teacher]);
+}
+
 function trailEmptyState(): array {
     return ['position'=>0,'finished'=>false,'feedback'=>null,'attempts'=>0,'results'=>[],'queue'=>[],'completed'=>[],'checks'=>[]];
 }
@@ -136,12 +155,107 @@ function trailBlocks(array $document): array {
 function trailOptions(array $block): array {
     $item = $block['source']['item'];
     $options = [];
-    foreach ([$item['description'], ...$item['wrong_options']] as $label) {
+    foreach ([$item['description'] ?? $item['translation'], ...$item['wrong_options']] as $label) {
         $id = substr(hash('sha256', $block['choiceSalt'].'|'.$label), 0, 32);
         $options[$id] = $label;
     }
     ksort($options);
     return $options;
+}
+
+function trailQuestionProjection(array $block): array {
+    $source = $block['source'];
+    $item = $source['item'];
+    $type = $source['quizType'];
+    $question = ['type'=>$type,'prompt'=>$item['question'] ?? $item['concept'] ??
+        ($item['sentence'].' — Vad betyder '.$item['word'].'?'),'image'=>$item['image']];
+    $shuffle = static function (array $entries) use ($block): array {
+        usort($entries,static fn($a,$b)=>strcmp(hash('sha256',$block['choiceSalt'].$a['id']),hash('sha256',$block['choiceSalt'].$b['id'])));
+        return $entries;
+    };
+    if ($type === 'sort') {
+        $objects = array_map(static function (array $object): array {
+            unset($object['field']);
+            return $object;
+        },$item['objects']);
+        return $question+['objects'=>$shuffle($objects),'fields'=>$item['fields']];
+    }
+    if ($type === 'order') {
+        $objects = $shuffle($item['objects']);
+        if (array_column($objects,'id') === array_column($item['objects'],'id')) $objects = array_reverse($objects);
+        return $question+['objects'=>$objects,'orientation'=>$item['orientation'],'labels'=>$item['labels']];
+    }
+    if ($type === 'image_choice') {
+        $choices = array_map(static fn($choice)=>['id'=>$choice['id'],'image'=>$choice['image']],$item['choices']);
+        return $question+['choices'=>$choices,'multiple'=>count(array_filter($item['choices'],static fn($c)=>$c['correct']))>1];
+    }
+    $options = trailOptions($block);
+    return $question+['options'=>array_map(static fn($id,$label)=>['id'=>$id,'label'=>$label],array_keys($options),array_values($options))];
+}
+
+function trailSelectedIds(array $values, array $allowed): array {
+    if (!array_is_list($values) || count($values) !== count(array_unique(array_filter($values,'is_string'))) ||
+        array_filter($values,static fn($id)=>!in_array($id,$allowed,true))) {
+        throw new QuizAiError('Svaret innehåller okända eller dubbla objekt.');
+    }
+    return $values;
+}
+
+function trailGrade(array $block, string $choice): array {
+    $source = $block['source'];
+    $type = $source['quizType'];
+    $item = $source['item'];
+    if (in_array($type,['fact','glossary'],true)) {
+        $options = trailOptions($block);
+        if (!isset($options[$choice])) throw new QuizAiError('Välj ett av frågans svar.');
+        return ['selectedId'=>$choice,'correct'=>$options[$choice] === ($item['description'] ?? $item['translation'])];
+    }
+    try { $moves = json_decode($choice,true,8,JSON_THROW_ON_ERROR); }
+    catch (JsonException $e) { throw new QuizAiError('Svaret kunde inte läsas.'); }
+    if (!is_array($moves)) throw new QuizAiError('Välj frågans objekt.');
+    if ($type === 'image_choice') {
+        $selected = trailSelectedIds($moves,array_column($item['choices'],'id'));
+        if (!$selected) throw new QuizAiError('Välj minst en bild.');
+        $key = array_column(array_filter($item['choices'],static fn($entry)=>$entry['correct']),'id');
+        if (count($key) === 1 && count($selected) !== 1) throw new QuizAiError('Välj en bild.');
+        $right = count(array_intersect($key,$selected));
+        $wrong = count($selected)-$right;
+        $missed = count($key)-$right;
+        return ['correct'=>$wrong === 0 && $missed === 0,'right'=>$right,'wrong'=>$wrong,'missed'=>$missed,'selected'=>$selected];
+    }
+    if ($type === 'order') {
+        $key = array_column($item['objects'],'id');
+        $selected = trailSelectedIds($moves,$key);
+        $ranks = array_flip($key);
+        // Same longest correctly ordered subsequence count as the Quiz player.
+        $lengths = [];
+        foreach ($selected as $i=>$id) {
+            $lengths[$i] = 1;
+            for ($j=0; $j<$i; $j++) {
+                if ($ranks[$selected[$j]] < $ranks[$id]) $lengths[$i] = max($lengths[$i],$lengths[$j]+1);
+            }
+        }
+        $right = max([0,...$lengths]);
+        return ['correct'=>$right === count($key),'right'=>$right,'total'=>count($key),'order'=>$selected];
+    }
+    $objects = array_column($source['item']['objects'],null,'id');
+    $fields = array_column($source['item']['fields'],'id');
+    if (!is_array($moves) || !array_is_list($moves) || count($moves) !== count($objects)) {
+        throw new QuizAiError('Placera frågans föremål.');
+    }
+    $seen = [];
+    $right = 0;
+    foreach ($moves as $move) {
+        if (!is_array($move) || !array_is_list($move) || count($move) !== 2 ||
+            !is_string($move[0]) || !isset($objects[$move[0]]) || isset($seen[$move[0]]) ||
+            ($move[1] !== null && !in_array($move[1],$fields,true))) {
+            throw new QuizAiError('Sorteringen innehåller ett okänt föremål eller fält.');
+        }
+        [$id,$field] = $move;
+        $seen[$id] = true;
+        $right += (int)($objects[$id]['field'] === $field);
+    }
+    return ['correct'=>$right === count($objects),'right'=>$right,'total'=>count($objects),'placements'=>$moves];
 }
 
 function trailRepeating(array $blocks, array $state): bool {
@@ -181,10 +295,8 @@ function trailApply(array $document, array $state, string $action, string $choic
     $feedback = $state['feedback'];
     $attempt = null;
     if ($action === 'answer' && $block['type'] === 'question' && !$feedback) {
-        $options = trailOptions($block);
-        if (!isset($options[$choice])) throw new QuizAiError('Välj ett av frågans svar.');
-        $correct = $options[$choice] === $block['source']['item']['description'];
-        $state['feedback'] = ['selectedId'=>$choice,'correct'=>$correct];
+        $state['feedback'] = trailGrade($block,$choice);
+        $correct = $state['feedback']['correct'];
         $state['attempts']++;
         $attempt = [$id,$choice,(int)$correct,time(),$repeating ? 'review' : 'work',(int)($usedSupport && isset($block['supportTextBlockId']))];
     } elseif ($action === 'retry' && trailMayRetry($document,$state)) {
@@ -212,8 +324,7 @@ function trailApply(array $document, array $state, string $action, string $choic
 }
 
 function trailSession(PDO $db, string $id, array $student): array {
-    $trail = trailGet($db,$id,$student['teacher_id']);
-    if (!$trail['published']) throw new QuizAiError('Lärstigen är inte tillgänglig.',404);
+    trailGet($db,$id,$student['teacher_id']);
     $key = [$id,$student['id']];
     $sql = 'SELECT s.revision, s.state, v.id AS version, v.document FROM trail_sessions s
         JOIN trail_versions v ON v.id=s.version WHERE s.trail=? AND s.student=?';

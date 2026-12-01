@@ -5,13 +5,6 @@
     let quiz, engine, presentation, board, submitted = false;
     const wrongCounts = {}; // item index -> accumulated wrong objects, for the spaced-repetition signal
     const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
-    const imageNode = image => {
-        const img = document.createElement('img'); img.alt = image.alt; img.draggable = false;
-        img.src = '../api/question-image.php?file=' + encodeURIComponent(image.file);
-        img.addEventListener('error', () => { img.alt = 'Bilden kunde inte laddas. ' + image.alt; });
-        return img;
-    };
-    const textOf = entry => [entry.title, entry.text].filter(Boolean).join('. ') || entry.image?.alt || '';
     // The header mute switch silences all reading, including hold-to-listen.
     function say(text) { if (quiz.settings.tts_enabled && !ttsIsMuted()) speakText(text, quiz.settings.language); }
     function renderMute() {
@@ -22,25 +15,6 @@
         const p = engine.progress();
         $('progress').textContent = quiz.settings.quiz_mode === 'test' ? `${p.answered} av ${p.total} frågor besvarade` : `${p.mastered} av ${p.total} frågor klara · ${p.required} rätt per objekt`;
     }
-    function objectNode(object) {
-        const el = document.createElement('button'); el.type = 'button'; el.className = 'sort-object' + (object.image ? ' has-image' : '');
-        el.dataset.id = object.id; el.dataset.flip = ''; el.setAttribute('aria-pressed', 'false');
-        if (object.image) el.append(imageNode(object.image));
-        if (object.text) { const span = document.createElement('span'); span.textContent = object.text; el.append(span); }
-        el.setAttribute('aria-label', object.text || object.image.alt);
-        return el;
-    }
-    function fieldNode(field) {
-        const wrap = document.createElement('div'); wrap.className = 'sort-field'; wrap.dataset.dropTarget = '';
-        const head = document.createElement('div'); head.className = 'sort-field-head speakable';
-        if (field.image) head.append(imageNode(field.image));
-        if (field.title) { const h = document.createElement('h3'); h.textContent = field.title; head.append(h); }
-        if (field.text) { const p = document.createElement('p'); p.textContent = field.text; head.append(p); }
-        attachLongPress(head, () => say(textOf(field)));
-        const zone = document.createElement('div'); zone.className = 'sort-zone'; zone.dataset.field = field.id; zone.tabIndex = 0;
-        zone.setAttribute('aria-label', 'Fält: ' + textOf(field));
-        wrap.append(head, zone); return wrap;
-    }
     function shuffle(list) { for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; } return list; }
     function render() {
         presentation = engine.current(); submitted = false;
@@ -48,12 +22,12 @@
         if (!presentation) return finish();
         const {item, objectIds, reveal} = presentation;
         $('question-card').hidden = false; $('question').textContent = item.question;
-        $('info-image').replaceChildren(); if (item.image) $('info-image').append(imageNode(item.image));
+        $('info-image').replaceChildren(); if (item.image) $('info-image').append(sortImageNode(item.image));
         $('instructions').textContent = reveal ? 'Dra objekten nedanför till fältet där de hör hemma. Allt behöver inte flyttas. Tryck på Klar när du är färdig.'
             : 'Öva igen på de här objekten. Tryck på Klar när du är färdig.';
-        $('fields').replaceChildren(...item.fields.map(fieldNode));
+        $('fields').replaceChildren(...item.fields.map(field => sortFieldNode(field, say)));
         $('fields').dataset.count = String(item.fields.length);
-        $('tray').replaceChildren(...shuffle(item.objects.filter(o => objectIds.includes(o.id))).map(objectNode));
+        $('tray').replaceChildren(...shuffle(item.objects.filter(o => objectIds.includes(o.id))).map(sortObjectNode));
         $('feedback').textContent = ''; $('check').hidden = false; $('next').hidden = true;
         board.lock(false); say(item.question);
     }

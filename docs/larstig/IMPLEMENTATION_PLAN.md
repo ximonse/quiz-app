@@ -1,6 +1,6 @@
 # Utvecklingsplan
 
-Etapp 1 är godkänd och genomförd. Läs STATUS för läget inför nästa etapp. Läs [arkitekturen](../ARCHITECTURE.md) och [testplanen](TEST_PLAN.md). Arbeta med syntetiska data i varje etapp. Varje etapp är färdig när kriteriet är demonstrerat, relevanta Quiz-regressioner passerar och STATUS är uppdaterad. Elevutlämning väntar på pilotgrinden.
+Etapp 1–4 är genomförda lokalt. Läs [STATUS](STATUS.md) för verifiering och vad som återstår inför pilot. Läs [arkitekturen](../ARCHITECTURE.md) och [testplanen](TEST_PLAN.md). Arbeta med syntetiska data i varje etapp. Varje etapp är färdig när kriteriet är demonstrerat, relevanta Quiz-regressioner passerar och STATUS är uppdaterad. Elevutlämning väntar på pilotgrinden.
 
 | Etapp | Syfte och omfattning | Beroenden och viktig risk | Verifiering och färdigkriterium |
 |---|---|---|---|

@@ -25,6 +25,10 @@ try {
                 throw new QuizAiError('Genomför förhandsgranskningen av aktuellt utkast före publicering.',409);
             }
             trailPublish($db,$teacher,$id,$revision);
+        } elseif (in_array($action,['unpublish','archive'],true) && $id !== null) {
+            trailHide($db,$teacher,$id,$action === 'archive');
+        } elseif ($action === 'restore' && $id !== null) {
+            trailQuery($db,'UPDATE trails SET archived=0 WHERE id=? AND teacher=?',[$id,$teacher]);
         } elseif ($action === 'save' && is_string($_POST['document'] ?? null)) {
             $input = $_POST['document'];
             $id = trailSaveDraft($db,$teacher,$id,$revision,trailImport($input,$teacher));
@@ -34,7 +38,7 @@ try {
         header('Location: larstig.php?id='.rawurlencode($id),true,303);
         exit;
     }
-    $trails = trailQuery($db,'SELECT id,draft,published,draft_revision FROM trails WHERE teacher=? ORDER BY rowid DESC',[$teacher])->fetchAll(PDO::FETCH_ASSOC);
+    $trails = trailQuery($db,'SELECT id,draft,published,draft_revision,archived FROM trails WHERE teacher=? ORDER BY rowid DESC',[$teacher])->fetchAll(PDO::FETCH_ASSOC);
 } catch (QuizAiError $e) {
     http_response_code($e->status);
     $error = $e->getMessage();
@@ -54,20 +58,27 @@ $escape = 'teacherShellEscape';
     <ul>
     <?php foreach ($trails ?? [] as $trail): ?>
         <li><a href="?id=<?= $escape($trail['id']) ?>"><?= $escape(json_decode($trail['draft'],true)['title']) ?></a>
-        · <?= !$trail['published'] ? 'Utkast' : ($trail['published'] === $trail['draft_revision'] ? 'Publicerad' : 'Publicerad med nytt utkast') ?></li>
+        · <?= $trail['archived'] ? 'Arkiverad' : (!$trail['published'] ? 'Utkast' : ($trail['published'] === $trail['draft_revision'] ? 'Publicerad' : 'Publicerad med nytt utkast')) ?></li>
     <?php endforeach; ?>
     </ul>
 </nav>
 <?php if ($row): ?>
     <p><a href="../play/larstig.php?id=<?= $escape($id) ?>&amp;preview=1">Förhandsgranska utkast</a>
     <?php if ($row['published']): ?> · <a href="../play/larstig.php?id=<?= $escape($id) ?>">Elevlänk</a><?php endif; ?></p>
-    <?php if ($row['draft_revision'] !== $row['published']): ?>
+    <?php if (!$row['archived']): ?>
+        <form method="post"><?= csrfField() ?>
+        <?php if ($row['published']): ?><button name="action" value="unpublish">Avpublicera</button><?php endif; ?>
+        <button name="action" value="archive">Arkivera</button></form>
+    <?php endif; ?>
+    <?php if (!$row['archived'] && $row['draft_revision'] !== $row['published']): ?>
         <form method="post"><?= csrfField() ?>
         <input type="hidden" name="revision" value="<?= $escape($row['draft_revision']) ?>">
         <button name="action" value="publish">Publicera granskad version</button></form>
     <?php endif; ?>
 <?php endif; ?>
-<?php if (http_response_code() !== 409 || ($_POST['action'] ?? null) !== 'save'): ?>
+<?php if (!empty($row['archived'])): ?><p>Arkiverad lärstig</p>
+<form method="post"><?= csrfField() ?><button name="action" value="restore">Återställ som utkast</button></form>
+<?php elseif (http_response_code() !== 409 || ($_POST['action'] ?? null) !== 'save'): ?>
 <form method="post"><?= csrfField() ?>
     <input type="hidden" name="revision" value="<?= $escape($row['draft_revision'] ?? '') ?>">
     <p><label for="document">Lärstig som JSON</label></p>

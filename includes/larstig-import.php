@@ -95,13 +95,17 @@ function trailImport(string $json, string $teacher): array {
 }
 
 function trailImportQuestion(array $block, array $texts, string $teacher): array {
-    $source = trailObject($block['source'] ?? null,['kind','quizType','item'],'Frågekällan');
-    if (($source['kind'] ?? null) !== 'inline' || ($source['quizType'] ?? null) !== 'fact') {
-        throw new QuizAiError('Frågeblocket behöver en inbäddad fact-fråga.');
+    $source = trailImportQuestionSource($block['source'] ?? null,$teacher);
+    $type = $source['quizType'] ?? null;
+    if (($source['kind'] ?? null) !== 'inline' || !in_array($type,['fact','glossary','sort','order','image_choice'],true)) {
+        throw new QuizAiError('Använd en befintlig frågetyp som inbäddad fråga.');
     }
-    $item = aiValidateDocument(['title'=>'Lärstig','type'=>'fact','items'=>[$source['item'] ?? null]],$teacher)['items'][0];
-    if (!$item['wrong_options'] || $item['image']) throw new QuizAiError('Ange svarsalternativ och lämna frågebild tom.');
-    $block['source']['item'] = $item;
+    $item = aiValidateDocument(['title'=>'Lärstig','type'=>$type,'items'=>[$source['item'] ?? null]],$teacher)['items'][0];
+    if (in_array($type,['fact','glossary'],true) && !$item['wrong_options']) {
+        throw new QuizAiError('Ange minst ett felsvar i flervalsfrågan.');
+    }
+    if (isset($source['origin'])) $block['sourceOrigin'] = $source['origin'];
+    $block['source'] = ['kind'=>'inline','quizType'=>$type,'item'=>$item];
     $block['choiceSalt'] = trailId();
     if (array_key_exists('supportTextBlockId',$block) &&
         (!is_string($block['supportTextBlockId']) || !isset($texts[$block['supportTextBlockId']]))) {
@@ -113,10 +117,28 @@ function trailImportQuestion(array $block, array $texts, string $teacher): array
     return $block;
 }
 
+function trailImportQuestionSource($value, string $teacher): array {
+    if (!is_array($value) || ($value['kind'] ?? null) !== 'quiz_item') {
+        return trailObject($value,['kind','quizType','item'],'Frågekällan');
+    }
+    require_once __DIR__.'/../ai/quiz-service.php';
+    $source = trailObject($value,['kind','quizId','revision','itemIndex'],'Quizkällan');
+    $quiz = aiOwn(aiRead(QUIZZES_FILE),aiText($source['quizId'] ?? null,'quizId',100),$teacher);
+    $revision = $source['revision'] ?? null;
+    $index = $source['itemIndex'] ?? null;
+    if (!is_string($revision) || !hash_equals(aiRevision($quiz),$revision) || !is_int($index) || $index<0 || $index>199) {
+        throw new QuizAiError('Quizets revision eller frågeindex matchar inte.',409);
+    }
+    $document = aiDocument(aiEffectiveQuiz($quiz));
+    $item = $document['items'][$index] ?? null;
+    if (!$item) throw new QuizAiError('Frågan finns inte i quizets aktuella revision.');
+    return ['kind'=>'inline','quizType'=>$document['type'],'item'=>$item,'origin'=>$source];
+}
+
 function trailDraftJson(string $stored): string {
     $document = json_decode($stored,true,flags:JSON_THROW_ON_ERROR);
     foreach ($document['moments'] as &$moment) {
-        foreach ($moment['blocks'] as &$block) unset($block['choiceSalt']);
+        foreach ($moment['blocks'] as &$block) unset($block['choiceSalt'],$block['sourceOrigin']);
         unset($block);
     }
     return json_encode($document,JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
