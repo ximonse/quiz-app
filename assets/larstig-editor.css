@@ -16,6 +16,10 @@
 .trail-list { margin-bottom: 1rem; }
 .trail-list-row { display: flex; justify-content: space-between; gap: .6rem; padding: .5rem 0; border-top: 1px solid var(--trail-line); color: #315d82; }
 .trail-fields { display: grid; grid-template-columns: minmax(12rem, 15.75rem) minmax(0, 1fr); align-items: start; gap: 1rem; }
+.trail-plan { grid-column: 1 / -1; }
+.trail-plan h2 { font-size: 1.08rem; margin: 0 0 .45rem; }
+.trail-plan-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(8rem, .55fr) minmax(0, 1.55fr); gap: .75rem; align-items: start; }
+.trail-plan-fields textarea { min-height: 3.25rem; }
 .trail-sidebar h2 { font-size: 1.08rem; margin: 0 0 .55rem; }
 .trail-sidebar ul { list-style: none; padding: 0; margin: 0 0 .65rem; }
 .trail-sidebar li button { display: flex; align-items: center; gap: .55rem; width: 100%; padding: .45rem .55rem; border: 0; text-align: start; }
@@ -38,7 +42,7 @@
 .trail-management .trail-advanced { margin: 0; }
 .trail-teacher [hidden] { display: none; }
 @media (max-width: 720px) {
-    .trail-fields { grid-template-columns: minmax(0, 1fr); }
+    .trail-fields, .trail-plan-fields { grid-template-columns: minmax(0, 1fr); }
     .trail-sidebar ul { display: flex; gap: .25rem; overflow-x: auto; padding: 2px; }
     .trail-sidebar li { min-width: max-content; }
 }
