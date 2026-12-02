@@ -2,14 +2,17 @@
 require_once __DIR__.'/../config.php';
 require_once __DIR__.'/../includes/teacher-shell.php';
 require_once __DIR__.'/../includes/larstig-import.php';
+require_once __DIR__.'/../includes/classroom-admin.php';
 
-requireTeacher();
+if (!isLoggedInAsTeacher()) { header('Location: ../index.php'); exit; }
 header('Cache-Control: no-store');
 $teacher = getCurrentTeacherID();
 $id = is_string($_GET['id'] ?? null) ? $_GET['id'] : null;
 $error = '';
 $row = null;
 $input = '';
+$assignmentReceipt = $_SESSION['trail_assignment'][$id] ?? null;
+unset($_SESSION['trail_assignment'][$id]);
 try {
     $db = trailDb();
     if ($id !== null) {
@@ -29,6 +32,13 @@ try {
                 throw new QuizAiError('Genomför förhandsgranskningen av aktuellt utkast före publicering.',409);
             }
             trailPublish($db,$teacher,$id,$revision);
+        } elseif ($action === 'assign' && $id !== null) {
+            $classId = is_string($_POST['class_id'] ?? null) ? $_POST['class_id'] : '';
+            $_SESSION['trail_assignment'][$id] = classroomUpdate(static function (&$data) use ($teacher,$classId,$id) {
+                $receipt = classroomAssign($data,$teacher,'classes',$classId,'trail',$id,'teacher');
+                if ($receipt['recipients'] === 0) throw new DomainException('Välj en klass med elever.');
+                return $receipt;
+            });
         } elseif (in_array($action,['unpublish','archive'],true) && $id !== null) {
             trailHide($db,$teacher,$id,$action === 'archive');
         } elseif ($action === 'restore' && $id !== null) {
@@ -43,21 +53,34 @@ try {
         exit;
     }
     $trails = trailQuery($db,'SELECT id,draft,published,draft_revision,archived FROM trails WHERE teacher=? ORDER BY rowid DESC',[$teacher])->fetchAll(PDO::FETCH_ASSOC);
-} catch (QuizAiError $e) {
-    http_response_code($e->status);
+} catch (QuizAiError | DomainException $e) {
+    http_response_code($e instanceof QuizAiError ? $e->status : 422);
     $error = $e->getMessage();
 }
 $allowed = isset($trails) || $row || ($id === null && isset($db));
 $escape = 'teacherShellEscape';
 $showEditor = empty($row['archived']) && (http_response_code() !== 409 || ($_POST['action'] ?? null) !== 'save');
 $document = $row ? json_decode($row['draft'],true) : null;
+$classes = [];
+$classSizes = [];
+if ($row && $row['published'] && !$row['archived']) {
+    $classroom = classroomRead();
+    $classes = array_filter($classroom['classes'] ?? [], static fn($class) => $class['teacher_id'] === $teacher);
+    uasort($classes, static fn($a,$b) => strnatcasecmp($a['name'],$b['name']));
+    foreach ($classroom['students'] ?? [] as $student) {
+        if (!empty($student['active']) && $student['teacher_id'] === $teacher && isset($classes[$student['class_id']])) {
+            $classId = $student['class_id'];
+            $classSizes[$classId] = ($classSizes[$classId] ?? 0) + 1;
+        }
+    }
+}
 ?>
 <!doctype html>
 <html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lärstigar</title><link rel="stylesheet" href="../assets/teacher-shell.css">
 <link rel="stylesheet" href="../assets/larstig-editor.css?v=<?= filemtime(__DIR__.'/../assets/larstig-editor.css') ?>">
 <body class="trail-teacher-page"><main class="teacher-page">
-<?php teacherShell('innehall','Lärstigar'); ?>
+<?php teacherShell('larstigar','Lärstigar'); ?>
 <?php if ($error): ?><p class="trail-alert" role="alert"><?= $escape($error) ?></p><?php endif; ?>
 <?php if ($allowed): ?>
 <div class="trail-teacher">
@@ -76,6 +99,28 @@ $document = $row ? json_decode($row['draft'],true) : null;
         </div>
     </div>
     <p id="trail-editor-status" class="trail-state" role="status" hidden></p>
+    <?php if ($row['published'] && !$row['archived']): ?>
+    <section class="trail-panel trail-assignment" aria-labelledby="trail-assignment-heading">
+        <h2 id="trail-assignment-heading">Dela ut lärstigen</h2>
+        <?php if ($assignmentReceipt): ?>
+            <p role="status">Utdelad till <?= $escape($assignmentReceipt['target_name']) ?> · <?= (int)$assignmentReceipt['recipients'] ?> <?= $assignmentReceipt['recipients']===1 ? 'elev' : 'elever' ?>.
+            <a href="followup.php?assignment=<?= $escape(rawurlencode($assignmentReceipt['assignment']['id'])) ?>">Följ upp utdelningen</a></p>
+        <?php endif; ?>
+        <?php if ($classSizes): ?>
+        <form method="post" class="trail-management">
+            <?= csrfField() ?>
+            <label for="trail-class">Klass</label>
+            <select id="trail-class" name="class_id" required>
+                <option value="">Välj klass</option>
+                <?php foreach ($classes as $classId=>$class): $size=$classSizes[$classId] ?? 0; ?>
+                <option value="<?= $escape($classId) ?>"<?= $size===0 ? ' disabled' : '' ?>><?= $escape($class['name']) ?> · <?= $size ?> <?= $size===1 ? 'elev' : 'elever' ?></option>
+                <?php endforeach; ?>
+            </select>
+            <button type="submit" class="trail-button trail-primary" name="action" value="assign">Dela ut</button>
+        </form>
+        <?php else: ?><p>Lägg till elever i en klass under <a href="classes.php">Klasser</a> för att kunna dela ut.</p><?php endif; ?>
+    </section>
+    <?php endif; ?>
 <?php else: ?>
     <nav class="trail-list trail-panel" aria-label="Lärstigar">
         <div class="trail-top"><h1>Lärstigar</h1><a class="trail-button" href="larstig.php#trail-editor-form">Nytt utkast</a></div>

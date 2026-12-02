@@ -53,6 +53,23 @@ $quizzes = readJSON(QUIZZES_FILE);
 $myQuizzes = array_filter($quizzes, fn($q) => ($q['teacher_id'] ?? '') === $teacherId);
 $myQuizzes = array_values($myQuizzes);
 // Klasser och grupper att dela ut till, och vad varje quiz redan natt.
+// Etiketterna över lärarens egna quiz, vanligast först.
+$libraryFold = fn(string $text): string => strtr(strtolower($text), ['Å'=>'å','Ä'=>'ä','Ö'=>'ö','É'=>'é','Ü'=>'ü','Ø'=>'ø','Æ'=>'æ']);
+$tagCloud = [];
+foreach ($myQuizzes as $libraryQuiz) {
+    $seen = [];
+    foreach (explode(',', (string)($libraryQuiz['tags'] ?? '')) as $tag) {
+        $tag = trim($tag);
+        if ($tag === '') continue;
+        $key = $libraryFold($tag);
+        if (isset($seen[$key])) continue;
+        $seen[$key] = true;
+        if (!isset($tagCloud[$key])) $tagCloud[$key] = ['label' => $tag, 'count' => 0];
+        $tagCloud[$key]['count']++;
+    }
+}
+uasort($tagCloud, fn($x, $y) => [$y['count'], $x['label']] <=> [$x['count'], $y['label']]);
+
 $classroom = classroomRead();
 $targets = [];
 foreach ($classroom['classes'] ?? [] as $cid => $c) if ($c['teacher_id'] === $teacherId) $targets['classes:'.$cid] = $c['name'];
@@ -97,7 +114,6 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
 <div class="teacher-page">
 
     <?php teacherShell('innehall','Innehåll'); ?>
-    <?php if (getenv('LARSTIG_DATA_DIR')): ?><p><a href="larstig.php">Lärstigar</a></p><?php endif; ?>
 
     <!-- Info-modal: hjälp för att komma igång -->
     <div id="info-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" onclick="if (event.target === this) toggleInfoModal()">
@@ -174,6 +190,11 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
                     <option value="subject">Ämne</option>
                 </select>
         </div>
+        <?php if ($tagCloud): ?>
+        <div class="workflow-tags" id="tag-cloud">
+            <?php foreach ($tagCloud as $key => $entry): ?><button type="button" class="workflow-tag" data-tag="<?= htmlspecialchars($key) ?>" aria-pressed="false" onclick="pickTag(this)"><?= htmlspecialchars($entry['label']) ?> <span><?= (int)$entry['count'] ?></span></button><?php endforeach; ?>
+        </div>
+        <?php endif; ?>
         <?php endif; ?>
         <?php if (empty($myQuizzes)): ?>
             <p class="text-center py-8 text-gray-700">Inga quiz ännu. <a href="create.php" class="text-blue-700 underline">Skapa ditt första</a>.</p>
@@ -218,7 +239,7 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
                             <span><?= $subject ?></span>
                         <?php endif; ?>
                         <?php if ($tags): foreach (explode(',', $tags) as $tag): $tag = trim($tag); if ($tag): ?>
-                            <span><?= htmlspecialchars($tag) ?></span>
+                            <span class="workflow-item-tag"><?= $tag ?></span>
                         <?php endif; endforeach; endif; ?>
                     </div>
                     <div class="workflow-meta">
@@ -418,13 +439,25 @@ function filterQuizzes() {
     const query = document.getElementById('search-input').value.trim().toLowerCase();
     let visible = 0;
     for (const row of list.children) {
-        const haystack = [row.dataset.title, row.dataset.subject, row.dataset.tags].join(' ').toLowerCase();
-        row.hidden = !haystack.includes(query);
+        const haystack = [row.dataset.title, row.dataset.subject, row.dataset.tags, row.dataset.type].join(' ').toLowerCase();
+        // Etiketten matchas hel, inte som delsträng, så "prov" inte drar in
+        // "provlektion". Sökordet matchar fritt som förut.
+        const tags = (row.dataset.tags || '').split(',').map(tag => tag.trim().toLowerCase()).filter(Boolean);
+        row.hidden = !haystack.includes(query) || (pickedTag && !tags.includes(pickedTag));
         if (!row.hidden) visible++;
     }
     document.getElementById('quiz-count').textContent = visible;
     document.getElementById('quiz-no-results').hidden = visible > 0;
     updateLibraryUrl();
+}
+
+let pickedTag = '';
+// Ett klick väljer en etikett, ett till släpper den.
+function pickTag(button) {
+    pickedTag = pickedTag === button.dataset.tag ? '' : button.dataset.tag;
+    for (const chip of document.querySelectorAll('.workflow-tag'))
+        chip.setAttribute('aria-pressed', String(chip.dataset.tag === pickedTag));
+    filterQuizzes();
 }
 
 function updateLibraryUrl() {
@@ -433,6 +466,7 @@ function updateLibraryUrl() {
     const sort = document.getElementById('sort-select').value;
     if (query) url.searchParams.set('q', query); else url.searchParams.delete('q');
     if (sort !== 'created-desc') url.searchParams.set('sort', sort); else url.searchParams.delete('sort');
+    if (pickedTag) url.searchParams.set('tag', pickedTag); else url.searchParams.delete('tag');
     history.replaceState(history.state, '', url);
 }
 
@@ -440,6 +474,12 @@ if (document.getElementById('quiz-list')) {
     const params = new URLSearchParams(location.search);
     const sort = document.getElementById('sort-select');
     document.getElementById('search-input').value = params.get('q') || '';
+    const wanted = (params.get('tag') || '').toLowerCase();
+    for (const chip of document.querySelectorAll('.workflow-tag')) {
+        if (chip.dataset.tag !== wanted) continue;
+        pickedTag = wanted;
+        chip.setAttribute('aria-pressed', 'true');
+    }
     if ([...sort.options].some(option => option.value === params.get('sort'))) sort.value = params.get('sort');
     if (sort.value !== 'created-desc') sortQuizzes();
     filterQuizzes();

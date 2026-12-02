@@ -1,5 +1,7 @@
 # Lärstig · status
 
+**2026-12-02 · Klassutdelning byggd lokalt.** Lärstigar finns i huvudmenyn. Läraren delar ut en publicerad lärstig från dess lärarvy. Klassvalet visar elevantal för att skilja klasser med samma namn. Eleverna öppnar den under Mina uppgifter och uppföljningen visar påbörjat eller klart. Syntetiska webbläsarprov omfattar utdelning, dubblettskydd, åtkomst för mottagare, nekad öppning utanför klassen via uppgiftslänken och fortsatt användning av befintliga elevlänkar. Driftsättning och lektionstest återstår.
+
 **2026-12-01 · Lärstig fungerar lokalt från utkast till avslutat elevarbete.** Etapp 1–4 är genomförda. Pilotgrinden i etapp 5 kräver kontroll i en separat driftmiljö.
 
 - Läraren kan importera, lista, öppna och granska ett utkast i elevvyn, publicera granskad revision, hämta elevlänk, avpublicera, arkivera och återställa som utkast. Avpublicering och arkivering stoppar nya starter och bevarar redan startade sessioner.

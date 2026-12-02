@@ -54,6 +54,10 @@ function classroomPupilAssignments(array $data, array $student): array {
 // En rads siffror för en elev på en utdelning. Returnerar null-fälten när eleven
 // inte börjat, så vyn kan visa "–" utan att räkna om något.
 function classroomPracticeRow(array $data, string $assignmentId, string $studentId, string $kind): array {
+    if ($kind==='trail') {
+        $state=classroomTrailPupilState(classroomContent($data['assignments'][$assignmentId],$studentId));
+        return ['status'=>$state['label'],'effort'=>'—','tries'=>null,'when'=>null];
+    }
     $rows=classroomAttempts($data,$assignmentId,$studentId);
     $latest=$rows[0] ?? null;
     $when=null;
@@ -71,14 +75,14 @@ function classroomFold(string $value): string {
     return strtr(strtolower($value),['Å'=>'å','Ä'=>'ä','Ö'=>'ö','É'=>'é','Ü'=>'ü','Ø'=>'ø','Æ'=>'æ']);
 }
 function classroomKindLabel(string $kind): string {
-    return ['quiz'=>'Quiz','cards'=>'Flashcards','deck'=>'Flashcards','material'=>'PDF'][$kind] ?? $kind;
+    return ['quiz'=>'Quiz','cards'=>'Flashcards','deck'=>'Flashcards','material'=>'PDF','trail'=>'Lärstig'][$kind] ?? $kind;
 }
 // Gemensam tabell för båda vyerna. $label avgör vad första kolumnen heter och
 // vad varje rad pekar på: elevens namn i klassvyn, uppgiftens namn i elevvyn.
 function classroomPracticeTable(string $first, array $rows): void {
     echo '<div class="table-wrap"><table><thead><tr><th>'.classroomEscape($first).'</th><th>Status</th><th>Senaste försöket</th><th>Försök</th><th>Senast övat</th></tr></thead><tbody>';
     foreach ($rows as $row) {
-        echo '<tr><td>'.$row['first'].'</td><td>'.classroomEscape($row['status']).'</td><td>'.classroomEscape($row['effort']).'</td><td>'.(int)$row['tries'].'</td><td>'.classroomEscape($row['when'] ?? '—').'</td></tr>';
+        echo '<tr><td>'.$row['first'].'</td><td>'.classroomEscape($row['status']).'</td><td>'.classroomEscape($row['effort']).'</td><td>'.($row['tries']===null ? '—' : (int)$row['tries']).'</td><td>'.classroomEscape($row['when'] ?? '—').'</td></tr>';
         // Färdig HTML, redan escapad av den som byggde den. Tom sträng ger ingen rad.
         if (!empty($row['detail'])) echo '<tr class="detail"><td colspan="5">'.$row['detail'].'</td></tr>';
     }

@@ -11,5 +11,6 @@ Datum för v0.0 · 2026-12-01.
 | D5 · Endast inloggade elever i piloten | Beslutat av Simon | Befintlig elevidentitet ger återupptagning och åtkomstkontroll. Anonym delning kräver separat beslut om historik och integritet. |
 | D6 · Direkta omförsök och möjlighet att fortsätta olöst | Beslutat av Simon | Frågan kan upprepas direkt två till tre gånger, både i arbetet och i slutrepetitionen. Därefter kan eleven fortsätta med frågan olöst. Föreslagen standard i v1-kraven. |
 | D7 · Tillåt den dedikerade webbspärrade SQLite-katalogen | Beslutat av Simon | På Apache får Lärstig använda appens data/larstig-private med en spärr för hela katalogen. Verifiera webbspärr och återläsning i avsedd driftmiljö före aktivering. |
+| D8 · Dela ut publicerade lärstigar från lärarvyn till en klass | Beställt av Simon 2026-12-02 | Återanvänd klassens tilldelningar för mottagare och Mina uppgifter. Lärstigens SQLite-session fortsätter vara källan för progression. Samma klass och lärstig ger en utdelning. Befintliga elevlänkar fungerar som tidigare för lärarens elever. |
 
 [Granskning](ARCHITECTURE_REVIEW.md) · [Tekniska konsekvenser](ARCHITECTURE.md) · [Krav](larstig/V1_SPEC.md)

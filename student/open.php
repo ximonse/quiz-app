@@ -5,7 +5,11 @@ header('Cache-Control: no-store');
 $student=classroomStudent();
 if (!$student) { header('Location: ./'); exit; }
 $data=classroomRead(); $id=(string)($_GET['assignment'] ?? ''); $a=$data['assignments'][$id] ?? null;
-if (!$a || !classroomAllowed($data,$student,$a) || !classroomContent($a)) { http_response_code(403); exit('Uppgiften är inte tillgänglig.'); }
+if (!$a || !classroomAllowed($data,$student,$a) || !($content=classroomContent($a,$student['id']))) { http_response_code(403); exit('Uppgiften är inte tillgänglig.'); }
+if ($a['kind']==='trail') {
+    header('Location: ../play/larstig.php?id='.rawurlencode($a['content_id']),true,303);
+    exit;
+}
 if ($a['kind']==='material') {
     $file=DATA_DIR.'materials/'.basename($a['file']);
     if (!is_file($file)) { http_response_code(404); exit('Materialet saknas. Kontakta din lärare.'); }
@@ -17,7 +21,6 @@ if ($a['kind']==='material') {
     header('Content-Type: application/pdf'); header('Content-Disposition: attachment; filename="material.pdf"'); header('X-Content-Type-Options: nosniff');
     header('Content-Length: '.filesize($file)); readfile($file); exit;
 }
-$content=classroomContent($a);
 if ($a['kind']==='deck') $path='../q/flashcards.php?deck_id='.urlencode($a['content_id']);
 elseif ($a['kind']==='cards') $path='../play/flashcards.php?id='.urlencode($a['content_id']);
 elseif (isset($content['items'])) $path='../play/'.quizTypeRoute($content['type'] ?? null)['player'].'?id='.urlencode($a['content_id']);

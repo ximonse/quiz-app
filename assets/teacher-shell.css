@@ -118,3 +118,17 @@ body.teacher-workflow{background:#f3f5f8;color:#1f2937;font:16px/1.45 system-ui,
   .teacher-workflow .workflow-row{align-items:flex-start}
   .teacher-workflow .workflow-row>div:last-child{justify-content:flex-start}
 }
+
+/* Restore the library's tag filters and give its rows clear visual boundaries. */
+#quiz-list > .workflow-item{background:#f8fafd;border:1px solid #dbe2ec;border-radius:8px;
+  padding:10px 12px;margin:6px 0}
+#quiz-list > .workflow-item[hidden]{display:none}
+#quiz-list .workflow-item-tag{background:#e8eefb;color:#294a83;border-radius:999px;
+  padding:1px 7px;font-size:13px}
+.teacher-workflow .workflow-tags{display:flex;flex-wrap:wrap;gap:4px 6px;margin:0 0 8px}
+.teacher-workflow .workflow-tag{font:inherit;font-size:13px;line-height:1.35;padding:1px 9px;border-radius:999px;
+  border:1px solid #c7d2fe;background:#eef2ff;color:#3730a3;cursor:pointer}
+.teacher-workflow .workflow-tag:hover{background:#e0e7ff}
+.teacher-workflow .workflow-tag span{color:#4f46e5;margin-left:2px}
+.teacher-workflow .workflow-tag[aria-pressed=true]{background:#4338ca;border-color:#4338ca;color:#fff}
+.teacher-workflow .workflow-tag[aria-pressed=true] span{color:#c7d2fe}
