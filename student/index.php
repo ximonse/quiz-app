@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__.'/../config.php';
 require_once __DIR__.'/../includes/classroom.php';
+require_once __DIR__.'/../includes/quiz-tags.php';
 header('Cache-Control: no-store');
 header('Referrer-Policy: no-referrer');
 $error=''; $qr=is_string($_GET['qr'] ?? null) ? $_GET['qr'] : '';
@@ -39,7 +40,7 @@ if ($quiz && $student && $error==='') {
     exit;
 }
 ?>
-<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mina uppgifter</title><link rel="stylesheet" href="../assets/classroom.css"></head><body class="classroom"><main<?= $student?' class="pupil-home"':'' ?>>
+<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mina uppgifter</title><link rel="stylesheet" href="../assets/classroom.css?v=<?= filemtime(__DIR__.'/../assets/classroom.css') ?>"></head><body class="classroom"><main<?= $student?' class="pupil-home"':'' ?>>
 <?php if (!$student || ($quiz && $error!=='')): ?>
 <div class="login panel"><h1>Elevinloggning</h1><p><?php if ($quiz): ?>Logga in för att öppna <strong><?= classroomEscape($quiz['title']) ?></strong>.<?php elseif ($trailId!==''): ?>Logga in för att öppna lärstigen.<?php else: ?>Logga in för att se dina uppgifter.<?php endif; ?></p>
 <?php if ($error): ?><p class="notice error" role="alert"><?= classroomEscape($error) ?></p><?php endif; ?>
@@ -64,18 +65,38 @@ $cards=[];
 foreach ($data['assignments'] ?? [] as $id=>$a) {
     if (!classroomAllowed($data,$student,$a) || !($content=classroomContent($a,$student['id']))) continue;
     $state=$a['kind']==='trail' ? classroomTrailPupilState($content) : classroomPupilState(classroomAttempts($data,$id,$student['id']),$a['kind']);
+    $tags=quizTagLabels((string)($content['tags'] ?? ''));
     $cards[]=['id'=>$id,'a'=>$a,'s'=>$state,'type'=>['quiz'=>'Quiz','cards'=>'Flashcards','deck'=>'Flashcards','material'=>'PDF','trail'=>'Lärstig'][$a['kind']],
-              'subject'=>trim((string)($content['subject'] ?? '')),'created'=>(string)($a['created'] ?? '')];
+              'subject'=>trim((string)($content['subject'] ?? '')),'created'=>(string)($a['created'] ?? ''),
+              'tags'=>$tags,'tagkey'=>array_key_first($tags) ?? ''];
 }
 usort($cards,fn($x,$y)=>[!$x['s']['todo'],$y['created']]<=>[!$y['s']['todo'],$x['created']]);
+$cloud=[];
+foreach ($cards as $c) {
+    foreach ($c['tags'] as $key=>$tag) {
+        if (!isset($cloud[$key])) $cloud[$key]=['label'=>$tag,'count'=>0];
+        $cloud[$key]['count']++;
+    }
+}
+// Vanligast först, lika vanliga i bokstavsordning.
+uasort($cloud,fn($x,$y)=>[$y['count'],$x['label']]<=>[$x['count'],$y['label']]);
 ?>
-<?php if ($cards): ?><div class="sort-bar"><label for="sort">Sortera</label><select id="sort"><option value="todo">Ogjorda först</option><option value="new">Nyaste först</option><option value="subject">Ämne</option><option value="type">Typ</option></select></div><?php endif; ?>
+<?php if ($cards): ?><div class="sort-bar">
+<label for="sort">Sortera</label><select id="sort"><option value="todo">Ogjorda först</option><option value="new">Nyaste först</option><option value="subject">Ämne</option><option value="tags">Etiketter</option><option value="type">Typ</option></select>
+<span class="pupil-search" id="search-box" hidden><label for="search">Sök</label><input id="search" type="search" placeholder="ämne, etikett eller namn" autocomplete="off" autocapitalize="none"></span>
+</div>
+<?php if ($cloud): ?><div class="tag-cloud" id="tag-cloud" hidden><span class="tag-cloud-label">Etiketter</span>
+<?php foreach ($cloud as $key=>$entry): ?><button type="button" class="tag-pick" data-tag="<?= classroomEscape($key) ?>" data-label="<?= classroomEscape($entry['label']) ?>" aria-pressed="false"><?= classroomEscape($entry['label']) ?> <span class="tag-count"><?= (int)$entry['count'] ?></span></button><?php endforeach; ?>
+</div><?php endif; ?>
+<?php endif; ?>
 <ul class="assignment-list" id="assignments">
 <?php foreach ($cards as $c): $a=$c['a']; $s=$c['s']; ?>
-<li class="assignment <?= $s['state'] ?>" data-done="<?= $s['todo']?0:1 ?>" data-created="<?= classroomEscape($c['created']) ?>" data-subject="<?= classroomEscape($c['subject']) ?>" data-type="<?= classroomEscape($c['type']) ?>" data-title="<?= classroomEscape($a['title']) ?>">
-<div class="assignment-text"><p class="assignment-meta"><?= $c['type'] ?><?= $c['subject']!=='' ? ' · '.classroomEscape($c['subject']) : '' ?></p><h2><?= classroomEscape($a['title']) ?></h2><p class="status"><?= $s['label'] ?></p></div>
+<li class="assignment <?= $s['state'] ?>" data-done="<?= $s['todo']?0:1 ?>" data-created="<?= classroomEscape($c['created']) ?>" data-subject="<?= classroomEscape($c['subject']) ?>" data-type="<?= classroomEscape($c['type']) ?>" data-title="<?= classroomEscape($a['title']) ?>" data-tagkey="<?= classroomEscape($c['tagkey']) ?>" data-tags="<?= classroomEscape(implode(",",array_keys($c['tags']))) ?>">
+<div class="assignment-text"><p class="assignment-meta"><?= $c['type'] ?><?= $c['subject']!=='' ? ' · '.classroomEscape($c['subject']) : '' ?><?php foreach ($c['tags'] as $tag): ?> <span class="tag"><?= classroomEscape($tag) ?></span><?php endforeach; ?></p><h2><?= classroomEscape($a['title']) ?></h2><p class="status"><?= $s['label'] ?></p></div>
 <a class="button assignment-action" href="open.php?assignment=<?= urlencode($c['id']) ?>"><?= $s['action'] ?></a></li>
-<?php endforeach; ?></ul><?php if (!$cards): ?><section class="panel"><h2>Här kommer dina uppgifter</h2><p>Din lärare har inte delat ut något till dig ännu.</p></section><?php endif; ?>
+<?php endforeach; ?></ul>
+<?php if ($cards): ?><p class="no-match" id="no-match" role="status" hidden>Inget matchar <strong id="no-match-text"></strong>. Ändra sökningen eller etiketten.</p><?php endif; ?>
+<?php if (!$cards): ?><section class="panel"><h2>Här kommer dina uppgifter</h2><p>Din lärare har inte delat ut något till dig ännu.</p></section><?php endif; ?>
 <script>
 (() => {
     const select = document.getElementById('sort'), grid = document.getElementById('assignments');
@@ -87,11 +108,52 @@ usort($cards,fn($x,$y)=>[!$x['s']['todo'],$y['created']]<=>[!$y['s']['todo'],$x[
         new: newest,
         // Cards without a subject go last.
         subject: (x, y) => (!x.dataset.subject - !y.dataset.subject) || sv(x.dataset.subject, y.dataset.subject) || x.dataset.done - y.dataset.done || sv(x.dataset.title, y.dataset.title),
+        // Kort utan etikett hamnar sist, som kort utan ämne.
+        tags: (x, y) => (!x.dataset.tagkey - !y.dataset.tagkey) || sv(x.dataset.tagkey, y.dataset.tagkey) || x.dataset.done - y.dataset.done || sv(x.dataset.title, y.dataset.title),
         type: (x, y) => sv(x.dataset.type, y.dataset.type) || x.dataset.done - y.dataset.done || newest(x, y)
     };
-    function apply() { grid.append(...[...grid.children].sort(orders[select.value] || orders.todo)); }
+    // Sökningen döljer kort, sorteringen ordnar dem. De ska fungera samtidigt.
+    const box = document.getElementById('search-box'), search = document.getElementById('search');
+    const empty = document.getElementById('no-match'), emptyText = document.getElementById('no-match-text');
+    const low = value => (value || '').toLocaleLowerCase('sv');
+    const cloud = document.getElementById('tag-cloud');
+    let picked = null;
+    function filter() {
+        const needle = low(search.value.trim());
+        let shown = 0;
+        for (const card of grid.children) {
+            // Etiketten matchas hel, inte som delsträng: "prov" ska inte
+            // plocka fram "provlektion". Sökordet matchar fritt.
+            const tags = card.dataset.tags.split(',');
+            // Allt som står läsbart på kortet ska gå att söka på, även typen.
+            const hay = low([card.dataset.tags, card.dataset.subject, card.dataset.title, card.dataset.type].join('\n'));
+            const hit = (!needle || hay.includes(needle)) && (!picked || tags.includes(picked.dataset.tag));
+            card.hidden = !hit;
+            if (hit) shown++;
+        }
+        const words = [picked && ('etiketten ' + picked.dataset.label), search.value.trim()].filter(Boolean);
+        emptyText.textContent = words.join(' och ');
+        empty.hidden = shown > 0 || !words.length;
+    }
+    function apply() { grid.append(...[...grid.children].sort(orders[select.value] || orders.todo)); filter(); }
     try { const saved = localStorage.getItem('pupil-assignment-sort'); if (orders[saved]) select.value = saved; } catch (e) {}
     select.addEventListener('change', () => { try { localStorage.setItem('pupil-assignment-sort', select.value); } catch (e) {} apply(); });
+    // Sökningen sparas inte: ett glömt filter som döljer uppgifter vore värre
+    // än att skriva om ordet.
+    box.hidden = false;
+    search.addEventListener('input', filter);
+    if (cloud) {
+        cloud.hidden = false;
+        for (const chip of cloud.querySelectorAll('.tag-pick')) {
+            chip.addEventListener('click', () => {
+                // En etikett i taget: samma klick igen släpper den.
+                picked = picked === chip ? null : chip;
+                for (const other of cloud.querySelectorAll('.tag-pick'))
+                    other.setAttribute('aria-pressed', String(other === picked));
+                filter();
+            });
+        }
+    }
     apply();
 })();
 </script>

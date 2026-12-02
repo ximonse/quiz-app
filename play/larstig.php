@@ -79,12 +79,14 @@ $labels = ['prepare'=>'Material','read'=>'Läs','watch'=>'Titta','do'=>'Gör','p
 $blocks = trailBlocks($document);
 $frontier = $state['position'];
 $completed = $state['finished'];
-$stepUrl = static fn(int $target): string => $url.($target < $frontier ? '&review='.$target : '');
+$stepUrl = static fn(int $target): string => $url.($target < $frontier && trailLessonPage($document,$target)[1] < $frontier ? '&review='.$target : '');
 $revisit = filter_var($_GET['review'] ?? '',FILTER_VALIDATE_INT,['options'=>['min_range'=>0]]);
-$revisiting = $revisit !== false && $revisit < $frontier;
+$revisiting = $revisit !== false && $revisit < $frontier && trailLessonPage($document,$revisit)[1] < $frontier;
 if ($revisiting) $state['position'] = $revisit;
 $repeating = !$revisiting && trailRepeating($blocks,$state);
-$block = trailCurrentBlock($blocks,$state);
+[$pageStart, $pageEnd, $lessonText, $lessonImage] = $repeating ?
+    [$frontier,$frontier,null,null] : trailLessonPage($document,$state['position']);
+$block = $repeating ? trailCurrentBlock($blocks,$state) : $blocks[$pageEnd];
 $atEnd = !$revisiting && $state['finished'];
 $position = 0;
 foreach ($document['moments'] as $index=>$moment) {
@@ -98,18 +100,13 @@ $questionType = $question['type'] ?? null;
 $usesBoard = in_array($questionType,['sort','order'],true);
 $isPicture = $questionType === 'image_choice';
 $manual = $usesBoard || ($isPicture && $question['multiple']);
-$support = null;
-if (isset($block['supportTextBlockId'])) {
-    foreach ($blocks as $candidate) {
-        if ($candidate['id'] === $block['supportTextBlockId']) { $support = $candidate['body']; break; }
-    }
-}
-$readingImage = null;
-if ($isQuestion && !$repeating && $support !== null && $state['position'] - 2 >= $position) {
-    $previous = $blocks[$state['position'] - 1];
-    if ($previous['type'] === 'image' && $previous['resource']['kind'] === 'asset' &&
-        $blocks[$state['position'] - 2]['id'] === $block['supportTextBlockId']) {
-        $readingImage = $previous;
+$support = $supportImage = null;
+if (!$lessonText && isset($block['supportTextBlockId'])) {
+    foreach ($blocks as $candidatePosition=>$candidate) {
+        if ($candidate['id'] !== $block['supportTextBlockId']) continue;
+        $support = $candidate['body'];
+        [, , , $supportImage] = trailLessonPage($document,$candidatePosition);
+        break;
     }
 }
 $canRetry = trailMayRetry($document,$state);
@@ -125,8 +122,8 @@ $workList = $block['type'] === 'checklist' && isset($block['maxVisible']);
 $checked = $state['checks'][$block['id']] ?? [];
 $window = $workList ? trailChecklistWindow($block,$checked) : null;
 $film = $block['type'] === 'video' ? $block : null;
-if (!$film && !$repeating && in_array($block['type'],['question','checklist','practical','text'],true)) {
-    for ($previous = $state['position'] - 1; $previous >= max(0,$position-1); $previous--) {
+if (!$film && !$repeating && ($lessonText || in_array($block['type'],['question','checklist','practical','text'],true))) {
+    for ($previous = $pageStart - 1; $previous >= max(0,$position-1); $previous--) {
         if ($blocks[$previous]['type'] === 'video') { $film = $blocks[$previous]; break; }
         if ($previous === $position) break;
     }
@@ -155,6 +152,11 @@ $readText = match ($block['type']) {
     'checklist' => implode('. ',array_column($window['items'] ?? $block['items'],'label')),
     default => $block['body'],
 };
+$renderImage = static function (array $image) use ($escape): void { ?>
+    <?php if ($image['resource']['kind'] === 'placeholder'): ?><p><?= $escape($image['resource']['note']) ?></p>
+    <?php else: ?><figure class="ls-media"><img src="../api/question-image.php?file=<?= rawurlencode($image['resource']['image']['file']) ?>"
+        alt="<?= $escape($image['alt']) ?>"><?php if (isset($image['caption'])): ?><figcaption><?= $escape($image['caption']) ?></figcaption><?php endif; ?></figure><?php endif; ?>
+<?php };
 ?>
 <!doctype html>
 <html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -214,15 +216,6 @@ foreach ($document['moments'] as $step=>$entry):
     <?php else: ?><p><?= $escape($film['resource']['note']) ?></p><?php endif; ?>
     </div>
 <?php endif; ?>
-<?php if ($readingImage): ?>
-<div class="ls-reading">
-    <p><?= $escape($support) ?></p>
-    <figure class="ls-media"><img src="../api/question-image.php?file=<?= rawurlencode($readingImage['resource']['image']['file']) ?>"
-        alt="<?= $escape($readingImage['alt']) ?>">
-    <?php if (isset($readingImage['caption'])): ?><figcaption><?= $escape($readingImage['caption']) ?></figcaption><?php endif; ?>
-    </figure>
-</div>
-<?php endif; ?>
 <?php if ($block['type'] === 'introduction'): ?>
     <div class="ls-goal-card">
         <h2 id="moment">Lektionsmål</h2>
@@ -234,10 +227,14 @@ foreach ($document['moments'] as $step=>$entry):
     </aside>
 <?php elseif ($block['type'] === 'conclusion'): ?>
     <p><?= $escape($block['summary']) ?></p><p><strong><?= $escape($block['nextAction']) ?></strong></p>
+<?php elseif ($lessonText): ?>
+    <div class="ls-reading">
+        <p><?= $escape($lessonText['body']) ?></p>
+        <?php $renderImage($lessonImage); ?>
+    </div>
+    <?php if ($revisiting && $isQuestion): ?><p><?= $escape($readText) ?></p><?php endif; ?>
 <?php elseif ($block['type'] === 'image'): ?>
-    <?php if ($block['resource']['kind'] === 'placeholder'): ?><p><?= $escape($block['resource']['note']) ?></p>
-    <?php else: ?><figure class="ls-media"><img src="../api/question-image.php?file=<?= rawurlencode($block['resource']['image']['file']) ?>"
-        alt="<?= $escape($block['alt']) ?>"><?php if (isset($block['caption'])): ?><figcaption><?= $escape($block['caption']) ?></figcaption><?php endif; ?></figure><?php endif; ?>
+    <?php $renderImage($block); ?>
 <?php elseif ($block['type'] === 'practical'): ?>
     <p><?= $escape($block['instruction']) ?></p>
     <ul><?php foreach ($block['criteria'] as $criterion): ?><li><?= $escape($criterion) ?></li><?php endforeach; ?></ul>
@@ -250,8 +247,8 @@ foreach ($document['moments'] as $step=>$entry):
 <?php endif; ?>
 <?php if ($revisiting): ?>
 <nav class="ls-nav" aria-label="Tidigare steg">
-<?php if ($revisit > 0): ?><a class="ls-button ls-back" href="<?= $escape($url.'&review='.($revisit-1)) ?>">Tillbaka</a><?php endif; ?>
-<a class="ls-button ls-button--primary" href="<?= $escape($stepUrl($revisit+1)) ?>">Nästa</a>
+<?php if ($pageStart > 0): ?><a class="ls-button ls-back" href="<?= $escape($url.'&review='.($pageStart-1)) ?>">Tillbaka</a><?php endif; ?>
+<a class="ls-button ls-button--primary" href="<?= $escape($stepUrl($pageEnd+1)) ?>">Nästa</a>
 </nav>
 <?php elseif (!$atEnd): ?>
 <form method="post" id="trail-form"><?= csrfField() ?>
@@ -259,7 +256,7 @@ foreach ($document['moments'] as $step=>$entry):
 <input type="hidden" name="request" value="<?= $request ?>">
 <?php if ($preview): ?><input type="hidden" name="version" value="<?= $version ?>"><?php endif; ?>
 <input type="hidden" name="choice" value="">
-<input type="hidden" name="support" value="<?= $readingImage ? '1' : '0' ?>">
+<input type="hidden" name="support" value="<?= $isQuestion && $lessonText ? '1' : '0' ?>">
 <?php if ($block['type'] === 'checklist'): ?>
     <fieldset id="trail-materials"<?= $workList ? ' class="ls-worklist"' : '' ?>>
 <?php if ($workList): ?>
@@ -303,10 +300,14 @@ foreach ($document['moments'] as $step=>$entry):
     <noscript><button name="action" value="checklist">Spara material</button></noscript>
 <?php endif; ?>
 <?php if ($isQuestion): ?>
-<?php if ($support !== null && !$readingImage): ?>
-<details class="ls-support"><summary>Visa undervisningstexten igen</summary><p><?= $escape($support) ?></p></details>
+<?php if ($support !== null): ?>
+<details class="ls-support"><summary>Visa undervisningstexten igen</summary>
+<?php if ($supportImage): ?>
+    <div class="ls-reading"><p><?= $escape($support) ?></p><?php $renderImage($supportImage); ?></div>
+<?php else: ?><p><?= $escape($support) ?></p><?php endif; ?>
+</details>
 <?php endif; ?>
-<?php if ($question['image'] && $question['image']['file'] !== ($readingImage['resource']['image']['file'] ?? null)): ?>
+<?php if ($question['image'] && $question['image']['file'] !== ($lessonImage['resource']['image']['file'] ?? null)): ?>
 <figure class="ls-media"><img src="../api/question-image.php?file=<?= rawurlencode($question['image']['file']) ?>"
     alt="<?= $escape($question['image']['alt']) ?>"></figure>
 <?php endif; ?>
@@ -342,7 +343,7 @@ Du kan välja ett föremål med Enter eller mellanslag och sedan välja plats.</
 <?php endif; ?>
 <?php endif; ?>
 <div class="ls-nav">
-<?php if ($frontier>0): ?><a class="ls-button ls-back" href="<?= $escape($url.'&review='.($frontier-1)) ?>">Tillbaka</a><?php endif; ?>
+<?php if ($pageStart>0): ?><a class="ls-button ls-back" href="<?= $escape($url.'&review='.($pageStart-1)) ?>">Tillbaka</a><?php endif; ?>
 <?php if ($canRetry): ?><button name="action" value="retry" class="ls-button ls-button--secondary">Försök igen</button><?php endif; ?>
 <button name="action" value="next" class="ls-button ls-button--primary" <?= $showNext ? '' : 'disabled' ?>><?= $showNext ? $nextLabel : 'Nästa' ?></button>
 </div>

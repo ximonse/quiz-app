@@ -333,6 +333,27 @@ function trailChecklistWindow(array $block, array $checked): array {
     return ['current'=>$current,'items'=>array_slice($items,$start,$limit,true)];
 }
 
+// Keep the stored position in the original block list, including for older sessions.
+function trailLessonPage(array $document, int $position): array {
+    $offset = 0;
+    foreach ($document['moments'] as $moment) {
+        $blocks = $moment['blocks'];
+        $count = count($blocks);
+        if ($position < $offset + $count) {
+            for ($i = max(0,$position-$offset-2); $i <= $position-$offset; $i++) {
+                if ($blocks[$i]['type'] !== 'text' || ($blocks[$i+1]['type'] ?? null) !== 'image') continue;
+                $question = $blocks[$i+2] ?? [];
+                $end = $i + (($question['type'] ?? null) === 'question' &&
+                    ($question['supportTextBlockId'] ?? null) === $blocks[$i]['id'] ? 2 : 1);
+                if ($position <= $offset+$end) return [$offset+$i,$offset+$end,$blocks[$i],$blocks[$i+1]];
+            }
+            break;
+        }
+        $offset += $count;
+    }
+    return [$position,$position,null,null];
+}
+
 function trailMayAdvance(array $document, array $block, array $state, bool $repeating): bool {
     if ($block['type'] === 'question') {
         return $state['feedback'] && ($state['feedback']['correct'] ||
@@ -350,7 +371,9 @@ function trailApply(array $document, array $state, string $action, string $choic
     $state += trailEmptyState();
     $blocks = trailBlocks($document);
     $repeating = trailRepeating($blocks,$state);
-    $block = trailCurrentBlock($blocks,$state);
+    [, $pageEnd, $lessonText] = $repeating ? [$state['position'],$state['position'],null] :
+        trailLessonPage($document,$state['position']);
+    $block = $repeating ? trailCurrentBlock($blocks,$state) : $blocks[$pageEnd];
     $id = $block['id'];
     $feedback = $state['feedback'];
     $attempt = null;
@@ -358,7 +381,7 @@ function trailApply(array $document, array $state, string $action, string $choic
         $state['feedback'] = trailGrade($block,$choice);
         $correct = $state['feedback']['correct'];
         $state['attempts']++;
-        $attempt = [$id,$choice,(int)$correct,time(),$repeating ? 'review' : 'work',(int)($usedSupport && isset($block['supportTextBlockId']))];
+        $attempt = [$id,$choice,(int)$correct,time(),$repeating ? 'review' : 'work',(int)(($usedSupport || $lessonText !== null) && isset($block['supportTextBlockId']))];
     } elseif ($action === 'retry' && trailMayRetry($document,$state)) {
         $state['feedback'] = null;
     } elseif ($action === 'checklist' && $block['type'] === 'checklist') {
@@ -382,8 +405,8 @@ function trailApply(array $document, array $state, string $action, string $choic
         if ($repeating) {
             array_shift($state['queue']);
         } else {
-            $state['finished'] = $state['position'] === count($blocks)-1;
-            if (!$state['finished']) $state['position']++;
+            $state['finished'] = $pageEnd === count($blocks)-1;
+            if (!$state['finished']) $state['position'] = $pageEnd+1;
         }
         $state['feedback'] = null;
         $state['attempts'] = 0;
