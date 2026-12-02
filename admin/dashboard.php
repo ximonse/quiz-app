@@ -79,8 +79,9 @@ foreach ($classroom['assignments'] ?? [] as $a) {
     if ($a['teacher_id'] !== $teacherId || $a['kind'] !== 'quiz') continue;
     $name = $classroom[$a['target_type']][$a['target_id']]['name'] ?? null;
     if ($name !== null) {
-        $label = $a['target_type'] === 'groups' ? 'gruppen '.$name : $name;
-        $assignedTo[$a['content_id']][$a['target_type'].':'.$a['target_id']] = $label;
+        $assignedTo[$a['content_id']][$a['target_type'].':'.$a['target_id']] = [
+            'name'=>$name, 'type'=>$a['target_type'] === 'groups' ? 'Grupp' : 'Klass',
+        ];
     }
 }
 $dashboardMessage = $_SESSION['dashboard_message'] ?? ''; unset($_SESSION['dashboard_message']);
@@ -99,7 +100,7 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
     <link rel="stylesheet" href="../assets/vendor/tailwind-3.4.19.css">
     <script src="../assets/vendor/qrcode-1.0.0.min.js"></script>
     <link rel="stylesheet" href="../engine/themes.css">
-    <link rel="stylesheet" href="../assets/teacher-shell.css">
+    <link rel="stylesheet" href="../assets/teacher-shell.css?v=<?= filemtime(__DIR__ . '/../assets/teacher-shell.css') ?>">
     <style>
         @media print {
             body.print-quiz-qr { background: white; }
@@ -230,23 +231,30 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
                  data-tags="<?= $tags ?>">
                 <div class="quiz-row workflow-row">
                 <div class="workflow-info">
-                    <h3><?= htmlspecialchars($quiz['title']) ?></h3>
-                    <div class="workflow-meta">
-                        <span><?= $typeBadge ?></span>
-                        <?php if ($reviewState!=='published'): ?><span class="text-xs text-amber-800"><?= $reviewState==='draft'?'Opublicerat':'Ändringar att granska' ?></span><?php endif; ?>
-                        <?php if ($repetitionOn): ?><span class="text-xs px-2 py-0.5 rounded-full <?= ($reachedNames && $liveContent) ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800' ?>"><?= $reachedNames ? ($liveContent ? 'Repetition' : 'Repetition: inte publicerat') : 'Repetition: inte utdelad' ?></span><?php endif; ?>
-                        <?php if ($subject): ?>
-                            <span><?= $subject ?></span>
-                        <?php endif; ?>
+                    <div class="workflow-item-heading">
+                        <h3><?= htmlspecialchars($quiz['title']) ?></h3>
+                        <span class="workflow-badge workflow-badge-type"><?= $typeBadge ?></span>
+                        <?php if ($subject): ?><span class="workflow-badge workflow-badge-subject"><?= $subject ?></span><?php endif; ?>
                         <?php if ($tags): foreach (explode(',', $tags) as $tag): $tag = trim($tag); if ($tag): ?>
-                            <span class="workflow-item-tag"><?= $tag ?></span>
+                            <span class="workflow-badge workflow-item-tag"><?= $tag ?></span>
                         <?php endif; endforeach; endif; ?>
+                        <?php if ($reviewState!=='published'): ?><span class="workflow-badge workflow-badge-warning"><?= $reviewState==='draft'?'Opublicerat':'Ändringar att granska' ?></span><?php endif; ?>
+                        <?php if ($repetitionOn): ?><span class="workflow-badge <?= ($reachedNames && $liveContent) ? 'workflow-badge-active' : 'workflow-badge-warning' ?>"><?= $reachedNames ? ($liveContent ? 'Repetition' : 'Repetition: inte publicerat') : 'Repetition: inte utdelad' ?></span><?php endif; ?>
                     </div>
                     <div class="workflow-meta">
                         <?= $itemCount ?> <?= $itemCount === 1 ? ($type === 'glossary' ? 'glosa' : 'fråga') : $itemWord ?><?= $createdDate ? ' &middot; '.htmlspecialchars($createdDate) : '' ?>
-                        &middot; <?= $reachedNames ? 'utdelad till '.htmlspecialchars(implode(', ', $reachedNames)) : 'inte utdelad' ?>
                         &middot; <?= $pupilResults ?> elevsvar<?= $guestResults ? ' &middot; '.$guestResults.($guestResults===1?' oinloggad':' oinloggade') : '' ?>
                     </div>
+                    <?php if ($reachedNames): ?>
+                    <div class="workflow-recipients">
+                        <span id="recipients-<?= htmlspecialchars($quiz['id']) ?>">Utdelat till</span>
+                        <ul aria-labelledby="recipients-<?= htmlspecialchars($quiz['id']) ?>" role="list">
+                            <?php foreach ($reachedNames as $recipient): ?>
+                                <li><?= htmlspecialchars($recipient['type']) ?> <strong><?= htmlspecialchars($recipient['name']) ?></strong></li>
+                            <?php endforeach; ?>
+                        </ul>
+                    </div>
+                    <?php else: ?><p class="workflow-muted workflow-unassigned">Inte utdelat</p><?php endif; ?>
                 </div>
                 <div class="workflow-actions">
                     <?php if ($canAssign): ?><button type="button" data-assign="<?= htmlspecialchars($quiz['id']) ?>" aria-expanded="false" aria-controls="assign-<?= htmlspecialchars($quiz['id']) ?>" class="workflow-primary">Dela ut</button><?php endif; ?>

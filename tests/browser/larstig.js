@@ -92,10 +92,17 @@ async function preview(page) {
         foreign:{id:'foreign',name:'Annan lärares klass',teacher_id:'t2'},
     };
     const classroomFile = path.join(fixture.dir,'data/classroom.json');
-    fs.writeFileSync(classroomFile, JSON.stringify({students,classes}));
+    const groups = {practice:{id:'practice',name:'Mattestöd',teacher_id:'t1',students:['one']}};
+    const assignedQuiz = {teacher_id:'t1',kind:'quiz',content_id:'q_sort',title:'Rikena',created:'2026-12-01T10:00:00Z'};
+    const assignmentsForLibrary = {
+        quizClass:{...assignedQuiz,id:'quizClass',target_type:'classes',target_id:'class'},
+        quizGroup:{...assignedQuiz,id:'quizGroup',target_type:'groups',target_id:'practice'},
+    };
+    fs.writeFileSync(classroomFile, JSON.stringify({students,classes,groups,assignments:assignmentsForLibrary}));
     const quizFile = path.join(fixture.dir,'data/quizzes.json');
     const quizzes = JSON.parse(fs.readFileSync(quizFile,'utf8'));
     quizzes.q_sort.tags = 'Ritning, Fysik';
+    quizzes.q_sort.subject = 'Naturvetenskap';
     quizzes.q_fact.tags = 'Ritningsprov';
     fs.writeFileSync(quizFile,JSON.stringify(quizzes));
     await fixture.ready();
@@ -109,6 +116,13 @@ async function preview(page) {
     const librarySearch = teacher.getByRole('searchbox',{name:'Sök quiz'});
     const sortQuizTitle = teacher.getByRole('heading',{name:'Rikena',exact:true});
     const factQuizTitle = teacher.getByRole('heading',{name:'Faktaquiz',exact:true});
+    const sortCard = teacher.locator('#quiz-list article').filter({has:sortQuizTitle});
+    const recipients = sortCard.getByRole('list',{name:'Utdelat till'});
+    assert.deepEqual(await recipients.getByRole('listitem').allTextContents(),['Klass Testklass','Grupp Mattestöd']);
+    assert.deepEqual(await recipients.locator('strong').allTextContents(),['Testklass','Mattestöd']);
+    const badgeColors = await sortCard.locator('.workflow-badge').evaluateAll(badges =>
+        badges.slice(0,2).map(badge=>getComputedStyle(badge).backgroundColor));
+    assert.deepEqual(badgeColors,['rgb(238, 229, 255)','rgb(225, 233, 255)']);
     await teacher.screenshot({path:shot('larstig-admin-library.png')});
     await libraryTag.click();
     assert.equal(await libraryTag.getAttribute('aria-pressed'),'true');
@@ -167,7 +181,7 @@ async function preview(page) {
     await teacher.screenshot({path:shot('larstig-assign-to-class.png')});
     const followup = await assignPanel.getByRole('link',{name:'Följ upp utdelningen'}).getAttribute('href');
     assert.equal((await assign('class')).status(), 303);
-    const assignments = Object.values(JSON.parse(fs.readFileSync(classroomFile)).assignments);
+    const assignments = Object.values(JSON.parse(fs.readFileSync(classroomFile)).assignments).filter(a=>a.kind==='trail');
     assert.equal(assignments.length,1);
     assert.equal(assignments[0].target_id,'class');
 
