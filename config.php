@@ -24,6 +24,10 @@ if (!defined('SUPER_ADMIN_PASSWORD')) {
 }
 // Filsökvägar
 define('DATA_DIR', __DIR__ . '/data/');
+// Opt in after verifying Apache protection and SQLite restore on this host.
+if (!getenv('LARSTIG_DATA_DIR') && is_file(DATA_DIR.'larstig-private/.enabled')) {
+    putenv('LARSTIG_DATA_DIR='.DATA_DIR.'larstig-private');
+}
 define('TEACHERS_FILE', DATA_DIR . 'teachers.json');
 define('QUIZZES_FILE', DATA_DIR . 'quizzes.json');
 define('STATS_FILE', DATA_DIR . 'stats.json');

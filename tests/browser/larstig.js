@@ -1,0 +1,558 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const {execFile, execFileSync} = require('node:child_process');
+const {promisify} = require('node:util');
+const {startFixture, shot, launch} = require('./fixture');
+
+const dbDir = fs.mkdtempSync(path.join(os.tmpdir(), 'trail-data-'));
+const php = (args, options = {}) => execFileSync('php', args, {encoding: 'utf8', ...options}).trim();
+const phpOptions = php(['-r', 'echo in_array("sqlite", PDO::getAvailableDrivers(), true) ? "yes" : "no";']) === 'yes'
+    ? [] : ['-d', 'extension_dir=' + path.join(path.dirname(php(['-r', 'echo PHP_BINARY;'])), 'ext'), '-d', 'extension=pdo_sqlite'];
+assert.equal(php([...phpOptions, '-r', 'echo in_array("sqlite", PDO::getAvailableDrivers(), true) ? "yes" : "no";']), 'yes');
+const fixture = startFixture({phpOptions, env: {LARSTIG_DATA_DIR: dbDir}});
+const sample = {
+    schemaVersion: 1, title: 'En enkel hävarm', audience: 'Årskurs 6', learningGoals: ['Förklara vad kraftarmen gör.'],
+    settings: {requireCorrect: true, repeatWrongAtEnd: false},
+    moments: [
+        {id: 'intro', label: 'prepare', title: 'Förbered dig', blocks: [{id: 'hello', type: 'introduction', body: 'Börja med att läsa.'}]},
+        {id: 'read', label: 'do', workIcon: 'binoculars', title: 'Längre kraftarm', blocks: [
+            {id: 'text', type: 'text', body: 'Samma last kan lyftas med mindre kraft när kraftarmen är längre.'},
+            {id: 'question', type: 'question', supportTextBlockId: 'text', source: {kind: 'inline', quizType: 'fact',
+                item: {concept: 'Vilken kraftarm kräver mindre kraft?', description: 'Den längre', wrong_options: ['Den kortare']}}}
+        ]},
+        {id: 'finish', label: 'finish', title: 'Avsluta', blocks: [{id: 'done', type: 'conclusion', summary: 'Du har jämfört två kraftarmar.', nextAction: 'Visa din ritning.'}]}
+    ]
+};
+let browser;
+function rows() {
+    return JSON.parse(php([...phpOptions, '-r', `$db=new PDO("sqlite:".$argv[1]); echo json_encode([
+        "sessions"=>$db->query("SELECT student,version,revision,state FROM trail_sessions ORDER BY student")->fetchAll(PDO::FETCH_ASSOC),
+        "attempts"=>$db->query("SELECT student,number,correct FROM trail_attempts ORDER BY student,number")->fetchAll(PDO::FETCH_ASSOC)
+    ]);`, path.join(dbDir,'larstig.sqlite3')]));
+}
+async function saveInPlace(page, control, action = () => control.click()) {
+    const request = page.locator('#trail-form input[name=request]');
+    const before = await request.inputValue();
+    await action();
+    await page.waitForFunction(old => document.querySelector('#trail-form input[name=request]')?.value !== old, before);
+}
+async function advance(page, name = 'Nästa') {
+    const button = page.getByRole('button', {name, exact: true});
+    if (new URL(page.url()).pathname.endsWith('/play/larstig.php') &&
+        await page.locator('#trail-question').count() &&
+        !['Nästa', 'Fortsätt med frågan olöst', 'Tillbaka'].includes(name)) {
+        await saveInPlace(page, button);
+        return;
+    }
+    await Promise.all([page.waitForNavigation(), button.click()]);
+}
+async function login(page, code, id) {
+    await page.goto(fixture.base + '/play/larstig.php?id=' + id);
+    await page.getByLabel('Dina tre ord').fill(code);
+    await page.getByLabel('PIN, fyra siffror').fill('4321');
+    await Promise.all([page.waitForNavigation(), page.getByRole('button', {name: 'Logga in'}).click()]);
+}
+async function saveDraft(page, document) {
+    const raw = page.locator('#trail-json');
+    if (!await raw.evaluate(details => details.open)) await raw.locator('summary').click();
+    await page.getByLabel('Lärstig som JSON').fill(JSON.stringify(document));
+    await advance(page, 'Spara utkast');
+}
+async function preview(page) {
+    await page.getByRole('link',{name:'Förhandsgranska utkast'}).click();
+    await page.getByRole('heading',{name:'Lektionsmål',level:2}).waitFor();
+    await page.getByRole('heading',{name:'Tänk på',level:3}).waitFor();
+    assert.equal(await page.locator('.ls-goals').textContent(),sample.learningGoals[0]);
+    assert.equal(await page.locator('.ls-opening-note p').textContent(),sample.moments[0].blocks[0].body);
+    const viewport = page.viewportSize();
+    await page.setViewportSize({width:1024,height:768});
+    await page.screenshot({path:shot('larstig-oppning-ipad.png')});
+    await page.setViewportSize(viewport);
+    await advance(page);
+    await advance(page);
+    await advance(page, 'Den längre');
+    await advance(page);
+    await advance(page, 'Slutför');
+    await page.getByText('Förhandsgranskningen är genomförd.', {exact: false}).waitFor();
+    await page.getByRole('link',{name:'Till utkastet'}).click();
+}
+(async () => {
+    const pinHash = php(['-r', 'echo password_hash("4321",PASSWORD_DEFAULT);']);
+    const students = {};
+    for (const [id, code, teacher] of [['one','Blå Ek Vind','t1'],['two','Röd Ek Vind','t1'],['other','Gul Ek Vind','t2']]) {
+        students[id] = {id, name: id, code, teacher_id: teacher, class_id: 'class', active: true, pin_hash: pinHash};
+    }
+    fs.writeFileSync(path.join(fixture.dir,'data/classroom.json'), JSON.stringify({students}));
+    await fixture.ready();
+    browser = await launch();
+    const teacher = await browser.newPage();
+    await teacher.goto(fixture.base + '/index.php');
+    await teacher.fill('input[name=username]', 'fixture');
+    await teacher.fill('input[name=password]', 'pw');
+    await advance(teacher, 'Logga in');
+    await teacher.goto(fixture.base + '/admin/larstig.php');
+    await saveDraft(teacher, {...sample,schemaVersion:9});
+    await teacher.getByRole('alert').getByText('Använd schemaVersion 1.').waitFor();
+    const invalidIcon = structuredClone(sample);
+    invalidIcon.moments[0].workIcon = 'run';
+    await saveDraft(teacher, invalidIcon);
+    await teacher.getByRole('alert').getByText('Välj en giltig arbetsikon för ett Gör-moment.').waitFor();
+    await saveDraft(teacher, sample);
+    const id = new URL(teacher.url()).searchParams.get('id');
+    assert.match(id, /^[a-f0-9]{32}$/);
+    await advance(teacher, 'Publicera granskad version');
+    await teacher.getByRole('alert').waitFor();
+    await preview(teacher);
+    assert.deepEqual(rows(), {sessions: [], attempts: []});
+    await advance(teacher, 'Publicera granskad version');
+    await teacher.getByRole('link',{name:'Elevlänk'}).waitFor();
+
+    const first = await browser.newPage({viewport: {width: 390, height: 844}});
+    await login(first, 'Blå Ek Vind', id);
+    await advance(first);
+    await advance(first);
+    await first.getByRole('button',{name:'Den kortare'}).waitFor();
+    assert.equal(await first.getByRole('button',{name:'Nästa',exact:true}).isDisabled(),true);
+    const steps = first.getByRole('list',{name:'Arbetsmoment'});
+    assert.equal(await steps.getByRole('link',{name:'Avsluta'}).count(),0);
+    await steps.getByRole('link',{name:'Förbered dig'}).click();
+    await first.getByRole('link',{name:'Nästa',exact:true}).click();
+    await first.getByText('Samma last kan lyftas med mindre kraft när kraftarmen är längre.').waitFor();
+    await first.getByRole('link',{name:'Nästa',exact:true}).click();
+    await first.getByRole('button',{name:'Den kortare'}).waitFor();
+    assert.equal(await first.locator('.ls-step[aria-current="step"] svg circle').count(),2);
+    assert.equal(await first.locator('#trail-question').textContent().then(JSON.parse).then(x => 'correctId' in x), false);
+    await first.getByText('Visa undervisningstexten igen').click();
+    await first.getByText(sample.moments[1].blocks[0].body).waitFor();
+    await first.screenshot({path:shot('larstig-first-question.png'),fullPage:true});
+    await first.setViewportSize({width:1024,height:768});
+    const back = await first.getByRole('link',{name:'Tillbaka'}).boundingBox();
+    const next = await first.getByRole('button',{name:'Nästa',exact:true}).boundingBox();
+    assert.ok(back.x < next.x && Math.abs(back.y + back.height/2 - next.y - next.height/2) < 1);
+    await first.screenshot({path:shot('larstig-ipad-landscape.png'),fullPage:true});
+    await first.setViewportSize({width:390,height:844});
+    const oldForm = await first.locator('#trail-form').evaluate(form => Object.fromEntries(new FormData(form)));
+    const wrongId = await first.locator('#trail-question').textContent().then(JSON.parse).then(x => x.options.find(o => o.label === 'Den kortare').id);
+    const payload = {...oldForm,action:'answer',choice:wrongId};
+    const request = form => first.request.post(first.url(), {form, maxRedirects:0});
+    assert.equal((await request(payload)).status(), 303);
+    assert.equal((await request(payload)).status(), 303);
+    assert.equal((await request({...payload,request:'a'.repeat(32)})).status(), 409);
+    assert.equal((await request({...payload,action:'next'})).status(), 409);
+    assert.deepEqual(rows().attempts, [{student:'one',number:1,correct:0}]);
+    const resumed = await browser.newPage({viewport: {width: 390, height: 844}});
+    await login(resumed, 'Blå Ek Vind', id);
+    await resumed.getByRole('button',{name:'Försök igen'}).waitFor();
+    await first.close();
+
+    await saveDraft(teacher, {...sample,title:'Hävarm – ny version'});
+    await preview(teacher);
+    assert.equal(rows().attempts.length, 1);
+    await advance(teacher, 'Publicera granskad version');
+    const second = await browser.newPage();
+    await login(second, 'Röd Ek Vind', id);
+    await second.getByRole('heading', {name:'Hävarm – ny version'}).waitFor();
+    await resumed.reload();
+    await resumed.getByRole('heading', {name:'En enkel hävarm'}).waitFor();
+    for (let retry = 0; retry < 2; retry++) {
+        await advance(resumed, 'Försök igen');
+        await advance(resumed, 'Den kortare');
+    }
+    await advance(resumed, 'Fortsätt med frågan olöst');
+    await advance(resumed, 'Slutför');
+    await resumed.getByRole('heading',{name:'Färdig'}).waitFor();
+    const saved = rows();
+    assert.equal(saved.attempts.length, 3);
+    assert.deepEqual(saved.attempts.map(row => row.number), [1,2,3]);
+    assert.notEqual(saved.sessions[0].version, saved.sessions[1].version);
+    assert.equal(JSON.parse(saved.sessions[0].state).results.question, 'unresolved');
+    assert.equal(JSON.parse(saved.sessions[1].state).position, 0);
+
+    const other = await browser.newPage();
+    await login(other, 'Gul Ek Vind', id);
+    await other.getByRole('alert').getByText('Lärstigen är inte tillgänglig.').waitFor();
+    assert.equal(rows().sessions.length, 2);
+    const restored = path.join(dbDir,'restored.sqlite3');
+    const original = path.join(dbDir,'larstig.sqlite3');
+    const copy = php([...phpOptions, '-r', `$source=new PDO("sqlite:".$argv[1]);
+        $source->exec("VACUUM INTO ".$source->quote($argv[2]));
+        $db=new PDO("sqlite:".$argv[2]); echo json_encode([
+            $db->query("PRAGMA integrity_check")->fetchColumn(),
+            $db->query("SELECT COUNT(*) FROM trail_attempts")->fetchColumn()
+        ]);`, original, restored]);
+    assert.deepEqual(JSON.parse(copy), ['ok', 3]);
+    const extended = structuredClone(sample);
+    const image = 'ai_' + 'c'.repeat(32) + '.png';
+    fs.mkdirSync(path.join(fixture.dir,'data/images'),{recursive:true});
+    fs.writeFileSync(path.join(fixture.dir,'data/images',image), Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jf5oAAAAASUVORK5CYII=', 'base64'));
+    fs.writeFileSync(path.join(fixture.dir,'data/ai-images.json'), JSON.stringify({[image]:{teacher_id:'t1'}}));
+    extended.title = 'Hävarm med material och repetition';
+    extended.settings = {requireCorrect:false,repeatWrongAtEnd:true,maxImmediateRetries:3};
+    extended.moments[0].blocks.push({id:'gear',type:'checklist',items:[{id:'pen',label:'Penna',required:true}]});
+    extended.moments[0].blocks.push({id:'work-steps',type:'checklist',mode:'steps',items:[
+        {id:'base',label:'Rita basen',required:true},
+        {id:'mid',label:'Markera mitten',required:true},
+        {id:'compare',label:'Jämför med grannen',required:false},
+        {id:'tip',label:'Markera toppen',required:true}
+    ]});
+    extended.moments[1].blocks.splice(1,0,{id:'chart',type:'image',alt:'Illustration av en hävarm',
+        resource:{kind:'asset',image:{file:image,alt:'Illustration av en hävarm'}}});
+    extended.moments[1].blocks.push({id:'movie',type:'video',title:'Kraftarmen',instruction:'Titta på var handen tar i.',
+        resource:{kind:'link',url:'https://example.invalid/synthetic-movie'}});
+    extended.moments[1].blocks.push({id:'draw',type:'practical',instruction:'Rita en hävarm.',criteria:['Markera stödpunkten.']});
+
+    async function runActivities(page, saveImage = false) {
+        await advance(page);
+        assert.equal(await page.getByRole('button',{name:'Nästa',exact:true}).isDisabled(),true);
+        const pen = page.getByRole('checkbox',{name:'Penna'});
+        await saveInPlace(page, pen, () => pen.check());
+        await page.reload();
+        assert.equal(await page.getByRole('checkbox',{name:'Penna'}).isChecked(),true);
+        await advance(page);
+        const work = page.locator('.ls-worklist');
+        await work.waitFor();
+        assert.equal(await work.getByRole('checkbox').count(),3);
+        assert.equal(await work.getByRole('checkbox',{name:/Markera mitten/}).isDisabled(),true);
+        const form=await page.locator('#trail-form').evaluate(node=>Object.fromEntries(new FormData(node)));
+        const blocked=await page.request.post(page.url(),{form:{...form,action:'checklist','checked[]':'mid'},maxRedirects:0});
+        assert.equal(blocked.status(),409);
+        const extra = work.getByRole('checkbox',{name:'Jämför med grannen'});
+        assert.equal(await extra.count(),0);
+        await work.getByText('Valfria extrauppgifter').locator('..').click();
+        await saveInPlace(page, extra, () => extra.check());
+        assert.equal(await extra.isChecked(),true);
+        await work.getByText('Valfria extrauppgifter').locator('..').click();
+        const first=work.getByRole('checkbox',{name:/Rita basen/});
+        const middle=work.getByRole('checkbox',{name:/Markera mitten/});
+        await first.scrollIntoViewIfNeeded();
+        const checklistScroll = await page.evaluate(() => scrollY);
+        await saveInPlace(page, first, () => first.check());
+        assert.equal(await page.evaluate(() => scrollY),checklistScroll);
+        assert.equal(await first.isChecked(),true);
+        assert.equal(await middle.isEnabled(),true);
+        assert.equal(await middle.evaluate(node=>document.activeElement===node),true);
+        if (saveImage) await page.screenshot({path:shot('larstig-worklist.png'),fullPage:true});
+        await saveInPlace(page, middle, () => middle.check());
+        assert.equal(await work.getByRole('checkbox').count(),3);
+        assert.equal(await page.getByRole('button',{name:'Nästa',exact:true}).isDisabled(),true);
+        const last=work.getByRole('checkbox',{name:/Markera toppen/});
+        await saveInPlace(page, last, () => last.check());
+        await page.reload();
+        assert.equal(await last.isChecked(),true);
+        await advance(page);
+        await advance(page);
+        const picture = page.getByRole('img',{name:'Illustration av en hävarm'});
+        await picture.waitFor();
+        await page.waitForFunction(() => document.querySelector('.ls-media img').naturalWidth > 0);
+        await advance(page);
+        await page.getByRole('link',{name:'Tillbaka'}).click();
+        await picture.waitFor();
+        await page.getByRole('link',{name:'Nästa',exact:true}).click();
+        await page.locator('.ls-reading').getByText(sample.moments[1].blocks[0].body).waitFor();
+        await page.locator('.ls-reading').getByRole('img',{name:'Illustration av en hävarm'}).waitFor();
+        assert.equal(await page.locator('.ls-reading + #trail-form').count(),1);
+        await page.locator('input[name=support][value="1"]').waitFor({state:'attached'});
+        await advance(page,'Den kortare');
+        await advance(page,'Fortsätt med frågan olöst');
+        await page.context().route('https://example.invalid/synthetic-movie',route=>route.fulfill({body:'Synthetic film'}));
+        const [popup] = await Promise.all([page.waitForEvent('popup'),page.getByRole('link',{name:'Öppna filmen i ny flik'}).click()]);
+        await popup.close();
+        await page.reload();
+        await page.getByRole('heading',{name:'Kraftarmen'}).waitFor();
+        await advance(page,'Jag har tittat klart');
+        await page.getByText('Markera stödpunkten.').waitFor();
+        await advance(page,'Jag är klar med uppgiften');
+        await page.getByRole('heading',{name:'Repetition',exact:true}).waitFor();
+        assert.equal(await page.locator('[aria-current=step]').textContent().then(x=>x.includes('Repetera')),true);
+        await advance(page,'Den kortare');
+        assert.equal(await page.getByRole('button',{name:'Fortsätt med frågan olöst'}).count(),0);
+        for (let retry=0;retry<3;retry++) {
+            await advance(page,'Försök igen');
+            await advance(page,'Den kortare');
+        }
+        if (saveImage) await page.screenshot({path:shot('larstig-review.png'),fullPage:true});
+        await advance(page,'Fortsätt med frågan olöst');
+        await advance(page,'Slutför');
+        await page.getByRole('heading',{name:'Färdig'}).waitFor();
+    }
+
+    await teacher.getByRole('link',{name:/Alla lärstigar/}).click();
+    await teacher.getByRole('link',{name:'Nytt utkast'}).click();
+    await saveDraft(teacher,extended);
+    const extendedId = new URL(teacher.url()).searchParams.get('id');
+    await teacher.getByRole('link',{name:'Förhandsgranska utkast'}).click();
+    await runActivities(teacher);
+    await teacher.getByRole('link',{name:'Till utkastet'}).click();
+    await advance(teacher,'Publicera granskad version');
+    await resumed.goto(fixture.base + '/play/larstig.php?id=' + extendedId);
+    await runActivities(resumed,true);
+    const attempts = php([...phpOptions,'-r',`$db=new PDO("sqlite:".$argv[1]);
+        $q=$db->prepare("SELECT number,phase,support FROM trail_attempts WHERE trail=? ORDER BY number");
+        $q->execute([$argv[2]]); echo json_encode($q->fetchAll(PDO::FETCH_ASSOC));`,original,extendedId]);
+    assert.deepEqual(JSON.parse(attempts),[
+        {number:1,phase:'work',support:1},
+        {number:2,phase:'review',support:0},
+        {number:3,phase:'review',support:0},
+        {number:4,phase:'review',support:0},
+        {number:5,phase:'review',support:0}
+    ]);
+    const newPupil = await browser.newPage();
+    await teacher.getByText('Avancerat',{exact:true}).click();
+    await advance(teacher,'Avpublicera');
+    await login(newPupil, 'Röd Ek Vind', extendedId);
+    await newPupil.getByRole('alert').getByText('Lärstigen är inte tillgänglig.').waitFor();
+    await resumed.reload();
+    await resumed.getByRole('heading',{name:'Färdig'}).waitFor();
+    await teacher.getByText('Avancerat',{exact:true}).click();
+    await advance(teacher,'Arkivera');
+    await teacher.getByRole('button',{name:'Återställ som utkast'}).waitFor();
+    await advance(teacher,'Återställ som utkast');
+    assert.equal(await teacher.getByRole('link',{name:'Elevlänk'}).count(),0);
+
+    const mcpToken = async scope => {
+        await teacher.goto(fixture.base + '/admin/ai.php');
+        await teacher.getByLabel('Namn på kopplingen').fill('Synthetic ' + scope);
+        await teacher.locator('select[name=scope]').selectOption(scope);
+        await teacher.getByLabel('Tillåt innehållsändringar').check();
+        await advance(teacher,'Skapa nyckel');
+        return teacher.locator('code.secret').textContent();
+    };
+    const quizKey = await mcpToken('quiz');
+    const trailKey = await mcpToken('larstig');
+    async function rpc(key,method,params = {}) {
+        const response = await teacher.request.post(fixture.base + '/api/mcp.php',{
+            headers:{Authorization:'Bearer '+key},
+            data:{jsonrpc:'2.0',id:1,method,params}
+        });
+        assert.equal(response.status(),200);
+        return (await response.json()).result;
+    }
+    const names = async key => (await rpc(key,'tools/list')).tools.map(tool=>tool.name);
+    assert.deepEqual((await names(trailKey)).sort(),['larstig_create','larstig_get','larstig_list','larstig_schema','larstig_update','larstig_validate']);
+    assert.equal((await names(quizKey)).some(name=>name.startsWith('larstig_')),false);
+    assert.equal((await teacher.request.get(fixture.base + '/api/ai.php',{
+        headers:{Authorization:'Bearer '+trailKey}
+    })).status(),403);
+    const call = (name,args) => rpc(trailKey,'tools/call',{name,arguments:args});
+    const schema = (await call('larstig_schema',{})).structuredContent;
+    assert.equal(schema.supported_questions.length,5);
+    assert.equal(schema.schema.properties.schemaVersion.const,1);
+    const example = JSON.parse(fs.readFileSync(path.join(fixture.root,'docs/larstig/examples/havarmen.json'),'utf8'));
+    assert.equal((await call('larstig_validate',{document:example})).structuredContent.valid,true);
+    const created = (await call('larstig_create',{document:sample,request_id:'create-one'})).structuredContent;
+    assert.equal(created.status,'draft');
+    assert.deepEqual((await call('larstig_create',{document:sample,request_id:'create-one'})).structuredContent,created);
+    assert.equal((await call('larstig_create',{document:{...sample,title:'Different'},request_id:'create-one'})).isError,true);
+    const draft = (await call('larstig_get',{id:created.id})).structuredContent;
+    assert.equal(draft.document.title,sample.title);
+    const updated = (await call('larstig_update',{id:created.id,revision:created.revision,
+        document:{...sample,title:'Nytt utkast via MCP'},request_id:'update-one'})).structuredContent;
+    assert.notEqual(updated.revision,created.revision);
+    assert.equal((await call('larstig_update',{id:created.id,revision:created.revision,
+        document:sample,request_id:'update-two'})).isError,true);
+    assert.equal((await call('quiz_publish',{id:created.id})).isError,true);
+    const types = structuredClone(sample);
+    const secondImage = 'ai_'+'d'.repeat(32)+'.png';
+    fs.copyFileSync(path.join(fixture.dir,'data/images',image),path.join(fixture.dir,'data/images',secondImage));
+    fs.writeFileSync(path.join(fixture.dir,'data/ai-images.json'),
+        JSON.stringify({[image]:{teacher_id:'t1'},[secondImage]:{teacher_id:'t1'}}));
+    const quizSource = (await rpc(quizKey,'tools/call',{name:'quiz_get',arguments:{id:'q_fact'}})).structuredContent;
+    const question = (id, quizType, item) => ({id,type:'question',source:{kind:'inline',quizType,item}});
+    types.title = 'Delade frågetyper';
+    types.moments[1].blocks = [
+        {id:'snapshot',type:'question',source:{kind:'quiz_item',quizId:'q_fact',revision:quizSource.revision,itemIndex:0}},
+        {id:'sort-film',type:'video',title:'Kort demonstration',instruction:'Titta på kanten.',
+            resource:{kind:'link',url:'https://example.invalid/synthetic-movie.mp4'}},
+        question('sort','sort',{question:'Sortera delarna.',fields:[{id:'pivot',title:'Stödpunkt'}],
+            objects:[{id:'wheel',text:'Hjulaxeln',field:'pivot'},{id:'grip',text:'Handtag',field:null}]}),
+        question('order','order',{question:'Lägg dem i ordning.',objects:[{id:'start',text:'Först'},{id:'end',text:'Sist'}]}),
+        question('pictures','image_choice',{question:'Välj bilden som stämmer.',choices:[
+            {id:'a',image:{file:image,alt:'Stödpunkten'},correct:true},
+            {id:'b',image:{file:secondImage,alt:'Handtaget'},correct:false}]}),
+        question('gloss','glossary',{sentence:'Le chat dort.',word:'chat',translation:'Katt',wrong_options:['Hund']})
+    ];
+    const authored = (await call('larstig_create',{document:types,request_id:'question-types'})).structuredContent;
+    const snapshot = (await call('larstig_get',{id:authored.id})).structuredContent.document.moments[1].blocks[0].source;
+    assert.equal(snapshot.kind,'inline');
+    assert.equal(snapshot.item.concept,'Fotosyntes');
+    await teacher.goto(fixture.base + '/play/larstig.php?id='+authored.id+'&preview=1');
+    await advance(teacher);
+    await advance(teacher,'Växter gör socker av ljus');
+    await advance(teacher);
+    await advance(teacher,'Jag har tittat klart');
+    const movie = await teacher.locator('.ls-film video').elementHandle();
+    assert.equal(await teacher.locator('#trail-form').evaluate(form =>
+        Boolean(form.previousElementSibling.querySelector('video'))),true);
+    const sortProjection = JSON.parse(await teacher.locator('#trail-question').textContent());
+    assert.equal(sortProjection.objects.some(object => 'field' in object),false);
+    await teacher.setViewportSize({width:390,height:540});
+    await teacher.evaluate(() => {
+        window.spoken = [];
+        window.speakText = text => window.spoken.push(text);
+    });
+    await teacher.getByRole('button',{name:'Läs upp sidan'}).click();
+    assert.match(await teacher.evaluate(() => window.spoken[0]),/Kort demonstration.*Sortera delarna/);
+    const prompt = teacher.getByRole('heading',{name:'Sortera delarna.'});
+    await prompt.scrollIntoViewIfNeeded();
+    const box = await prompt.boundingBox();
+    await teacher.mouse.move(box.x + 8, box.y + 8);
+    await teacher.mouse.down();
+    await teacher.waitForFunction(() => window.spoken.length === 2);
+    await teacher.mouse.up();
+    assert.equal(await teacher.evaluate(() => window.spoken[1]),'Sortera delarna.');
+    const check = teacher.getByRole('button',{name:'Kontrollera svaret'});
+    await check.scrollIntoViewIfNeeded();
+    const beforeAnswer = await teacher.evaluate(() => scrollY);
+    await advance(teacher,'Kontrollera svaret');
+    await teacher.getByText('1 av 2 rätt placerade.').waitFor();
+    assert.ok(beforeAnswer > 0);
+    assert.equal(await teacher.evaluate(() => scrollY),beforeAnswer);
+    assert.equal(await movie.evaluate(video => video === document.querySelector('.ls-film video')),true);
+    await advance(teacher,'Försök igen');
+    await teacher.getByRole('button',{name:'Hjulaxeln'}).press('Enter');
+    await teacher.locator('[data-field=pivot]').press('Enter');
+    await advance(teacher,'Kontrollera svaret');
+    await teacher.getByText('2 av 2 rätt placerade.').waitFor();
+    await advance(teacher);
+    const orderProjection = JSON.parse(await teacher.locator('#trail-question').textContent());
+    assert.deepEqual(orderProjection.objects.map(object=>object.id),['end','start']);
+    await teacher.getByRole('button',{name:'Sist',exact:true}).press('Enter');
+    await teacher.getByLabel('Ordning',{exact:true}).press('Enter');
+    await advance(teacher,'Kontrollera svaret');
+    await teacher.getByText('1 av 2 i rätt ordning.').waitFor();
+    await advance(teacher,'Försök igen');
+    for (const name of ['Först','Sist']) {
+        await teacher.getByRole('button',{name,exact:true}).press('Enter');
+        await teacher.getByLabel('Ordning',{exact:true}).press('Enter');
+    }
+    await advance(teacher,'Kontrollera svaret');
+    await teacher.getByText('2 av 2 i rätt ordning.').waitFor();
+    await advance(teacher);
+    const pictureProjection = JSON.parse(await teacher.locator('#trail-question').textContent());
+    assert.equal(pictureProjection.choices.some(choice=>'correct' in choice),false);
+    await advance(teacher,'Bild 2: Handtaget');
+    await teacher.getByText('0 rätt valda, 1 fel valda och 1 missade.').waitFor();
+    await advance(teacher,'Försök igen');
+    await advance(teacher,'Bild 1: Stödpunkten');
+    await teacher.getByText('1 rätt valda, 0 fel valda och 0 missade.').waitFor();
+    await advance(teacher);
+    await advance(teacher,'Katt');
+    await teacher.getByText('Rätt svar',{exact:true}).waitFor();
+    await advance(teacher);
+    await advance(teacher,'Slutför');
+    await teacher.getByText('Förhandsgranskningen är genomförd.',{exact:false}).waitFor();
+    await teacher.getByRole('link',{name:'Till utkastet'}).click();
+    await teacher.getByRole('region',{name:'Redigera utkast'}).waitFor();
+    assert.equal(await teacher.getByLabel('Lärstig som JSON').isVisible(),false);
+    const editor = teacher.locator('#trail-fields');
+    const plan = editor.getByRole('region',{name:'Lärstigens planering'});
+    const goal = plan.getByLabel('Lektionsmål, ett per rad');
+    await goal.fill('Följ kraften genom hävarmen.');
+    assert.equal(await plan.getByLabel('Titel',{exact:true}).isVisible(),true);
+    assert.equal(await plan.getByLabel('Målgrupp').isVisible(),true);
+    assert.equal(await plan.evaluate(node => node.nextElementSibling.classList.contains('trail-sidebar')),true);
+    await editor.getByRole('group',{name:'Introduktion'}).getByLabel('Text',{exact:true}).fill('Läs det här först.');
+    await editor.getByRole('button',{name:'Längre kraftarm',exact:true}).click();
+    assert.equal(await editor.getByRole('group',{name:'Introduktion'}).count(),0);
+    await editor.getByRole('button',{name:'Förbered dig',exact:true}).click();
+    assert.equal(await editor.getByRole('group',{name:'Introduktion'}).getByLabel('Text',{exact:true}).inputValue(),'Läs det här först.');
+    await editor.getByRole('button',{name:'Längre kraftarm',exact:true}).click();
+    await teacher.getByRole('link',{name:'Förhandsgranska utkast'}).click();
+    await teacher.getByRole('status').getByText('Spara utkastet för att förhandsgranska dina ändringar.').waitFor();
+    await teacher.setViewportSize({width:1024,height:768});
+    await teacher.screenshot({path:shot('larstig-teacher-ipad.png'),fullPage:false});
+    await teacher.setViewportSize({width:390,height:540});
+    await editor.getByLabel('Fråga',{exact:true}).nth(0).fill('Hur får växten energi?');
+    await editor.getByLabel('Rätt svar',{exact:true}).first().fill('Från ljus');
+    await editor.getByLabel('Kategorinamn').fill('Axel');
+    await editor.getByRole('group',{name:'Position 1'}).getByRole('button',{name:'Flytta ned'}).click();
+    const images = editor.getByRole('group',{name:/Svarsalternativ/});
+    await images.nth(1).getByLabel('Rätt alternativ').check();
+    await images.nth(0).getByLabel('Rätt alternativ').uncheck();
+    await editor.getByRole('button',{name:'Lägg till moment'}).click();
+    const added = editor.getByRole('region',{name:'Redigera utkast'});
+    await added.getByLabel('Momentets titel').fill('Extra övning');
+    await added.getByLabel('Text',{exact:true}).fill('Läs en gång till.');
+    await added.getByLabel('Frågetyp').selectOption('image_choice');
+    await added.getByRole('button',{name:'Lägg till fråga'}).click();
+    await added.getByLabel('Fråga',{exact:true}).fill('Vilken bild visar stödpunkten?');
+    const addedPictures = added.getByRole('group',{name:/Svarsalternativ/});
+    await addedPictures.nth(0).getByLabel('Välj bild').selectOption(image);
+    await addedPictures.nth(0).getByLabel('Alternativtext').fill('Stödpunkt');
+    await addedPictures.nth(1).getByLabel('Välj bild').selectOption(secondImage);
+    await addedPictures.nth(1).getByLabel('Alternativtext').fill('Handtag');
+    await added.getByRole('button',{name:'Lägg till fråga'}).click();
+    teacher.once('dialog', dialog => dialog.accept());
+    await added.getByRole('button',{name:'Ta bort fråga'}).last().click();
+    await editor.getByRole('button',{name:'Lägg till moment'}).click();
+    const removable = editor.getByRole('region',{name:'Redigera utkast'});
+    await removable.getByLabel('Momentets titel').fill('Ta bort detta moment');
+    teacher.once('dialog', dialog => dialog.accept());
+    await removable.getByRole('button',{name:'Ta bort moment'}).click();
+    await teacher.screenshot({path:shot('larstig-teacher-editor.png'),fullPage:false});
+    await advance(teacher,'Spara utkast');
+    const changed = (await call('larstig_get',{id:authored.id})).structuredContent.document;
+    assert.equal(changed.moments[0].blocks[0].body,'Läs det här först.');
+    assert.deepEqual(changed.learningGoals,['Följ kraften genom hävarmen.']);
+    assert.equal(changed.moments[1].blocks[0].source.item.description,'Från ljus');
+    assert.equal(changed.moments[1].blocks[2].source.item.fields[0].title,'Axel');
+    assert.deepEqual(changed.moments[1].blocks[3].source.item.objects.map(o=>o.id),['end','start']);
+    assert.deepEqual(changed.moments[1].blocks[4].source.item.choices.map(c=>c.correct),[false,true]);
+    assert.equal(changed.moments.length,4);
+    assert.equal(changed.moments[2].title,'Extra övning');
+    assert.equal(changed.moments[2].blocks.length,2);
+    assert.equal(changed.moments[2].blocks[1].source.item.choices[0].image.file,image);
+    await teacher.getByRole('link',{name:'Förhandsgranska utkast'}).click();
+    await teacher.getByText('Läs det här först.').waitFor();
+    await advance(teacher);
+    await teacher.getByRole('heading',{name:'Hur får växten energi?'}).waitFor();
+    assert.equal(await teacher.getByRole('button',{name:'Från ljus'}).count(),1);
+    const worker = `
+        require "config.php";
+        require "includes/larstig.php";
+        $db=trailDb();
+        $id=$argv[1];
+        $elapsed=[];
+        for ($i=0; $i<4; $i++) {
+            $student=["id"=>"load_".$argv[2]."_".$i,"teacher_id"=>"t1"];
+            $started=hrtime(true);
+            $row=trailSession($db,$id,$student);
+            $blocks=trailBlocks(json_decode($row["document"],true));
+            $options=trailOptions($blocks[2]);
+            $correct=array_search("Den längre",$options,true);
+            trailProgress($db,$id,$student,0,trailId(),"next","");
+            trailProgress($db,$id,$student,1,trailId(),"next","");
+            $request=trailId();
+            trailProgress($db,$id,$student,2,$request,"answer",$correct);
+            trailProgress($db,$id,$student,2,$request,"answer",$correct);
+            trailProgress($db,$id,$student,3,trailId(),"next","");
+            trailProgress($db,$id,$student,4,trailId(),"next","");
+            $elapsed[]=(hrtime(true)-$started)/1e6;
+        }
+        echo json_encode($elapsed);
+    `;
+    const run = promisify(execFile);
+    const workers = await Promise.all(Array.from({length:8},(_,index) =>
+        run('php',[...phpOptions,'-r',worker,id,String(index)],{
+            cwd:fixture.dir, env:{...process.env,LARSTIG_DATA_DIR:dbDir}
+        })));
+    const times = workers.flatMap(result=>JSON.parse(result.stdout)).sort((a,b)=>a-b);
+    const load = rows();
+    const simulated = load.sessions.filter(row=>row.student.startsWith('load_'));
+    assert.equal(simulated.length,32);
+    assert.equal(simulated.every(row=>JSON.parse(row.state).finished),true);
+    assert.equal(load.attempts.filter(row=>row.student.startsWith('load_')).length,32);
+    console.log('SQLite: 32 synthetic pupils, 8 processes, 32 attempts, 32 identical replays. p95 transaction sequence '
+        + times[Math.ceil(times.length*0.95)-1].toFixed(1)+' ms.');
+    console.log('PASS: trail import, preview, publication, version pinning, two pupils, ownership, persisted checklist, media, practical work, end repetition, archive, scoped MCP, snapshots and five question types');
+})().catch(error => {
+    console.error(error);
+    process.exitCode = 1;
+}).finally(async () => {
+    if (browser) await browser.close();
+    fixture.stop();
+    fs.rmSync(dbDir,{recursive:true,force:true});
+});

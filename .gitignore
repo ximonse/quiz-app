@@ -14,3 +14,6 @@
 /tests/browser/screenshots/
 
 /node_modules/
+
+/data/larstig-private/*
+!/data/larstig-private/.htaccess

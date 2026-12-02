@@ -54,3 +54,11 @@ Webbläsare: installera med `npm ci --prefix tests/browser --ignore-scripts`, k�
 För manuell visuell QA kör `python tests/classroom-http.test.py --serve`. Kommandot skriver ut en lokal URL och syntetiska inloggningsuppgifter; den temporära kopian innehåller inga riktiga konton eller quiz. Använd en separat testflik. Avsluta med Ctrl+C så att servern och kopian städas bort.
 
 Skärmbilder finns i den ignorerade mappen `tests/browser/screenshots/`. Testerna emulerar även touch och mobila skärmstorlekar, men kör Chromium; en fysisk iPad med Safari kräver separat kontroll.
+
+## Lärstig lokalt
+
+Lärstig använder PDO_SQLITE och LARSTIG_DATA_DIR. Använd en beständig katalog som PHP kan skriva till. Inom webbrot stöds endast appens `data/larstig-private`, där den incheckade Apache-regeln spärrar hela katalogen. När variabeln är konfigurerad visas Lärstigar i lärarens Innehåll. Databasen skapas automatiskt vid första användningen. Windows-installationens medföljande PDO-driver kan laddas med PHP-flaggorna -d extension_dir=<PHP-installationens ext-katalog> -d extension=pdo_sqlite. Webbläsarprovet använder en disponibel katalog och kan köras med node tests/browser/larstig.js.
+
+Inför elevdrift måste driftens PHP ha stöd för PDO_SQLITE. Kontrollera beständig lokal disk, katalogbehörighet, backup och återläsning. En konsistent kopia kan tas med SQLite VACUUM INTO och verifieras med PRAGMA integrity_check i en separat testkatalog. Innan en katalog under webbroten tas i drift, verifiera via HTTP att en läsbar testfil, SQLite-filen och dess sidofiler spärras. Säkerhetskopiera separat. SFTP-distributionen levererar spärrregeln och undantar SQLite-filer.
+
+På Apache kan driftansvarig aktivera den spärrade katalogen med en lokal tom fil `data/larstig-private/.enabled` efter godkänt HTTP- och återläsningsprov. Filen tillhör miljön och ingår inte i Git. En uttrycklig LARSTIG_DATA_DIR har företräde.

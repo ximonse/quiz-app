@@ -57,6 +57,7 @@ if (!$quizId || !$studentName) {
     <script src="../engine/tts.js?v=<?= filemtime(__DIR__ . '/../engine/tts.js') ?>"></script>
     <script src="../engine/hold-speak.js?v=<?= filemtime(__DIR__ . '/../engine/hold-speak.js') ?>"></script>
     <script src="../engine/quiz-engine.js?v=<?= filemtime(__DIR__ . '/../engine/quiz-engine.js') ?>"></script>
+    <script src="../engine/choice-question.js?v=<?= filemtime(__DIR__ . '/../engine/choice-question.js') ?>"></script>
 <script src="../engine/result-save.js?v=1"></script></head>
 <body class="min-h-screen bg-gradient-to-br from-[var(--bg-from)] to-[var(--bg-to)]">
 <?php classroomPlayerBar('index.php?id='.urlencode($quizId)); ?>
@@ -173,7 +174,7 @@ function App() {
         }, delay);
     }
 
-    function handleAnswer(answer) {
+    function handleAnswer(answer, selectedId) {
         const currentSpelling = spellingChoice || spellingMode;
         // Reuse THIS render's already-computed q/progress instead of calling
         // engine.getQuestion()/getProgress() again — buildOptions() reshuffles
@@ -181,7 +182,7 @@ function App() {
         // a different button order than what's actually on screen, making the
         // feedback view glow a different-looking arrangement than what was clicked.
         const base = {
-            given: answer,
+            selectedId,
             correctAnswer: q.answer,
             options: q.options,
             prompt: q.prompt,
@@ -284,7 +285,6 @@ function App() {
     const item = engine.currentItem();
     const q = engine.getQuestion(item);
     const progress = engine.getProgress();
-    const isFact = quiz.type === 'fact';
     // Språk per sida: glosor har glosord/mening på quizets språk och översättning på svenska.
     // Framåt: alternativen är svenska. Omvänt: prompten är svensk, alternativen glosord.
     const isGlossary = quiz.type === 'glossary';
@@ -311,6 +311,20 @@ function App() {
             );
         }
         return <p className="text-2xl font-bold text-center leading-snug" style={{color: 'var(--text-primary)'}} {...speakProps(promptText, promptLang(direction, phase))}>{promptText}</p>;
+    }
+
+    function renderChoice(question, outcome) {
+        const {prompt, highlight, direction, phase, options} = question;
+        return (
+            <ChoiceQuestion
+                options={options.map((label, id) => ({id, label}))}
+                onAnswer={id => handleAnswer(options[id], id)}
+                speakOptions={option => speakProps(option, optionLang)}
+                feedback={outcome}
+            >
+                {renderPrompt(prompt, highlight, direction, phase)}
+            </ChoiceQuestion>
+        );
     }
 
     return (
@@ -375,18 +389,9 @@ function App() {
                     {item.image && typeof item.image === 'object' && /^ai_[a-f0-9]{32}\.(png|jpg|webp|gif)$/.test(item.image.file) && (
                         <img src={'../api/question-image.php?file=' + encodeURIComponent(item.image.file)} alt={item.image.alt || 'Frågebild'} className="w-full max-h-64 object-contain rounded-lg mb-4" onError={e => { e.currentTarget.hidden = true; }} />
                     )}
-                    {renderPrompt(q.prompt, q.highlight, progress.direction, progress.phase)}
-
-                    {/* Multiple choice options */}
-                    {q.options && (
-                        <div className="mt-4 space-y-2">
-                            {q.options.map((opt, i) => (
-                                <button key={i} onClick={() => handleAnswer(opt)} {...speakProps(opt, optionLang)} className="w-full text-left px-4 py-3 rounded-lg border text-sm transition-colors hover:border-blue-400" style={{background: 'var(--card-bg)', color: 'var(--text-primary)', borderColor: 'var(--border)'}}>
-                                    {opt}
-                                </button>
-                            ))}
-                        </div>
-                    )}
+                    {q.options
+                        ? renderChoice({...q, direction: progress.direction, phase: progress.phase})
+                        : renderPrompt(q.prompt, q.highlight, progress.direction, progress.phase)}
 
                     {/* Text input */}
                     {!q.options && (
@@ -409,31 +414,17 @@ function App() {
             {/* Feedback: re-render the same question, buttons colored to show what happened */}
             {status === 'feedback' && feedback && (
                 <div className="rounded-xl p-6 mb-4" style={{background: 'var(--card-bg)', border: '1px solid var(--border)'}}>
-                    {renderPrompt(feedback.prompt, feedback.highlight, feedback.direction, feedback.phase)}
-
-                    {feedback.options ? (
-                        <div className="mt-4 space-y-2">
-                            {feedback.options.map((opt, i) => {
-                                const isGiven = opt === feedback.given;
-                                const isCorrectOpt = opt === feedback.correctAnswer;
-                                let cls = 'w-full text-left px-4 py-3 rounded-lg border text-sm';
-                                let style = {background: 'var(--card-bg)', color: 'var(--text-primary)', borderColor: 'var(--border)'};
-                                if (isGiven && feedback.correct) {
-                                    cls += ' answer-correct-pulse';
-                                } else if (isGiven && !feedback.correct) {
-                                    cls += ' answer-wrong';
-                                } else if (isCorrectOpt && !feedback.correct) {
-                                    cls += ' answer-correct-glow';
-                                }
-                                return <button key={i} disabled className={cls} style={style}>{opt}</button>;
-                            })}
-                        </div>
-                    ) : (
+                    {feedback.options ? renderChoice(feedback, {
+                        selectedId: feedback.selectedId,
+                        correct: feedback.correct,
+                        correctId: feedback.options.indexOf(feedback.correctAnswer)
+                    }) : <>
+                        {renderPrompt(feedback.prompt, feedback.highlight, feedback.direction, feedback.phase)}
                         <div className="mt-4 text-center">
                             <div className="text-3xl mb-2">{feedback.correct ? '✅' : '❌'}</div>
                             {!feedback.correct && <p className="text-sm" style={{color: '#ef4444'}}>Rätt svar: <strong>{feedback.correctAnswer}</strong></p>}
                         </div>
-                    )}
+                    </>}
 
                     {feedback.message && <p className="mt-3 text-center text-sm font-medium" style={{color: 'var(--accent)'}}>{feedback.message}</p>}
                 </div>
