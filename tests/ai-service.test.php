@@ -32,6 +32,9 @@ check(!in_array('approved',aiTools()[3]['inputSchema']['required'],true),'AI cre
 rejects(fn()=>aiCall($readonly,'quiz_create',$args),403);
 $preview=aiCall($actor,'quiz_preview',['quiz'=>$quiz]);
 check(!$preview['saved'] && count(aiRead(QUIZZES_FILE))===0,'Preview saved data.');
+$tagQuiz=array_replace($quiz,['tags'=>"Årskurs 5; Enkla maskiner\n#NO#Teknik, årskurs 5"]);
+$tagPreview=aiCall($actor,'quiz_preview',['quiz'=>$tagQuiz]);
+check($tagPreview['quiz']['tags']==='Årskurs 5,Enkla maskiner,#NO,#Teknik','Quiz tags lost separators, phrases or case-insensitive deduplication.');
 $created=aiCall($actor,'quiz_create',$args);
 check($created['student_url']===null && $created['publication']==='draft' && str_contains($created['review_url'],'/admin/review.php?id=q_'),'New quiz was published instead of saved for review.');
 rejects(fn()=>aiStudentQuiz(aiRead(QUIZZES_FILE)[$created['id']]),403);

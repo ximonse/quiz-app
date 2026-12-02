@@ -58,8 +58,9 @@ function aiQuizSchemaText(): string {
     }
     $repetition = implode('/', aiRepetitionTypes());
     return 'Complete editable quiz. Fields: title (required, max 300 BYTES - a, a and o cost two each), '
-        .'type (fact/glossary/image_choice/sort/order), optional subject and grade (100 bytes), tags (500 bytes), '
+        .'type (fact/glossary/image_choice/sort/order), optional subject and grade (100 bytes), tags (string up to 500 bytes), '
         .'settings, items (1-200). Never send id, results or teacher_id; any other field is rejected. '
+        .'For tags, use a few short labels separated by commas, e.g. "krafter, enkla maskiner, hävstång". Keep spaces within a label. '
         ."\n\nITEMS. Fact: concept=the question, description=the correct answer, wrong_options (up to 3), "
         .'optional reverse_wrong_options, optional image:{file,alt}. Glossary: sentence, word, translation - all three '
         .'REQUIRED - plus the same optional fields. Every wrong option must differ from the other options and from the '

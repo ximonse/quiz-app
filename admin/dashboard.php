@@ -5,6 +5,7 @@ require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../ai/quiz-service.php';
 require_once __DIR__ . '/../includes/teacher-shell.php';
 require_once __DIR__ . '/../includes/classroom-admin.php';
+require_once __DIR__ . '/../includes/quiz-tags.php';
 if (!isLoggedInAsTeacher()) { header('Location: ../index.php'); exit; }
 
 $csrfToken = getCsrfToken();
@@ -27,6 +28,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'assig
     $view = array_filter([
         'q' => is_string($_GET['q'] ?? null) ? $_GET['q'] : '',
         'sort' => is_string($_GET['sort'] ?? null) ? $_GET['sort'] : '',
+        'tag' => is_string($_GET['tag'] ?? null) ? $_GET['tag'] : '',
     ], fn($value) => $value !== '');
     header('Location: dashboard.php'.($view ? '?'.http_build_query($view) : '')); exit;
 }
@@ -52,23 +54,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'delet
 $quizzes = readJSON(QUIZZES_FILE);
 $myQuizzes = array_filter($quizzes, fn($q) => ($q['teacher_id'] ?? '') === $teacherId);
 $myQuizzes = array_values($myQuizzes);
-// Klasser och grupper att dela ut till, och vad varje quiz redan natt.
-// Etiketterna över lärarens egna quiz, vanligast först.
-$libraryFold = fn(string $text): string => strtr(strtolower($text), ['Å'=>'å','Ä'=>'ä','Ö'=>'ö','É'=>'é','Ü'=>'ü','Ø'=>'ø','Æ'=>'æ']);
-$tagCloud = [];
+// Use the same tags for filtering and for the quiz card, including pending edits.
+$quizTags = [];
+$tagOptions = [];
 foreach ($myQuizzes as $libraryQuiz) {
-    $seen = [];
-    foreach (explode(',', (string)(aiEffectiveQuiz($libraryQuiz)['tags'] ?? '')) as $tag) {
-        $tag = trim($tag);
-        if ($tag === '') continue;
-        $key = $libraryFold($tag);
-        if (isset($seen[$key])) continue;
-        $seen[$key] = true;
-        if (!isset($tagCloud[$key])) $tagCloud[$key] = ['label' => $tag, 'count' => 0];
-        $tagCloud[$key]['count']++;
+    $tags = quizTagLabels((string)(aiEffectiveQuiz($libraryQuiz)['tags'] ?? ''));
+    $quizTags[$libraryQuiz['id']] = $tags;
+    foreach ($tags as $key => $label) {
+        $tagOptions[$key] ??= ['label' => $label, 'count' => 0];
+        $tagOptions[$key]['count']++;
     }
 }
-uasort($tagCloud, fn($x, $y) => [$y['count'], $x['label']] <=> [$x['count'], $y['label']]);
+uasort($tagOptions, fn($a, $b) => ($b['count'] <=> $a['count']) ?: strnatcasecmp($a['label'], $b['label']));
 
 $classroom = classroomRead();
 $targets = [];
@@ -189,19 +186,20 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
                     <option value="type">Typ</option>
                     <option value="subject">Ämne</option>
                 </select>
+                <?php if ($tagOptions): ?>
+                <div class="workflow-tag-filter">
+                    <label for="tag-select" class="workflow-muted">Tagg</label>
+                    <select id="tag-select" onchange="filterQuizzes()">
+                        <option value="">Alla taggar</option>
+                        <?php foreach ($tagOptions as $key => $entry): ?>
+                            <option value="<?= htmlspecialchars($key) ?>"><?= htmlspecialchars($entry['label']) ?> (<?= $entry['count'] ?>)</option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <?php endif; ?>
                 <?php endif; ?>
             </div>
         </div>
-        <?php if ($tagCloud): ?>
-        <details class="workflow-tag-panel" open>
-            <summary>Taggar<span id="active-tag-label" class="workflow-muted"></span></summary>
-            <div class="workflow-tags" id="tag-cloud">
-                <?php foreach ($tagCloud as $key => $entry): ?>
-                    <button type="button" class="workflow-tag" data-tag="<?= htmlspecialchars($key) ?>" data-label="<?= htmlspecialchars($entry['label']) ?>" aria-pressed="false" onclick="pickTag(this)"><?= htmlspecialchars($entry['label']) ?> <span><?= (int)$entry['count'] ?></span></button>
-                <?php endforeach; ?>
-            </div>
-        </details>
-        <?php endif; ?>
         <?php if (empty($myQuizzes)): ?>
             <p class="text-center py-8 text-gray-700">Inga quiz ännu. <a href="create.php" class="text-blue-700 underline">Skapa ditt första</a>.</p>
         <?php else: ?>
@@ -223,7 +221,7 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
                 $canAssign = $liveContent && $targets;
                 $itemWord = $type === 'glossary' ? 'glosor' : 'frågor';
                 $subject = htmlspecialchars($quiz['subject'] ?? '');
-                $tags = htmlspecialchars($quiz['tags'] ?? '');
+                $tags = $quizTags[$quiz['id']];
                 $created = $quiz['created'] ?? '';
                 $createdDate = $created ? date('Y-m-d', strtotime($created)) : '';
                 $playUrl = '../play/index.php?id=' . urlencode($quiz['id']);
@@ -233,16 +231,16 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
                  data-title="<?= htmlspecialchars($quiz['title']) ?>"
                  data-type="<?= $type ?>"
                  data-subject="<?= $subject ?>"
-                 data-tags="<?= $tags ?>">
+                 data-tags="<?= htmlspecialchars(implode(',', array_keys($tags))) ?>">
                 <div class="quiz-row workflow-row">
                 <div class="workflow-info">
                     <div class="workflow-item-heading">
                         <h3><?= htmlspecialchars($quiz['title']) ?></h3>
                         <span class="workflow-badge workflow-badge-type"><?= $typeBadge ?></span>
                         <?php if ($subject): ?><span class="workflow-badge workflow-badge-subject"><?= $subject ?></span><?php endif; ?>
-                        <?php if ($tags): foreach (explode(',', $tags) as $tag): $tag = trim($tag); if ($tag): ?>
-                            <span class="workflow-badge workflow-item-tag" data-tone="<?= crc32($libraryFold(html_entity_decode($tag, ENT_QUOTES, 'UTF-8'))) & 7 ?>" title="<?= $tag ?>"><?= $tag ?></span>
-                        <?php endif; endforeach; endif; ?>
+                        <?php foreach ($tags as $key => $tag): ?>
+                            <span class="workflow-badge workflow-item-tag" data-tone="<?= crc32((string)$key) & 7 ?>" title="<?= htmlspecialchars($tag) ?>"><?= htmlspecialchars($tag) ?></span>
+                        <?php endforeach; ?>
                         <?php if ($reviewState!=='published'): ?><span class="workflow-badge workflow-badge-warning"><?= $reviewState==='draft'?'Opublicerat':'Ändringar att granska' ?></span><?php endif; ?>
                         <?php if ($repetitionOn): ?><span class="workflow-badge <?= ($reachedNames && $liveContent) ? 'workflow-badge-active' : 'workflow-badge-warning' ?>"><?= $reachedNames ? ($liveContent ? 'Repetition' : 'Repetition: inte publicerat') : 'Repetition: inte utdelad' ?></span><?php endif; ?>
                     </div>
@@ -453,38 +451,24 @@ function filterQuizzes() {
     const list = document.getElementById('quiz-list');
     if (!list) return;
     const query = document.getElementById('search-input').value.trim().toLowerCase();
+    const pickedTag = document.getElementById('tag-select')?.value || '';
     let visible = 0;
     for (const row of list.children) {
         const haystack = [row.dataset.title, row.dataset.subject, row.dataset.tags, row.dataset.type].join(' ').toLowerCase();
-        // Etiketten matchas hel, inte som delsträng, så "prov" inte drar in
-        // "provlektion". Sökordet matchar fritt som förut.
-        const tags = (row.dataset.tags || '').split(',').map(tag => tag.trim().toLowerCase()).filter(Boolean);
+        const tags = row.dataset.tags.split(',');
         row.hidden = !haystack.includes(query) || (pickedTag && !tags.includes(pickedTag));
         if (!row.hidden) visible++;
     }
     document.getElementById('quiz-count').textContent = visible;
     document.getElementById('quiz-no-results').hidden = visible > 0;
-    const activeTagLabel = document.getElementById('active-tag-label');
-    if (activeTagLabel) {
-        const label = document.querySelector('#tag-cloud [aria-pressed="true"]')?.dataset.label;
-        activeTagLabel.textContent = label ? ' · ' + label : '';
-    }
     updateLibraryUrl();
-}
-
-let pickedTag = '';
-// Ett klick väljer en etikett, ett till släpper den.
-function pickTag(button) {
-    pickedTag = pickedTag === button.dataset.tag ? '' : button.dataset.tag;
-    for (const chip of document.querySelectorAll('.workflow-tag'))
-        chip.setAttribute('aria-pressed', String(chip.dataset.tag === pickedTag));
-    filterQuizzes();
 }
 
 function updateLibraryUrl() {
     const url = new URL(location.href);
     const query = document.getElementById('search-input').value.trim();
     const sort = document.getElementById('sort-select').value;
+    const pickedTag = document.getElementById('tag-select')?.value || '';
     if (query) url.searchParams.set('q', query); else url.searchParams.delete('q');
     if (sort !== 'created-desc') url.searchParams.set('sort', sort); else url.searchParams.delete('sort');
     if (pickedTag) url.searchParams.set('tag', pickedTag); else url.searchParams.delete('tag');
@@ -495,12 +479,9 @@ if (document.getElementById('quiz-list')) {
     const params = new URLSearchParams(location.search);
     const sort = document.getElementById('sort-select');
     document.getElementById('search-input').value = params.get('q') || '';
+    const tagSelect = document.getElementById('tag-select');
     const wanted = (params.get('tag') || '').toLowerCase();
-    for (const chip of document.querySelectorAll('.workflow-tag')) {
-        if (chip.dataset.tag !== wanted) continue;
-        pickedTag = wanted;
-        chip.setAttribute('aria-pressed', 'true');
-    }
+    if (tagSelect && [...tagSelect.options].some(option => option.value === wanted)) tagSelect.value = wanted;
     if ([...sort.options].some(option => option.value === params.get('sort'))) sort.value = params.get('sort');
     if (sort.value !== 'created-desc') sortQuizzes();
     filterQuizzes();
