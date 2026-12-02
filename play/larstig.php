@@ -56,7 +56,10 @@ try {
             [$state] = trailApply($document,$state,$action,$choice,$checked,$usedSupport);
             $previewState['state'] = $state;
             $previewState['revision']++;
-            if ($state['finished']) $_SESSION['trail_preview_complete'] = [$id=>$version];
+            if ($state['finished']) {
+                trailRecordReview($db,$id,$teacher,$version);
+                $_SESSION['trail_preview_complete'] = [$id=>$version];
+            }
         } else {
             trailProgress($db,$id,$student,$posted,$request,$action,$choice,$checked,$usedSupport);
         }

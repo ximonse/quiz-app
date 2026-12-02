@@ -1,8 +1,9 @@
 <?php
 require_once __DIR__.'/auth.php';
+require_once __DIR__.'/classroom-service.php';
 require_once __DIR__.'/../includes/larstig-import.php';
 
-function trailAiTools(bool $write): array {
+function trailAiTools(bool $write, bool $teacherScope = false): array {
     $text = ['type'=>'string'];
     $id = ['type'=>'string','pattern'=>'^[a-f0-9]{32}$'];
     $document = ['type'=>'object'];
@@ -18,25 +19,43 @@ function trailAiTools(bool $write): array {
         'larstig_upload_image'=>['Upload a PNG, JPG, WebP or GIF (base64, max 5 MB) with the connected teacher as owner. Use the returned image filename in blocks or questions that accept an image file and supply its alt text. Each upload creates a file.',
             ['base64'=>$text],['base64'],false],
     ];
+    if ($teacherScope) {
+        $approved = ['type'=>'boolean','const'=>true,'description'=>'The user explicitly confirmed the named action on this target.'];
+        $definitions['larstig_change_status'] = ['Publish, unpublish, archive or restore the named learning trail after explicit confirmation. Publishing requires the teacher to complete the current learner preview in the app. Read larstig_get for state_revision and preview_url. Unpublishing or archiving stops new starts.',
+            ['action'=>['type'=>'string','enum'=>['publish','unpublish','archive','restore']],
+             'id'=>$id,'state_revision'=>$text,'request_id'=>$text,'approved'=>$approved],
+            ['action','id','state_revision','request_id','approved'],false];
+        $definitions['larstig_assign'] = ['Assign one published learning trail to a named class only after user confirmation. Read quiz_classes for the recipient ID. Pupils see it immediately.',
+            ['id'=>$id,'class_id'=>$text,'request_id'=>$text,'approved'=>$approved],
+            ['id','class_id','request_id','approved'],false];
+    }
     $tools = [];
     foreach ($definitions as $name=>[$description,$properties,$required,$readOnly]) {
         if (!$readOnly && !$write) continue;
         $tools[] = ['name'=>$name,'description'=>$description,
             'inputSchema'=>['type'=>'object','properties'=>(object)$properties,'required'=>$required,'additionalProperties'=>false],
-            'annotations'=>['readOnlyHint'=>$readOnly,'destructiveHint'=>false,'idempotentHint'=>$name!=='larstig_upload_image','openWorldHint'=>false]];
+            'annotations'=>['readOnlyHint'=>$readOnly,'destructiveHint'=>in_array($name,['larstig_change_status','larstig_assign'],true),
+                'idempotentHint'=>$name!=='larstig_upload_image','openWorldHint'=>false]];
     }
     return $tools;
 }
 
+function trailAiStateRevision(array $row): string {
+    return hash('sha256',json_encode([$row['draft_revision'],$row['published'],(bool)$row['archived']],JSON_THROW_ON_ERROR));
+}
+
 function trailAiView(array $row): array {
     return ['id'=>$row['id'],'revision'=>$row['draft_revision'],
+        'state_revision'=>trailAiStateRevision($row),'published_revision'=>$row['published'],
         'status'=>!empty($row['archived']) ? 'archived' : ($row['published'] ? 'published' : 'draft'),
         'document'=>json_decode(trailDraftJson($row['draft']),true,flags:JSON_THROW_ON_ERROR),
+        'preview_url'=>aiBaseUrl().'/play/larstig.php?id='.$row['id'].'&preview=1',
+        'student_url'=>$row['published'] ? aiBaseUrl().'/student/?trail='.$row['id'] : null,
         'review_url'=>aiBaseUrl().'/admin/larstig.php?id='.$row['id']];
 }
 
 function trailAiCall(array $actor, string $name, array $args): array {
-    $tools = array_column(trailAiTools($actor['write']),null,'name');
+    $tools = array_column(trailAiTools($actor['write'],($actor['scope'] ?? '')==='teacher'),null,'name');
     $tool = $tools[$name] ?? null;
     if (!$tool) throw new QuizAiError('Unknown or unavailable Lärstig tool.',404);
     $input = $tool['inputSchema'];
@@ -52,8 +71,15 @@ function trailAiCall(array $actor, string $name, array $args): array {
         return aiUploadImage($args['base64'],$teacher);
     }
     $id = $args['id'] ?? null;
-    if ($id !== null && (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/D',$id))) throw new QuizAiError('Invalid trail id.');
-    if ($name === 'larstig_validate' || !$tool['annotations']['readOnlyHint']) {
+    if (array_key_exists('id',$args) && (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/D',$id))) throw new QuizAiError('Invalid trail id.');
+    if (in_array($name,['larstig_change_status','larstig_assign'],true)) {
+        if ($args['approved'] !== true) throw new QuizAiError('Explicit user confirmation is required.',403);
+        if ($name === 'larstig_assign') return aiClassroomAssign($actor,[
+            'kind'=>'trail','content_id'=>$id,'target_type'=>'classes','target_id'=>$args['class_id'],'request_id'=>$args['request_id'],
+        ],true);
+        return trailAiChangeStatus($teacher,$id,$args);
+    }
+    if (in_array($name,['larstig_validate','larstig_create','larstig_update'],true)) {
         $raw = $args['document'];
         if (!is_array($raw) || array_is_list($raw)) throw new QuizAiError('Provide a document object.');
         $json = json_encode($raw,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
@@ -61,7 +87,10 @@ function trailAiCall(array $actor, string $name, array $args): array {
         if ($name === 'larstig_validate') return ['valid'=>true];
     }
     $db = trailDb();
-    if ($name === 'larstig_get') return trailAiView(trailGet($db,$id,$teacher));
+    if ($name === 'larstig_get') {
+        $row = trailGet($db,$id,$teacher);
+        return trailAiView($row) + ['review_completed'=>trailIsReviewed($db,$id,$row['draft_revision'])];
+    }
     if ($name === 'larstig_list') {
         $limit = $args['limit'] ?? 20;
         $offset = $args['offset'] ?? 0;
@@ -88,6 +117,35 @@ function trailAiCall(array $actor, string $name, array $args): array {
         }
         $saved = trailSaveDraft($db,$teacher,$id,$revision,$document);
         $view = trailAiView(trailGet($db,$saved,$teacher));
+        unset($view['document']);
+        trailQuery($db,'INSERT INTO trail_draft_receipts VALUES (?,?,?,?)',
+            [$teacher,$request,$hash,json_encode($view,JSON_THROW_ON_ERROR)]);
+        return $view;
+    });
+}
+
+function trailAiChangeStatus(string $teacher, string $id, array $args): array {
+    $action = $args['action'];
+    if (!in_array($action,['publish','unpublish','archive','restore'],true)) throw new QuizAiError('Invalid trail action.');
+    $expected = aiText($args['state_revision'],'state_revision',64);
+    $request = aiText($args['request_id'],'request_id',100);
+    $hash = hash('sha256',json_encode(['status',$id,$action,$expected],JSON_THROW_ON_ERROR));
+    $db = trailDb();
+    return trailTransaction($db,static function () use ($db,$teacher,$id,$action,$expected,$request,$hash) {
+        $row = trailGet($db,$id,$teacher);
+        $receipt = trailRow($db,'SELECT hash, response FROM trail_draft_receipts WHERE teacher=? AND request=?',[$teacher,$request]);
+        if ($receipt) {
+            if (!hash_equals($receipt['hash'],$hash)) throw new QuizAiError('Request ID already used for a different operation.',409);
+            return json_decode($receipt['response'],true,flags:JSON_THROW_ON_ERROR);
+        }
+        if (!hash_equals(trailAiStateRevision($row),$expected)) throw new QuizAiError('Read the current trail state and confirm again.',409);
+        match ($action) {
+            'publish'=>trailPublishLocked($db,$row,$row['draft_revision']),
+            'unpublish'=>trailHide($db,$teacher,$id,false),
+            'archive'=>trailHide($db,$teacher,$id,true),
+            'restore'=>trailRestore($db,$teacher,$id),
+        };
+        $view = trailAiView(trailGet($db,$id,$teacher));
         unset($view['document']);
         trailQuery($db,'INSERT INTO trail_draft_receipts VALUES (?,?,?,?)',
             [$teacher,$request,$hash,json_encode($view,JSON_THROW_ON_ERROR)]);

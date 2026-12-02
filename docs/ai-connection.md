@@ -1,6 +1,24 @@
 # Quiz AI connection and teacher review
 
-The connection runs on the PHP quiz host. It works with a remote AI client supporting API actions or Streamable HTTP MCP with a Bearer key; no AI process is required on the teacher's computer. It can find/read quizzes, save new quizzes and edits for review, upload pictures, and publish a specified version when the user explicitly requests it. It cannot delete quizzes or read student results.
+The connection runs on the PHP quiz host. It works with a remote AI client supporting API actions or Streamable HTTP MCP with a Bearer key. The Quiz scope can find and read quizzes, save new quizzes and edits for review, upload pictures, and publish a specified version when the user explicitly requests it. It has no access to pupil results.
+
+## Teacher MCP access
+
+Issue a separate key with **Läraråtkomst** in **AI-koppling** to use the tools below. The key can read the owner's class roster and pupil results. Enable write access for management operations. Existing Quiz and Lärstig keys retain their original scope. Teacher access is available through Streamable HTTP MCP.
+
+| Workflow | Tools |
+|---|---|
+| Quiz authoring and delivery | The Quiz tools, including tag edits, review, explicit publication and class or group assignment |
+| Lärstig authoring and delivery | The Lärstig tools, plus `larstig_change_status` and `larstig_assign` when Lärstig is enabled |
+| Classes, groups and pupils | `quiz_classes`, `classroom_roster`, `classroom_manage` and `classroom_prepare_login_cards` |
+| PDF material | `classroom_assign_pdf` uploads and assigns a PDF to one named class or group |
+| Standalone flashcard decks | `teacher_decks`, `teacher_deck_get`, `teacher_deck_manage`, `teacher_deck_results` |
+| Pupil progress | `classroom_assignments`, `classroom_followup`, `classroom_pupil_history`, `classroom_repetition` |
+| Quiz and anonymous results | `teacher_quiz_results`, `teacher_unsigned_players`, `teacher_quiz_remove` |
+
+Use the returned revision and exact target when editing or removing existing records. Ask for explicit confirmation before publishing, assigning, or moving pupils. For a permanent removal or clearing results, show the consequences and ask again before carrying it out. Keep the same request ID on retries where the tool takes one. View the classroom or quiz review URLs in a signed-in teacher browser.
+
+For new pupil accounts and PIN resets, MCP returns a request URL valid for 15 minutes. The signed-in teacher confirms the named pupils there, and the existing print view shows the new credentials from the teacher's web session. PINs, word codes, and QR credentials are excluded from MCP responses. Issue and revoke API keys from the application.
 
 ## Default authoring workflow
 

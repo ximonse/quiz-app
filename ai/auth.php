@@ -2,7 +2,7 @@
 require_once __DIR__ . '/common.php';
 function aiTokenFile(): string { return DATA_DIR . 'ai-tokens.json'; }
 function aiIssueToken(string $teacherId, string $label, bool $write, string $scope = 'quiz'): array {
-    if (!in_array($scope,['quiz','larstig'],true)) throw new QuizAiError('Invalid key scope.');
+    if (!in_array($scope,['quiz','larstig','teacher'],true)) throw new QuizAiError('Invalid key scope.');
     $label = aiText($label, 'label', 100);
     $secret = 'qa_' . bin2hex(random_bytes(32)); $id = bin2hex(random_bytes(8));
     $record = ['teacher_id' => $teacherId, 'label' => $label, 'write' => $write, 'scope'=>$scope,

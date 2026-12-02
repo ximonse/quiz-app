@@ -1,14 +1,20 @@
 <?php
 require_once __DIR__.'/../config.php';
 require_once __DIR__.'/../includes/classroom-admin.php';
+require_once __DIR__.'/../includes/classroom-card-handoff.php';
 require_once __DIR__.'/../includes/classroom-practice.php';
 require_once __DIR__.'/../includes/teacher-shell.php';
 if (!isLoggedInAsTeacher()) { header('Location: ../index.php'); exit; }
 header('Cache-Control: no-store');
 $teacher=getCurrentTeacherID(); $error='';
+$cardRequestId=is_string($_GET['card_request'] ?? null) ? $_GET['card_request'] : '';
 if ($_SERVER['REQUEST_METHOD']==='POST') {
     requireValidCsrf();
     try {
+        if (($_POST['action'] ?? '')==='confirm_card_request') {
+            $_SESSION['classroom_message']=classroomCompleteCardRequest($teacher,$cardRequestId);
+            header('Location: classes.php?cards=1',true,303); exit;
+        }
         $_SESSION['classroom_message']=classroomAdminAction($teacher,$_POST,$_FILES);
         // Behåll lärarens klassfilter över omdirigeringen, så listan ser likadan ut efteråt.
         $query=array_filter(['cards'=>in_array($_POST['action'] ?? '',['students','reset','reset_many'],true)?'1':'','class'=>(string)($_POST['class'] ?? '')]);
@@ -20,6 +26,11 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
 }
 $message=$_SESSION['classroom_message'] ?? ''; unset($_SESSION['classroom_message']);
 $data=classroomRead();
+$cardRequest=null;
+if ($cardRequestId!=='') {
+    try { $cardRequest=classroomCardRequest($data,$teacher,$cardRequestId); }
+    catch (DomainException $e) { $error=$e->getMessage(); }
+}
 $mine=fn($kind)=>array_filter($data[$kind] ?? [],fn($row)=>$row['teacher_id']===$teacher);
 $classes=$mine('classes'); $students=array_filter($mine('students'),fn($s)=>!empty($s['active'])); $groups=$mine('groups'); $assignments=$mine('assignments');
 $classFilter=(string)($_GET['class'] ?? '');
@@ -33,6 +44,18 @@ function classOptions(array $classes, string $selected=''): void { foreach ($cla
 <?php teacherShell('klasser','Klasser','Klasser, elever, grupper och det du delat ut.'); ?>
 <?php if ($message): ?><p class="notice" role="status"><?= classroomEscape($message) ?> <?php if (isset($_GET['cards'])): ?><a href="cards.php?new=1">Visa och skriv ut nya inloggningskort</a> · PIN visas i 15 minuter.<?php endif; ?></p><?php endif; ?>
 <?php if ($error): ?><p class="notice error" role="alert"><?= classroomEscape($error) ?></p><?php endif; ?>
+<?php if ($cardRequest): panelStart('mcp-cards','Bekräfta inloggningskort',true);
+    $creatingCards=$cardRequest['post']['action']==='students'; ?>
+    <?php if ($creatingCards): ?>
+        <p>Skapa elevkonton i <a href="class.php?id=<?= classroomEscape(rawurlencode($cardRequest['post']['class_id'])) ?>"><?= classroomEscape($cardRequest['targets'][0]) ?></a>
+        · <?= (int)$cardRequest['targets'][1] ?> <?= $cardRequest['targets'][1]===1?'elev':'elever' ?> i klassen nu.</p>
+        <ul><?php foreach (explode("\n",$cardRequest['post']['names']) as $name): ?><li><?= classroomEscape($name) ?></li><?php endforeach; ?></ul>
+    <?php else: ?>
+        <p>De här eleverna får ny PIN och QR-kod. Deras tidigare inloggningar avslutas.</p>
+        <ul><?php foreach ($cardRequest['targets'] as $target): ?><li><a href="pupil.php?id=<?= classroomEscape(rawurlencode($target[3])) ?>"><?= classroomEscape($target[0]) ?></a> · <?= classroomEscape($classes[$target[1]]['name'] ?? '') ?></li><?php endforeach; ?></ul>
+    <?php endif; ?>
+    <form method="post"><?= csrfField() ?><button name="action" value="confirm_card_request"><?= $creatingCards?'Skapa elevkonton':'Återställ inloggningar' ?></button></form>
+<?php panelEnd(); endif; ?>
 <div class="grid"><?php panelStart('classes','Klasser'); ?><?php if (!$classes): ?><p>Ingen klass ännu. <a href="#panel-new-class">Skapa klass längst ner på sidan</a>.</p><?php endif; ?>
 <?php foreach ($classes as $cid=>$c): $count=count(array_filter($students,fn($s)=>$s['class_id']===$cid));
 $confirm='Ta bort klassen '.$c['name'].($count?' och dess '.$count.($count===1?' elev':' elever'):'').'?'.($count?' Eleverna förlorar inloggning, grupptillhörigheter och tillgång till uppgifter.':'').' Tidigare övningsresultat sparas för dig.'; ?>

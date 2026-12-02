@@ -9,6 +9,9 @@ function aiDocument(array $quiz): array {
 function aiRevision(array $quiz): string {
     return hash('sha256', json_encode([aiDocument(aiEffectiveQuiz($quiz)), aiReviewState($quiz), array_intersect_key(aiEffectiveQuiz($quiz),array_flip(['language','spelling_mode','answer_mode','quiz_mode','required_correct_phase1','required_correct_phase2','reverse_enabled','reverse_answer_mode','reverse_required_correct_phase1','reverse_required_correct_phase2']))], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
 }
+function aiQuizResultRevision(array $quiz): string {
+    return hash('sha256',serialize([$quiz['id'],$quiz['results'] ?? []]));
+}
 function aiOwn(array $quizzes, string $id, string $teacherId): array {
     if (!isset($quizzes[$id]) || ($quizzes[$id]['teacher_id'] ?? null) !== $teacherId) throw new QuizAiError('Quiz not found in your account.', 404);
     return $quizzes[$id];

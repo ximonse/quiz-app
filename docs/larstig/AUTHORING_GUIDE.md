@@ -28,6 +28,8 @@ Hävarmsexemplet visar sju författade moment och en åttonde arbetsfas när rep
 
 Använd `larstig_upload_image` för att ladda upp en bild med Lärstig-nyckeln. Lägg filnamnet från svaret och en alt-text i utkastet där bildreferenser stöds. Varje lyckad uppladdning skapar en bildfil som ägs av läraren.
 
+Med **Läraråtkomst** kan klienten även publicera, avpublicera, arkivera och återställa via `larstig_change_status` samt dela ut en publicerad lärstig via `larstig_assign`. Begär uttryckligt godkännande för den namngivna åtgärden. Vid publicering måste läraren först slutföra elevförhandsgranskningen för den aktuella revisionen i appen. `larstig_get` märker ut om granskningen har registrerats och ger länken och den aktuella statusrevisionen.
+
 Använd samma MCP-adress som i Quiz och skapa en nyckel med innehållstypen Lärstig i AI-anslutningen. Fråga efter larstig_schema för format och stöd. Använd larstig_validate, larstig_create, larstig_get, larstig_update och larstig_list. Behåll request_id vid omskick och använd revisionen från läsningen vid ändring. Lärstigs innehåll och skapasvar innehåller inga elevresultat. Publicera i lärargränssnittet efter att hela den aktuella förhandsgranskningen är genomförd.
 
 Källformen quiz_item behöver källquizets aktuella revision och ett nollbaserat frågeindex. Den sparade frågan blir en självständig kopia. Glosfrågor spelas som framåtriktat flerval i Lärstig. Filmlänkar ska vara verifierade HTTPS-resurser, och bilder behöver finnas under lärarens ägarskap. Platshållare visas i förhandsgranskning och behöver ersättas före publicering.

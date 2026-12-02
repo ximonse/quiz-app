@@ -340,4 +340,78 @@ $trailAsset=['file'=>$trailImage['image'],'alt'=>'En ramp'];
 check(aiValidateImage($trailAsset,$actor['teacher_id'])===$trailAsset,'Lärstig upload did not retain image ownership.');
 rejects(fn()=>aiValidateImage($trailAsset,$other['teacher_id']),400);
 
+require $fixture.'/ai/teacher-tools.php';
+$teacherActor=$actor+['scope'=>'teacher'];
+$teacherReader=$readonly+['scope'=>'teacher'];
+$teacherCall=static fn($name,$args)=>teacherAiCall($teacherActor,$name,$args);
+$roster=$teacherCall('classroom_roster',['target_type'=>'classes','target_id'=>'c_own']);
+check(array_column($roster['rows'],'id')===['s1','s2'] && !str_contains(json_encode($roster),'HEMLIG'),'Roster exposed credentials or returned the wrong pupils.');
+rejects(fn()=>teacherAiCall($actor+['scope'=>'quiz'],'classroom_roster',['target_type'=>'classes','target_id'=>'c_own']),403);
+rejects(fn()=>$teacherCall('classroom_roster',['target_type'=>'classes','target_id'=>'c_other']),404);
+$createClass=['action'=>'class_create','name'=>'Synthetic MCP class','request_id'=>'teacher-class-0001'];
+rejects(fn()=>teacherAiCall($teacherReader,'classroom_manage',$createClass),404);
+$newClass=$teacherCall('classroom_manage',$createClass);
+check($teacherCall('classroom_manage',$createClass)===$newClass,'Retried class creation made a duplicate.');
+rejects(fn()=>$teacherCall('classroom_manage',array_replace($createClass,['name'=>'Other class'])),409);
+$newRoster=$teacherCall('classroom_roster',['target_type'=>'classes','target_id'=>$newClass['id']]);
+$remove=['action'=>'class_remove','id'=>$newClass['id'],'revision'=>$newRoster['target']['revision'],
+    'approved'=>false,'request_id'=>'teacher-class-0002'];
+rejects(fn()=>$teacherCall('classroom_manage',$remove),403);
+$remove['approved']=true;
+$removed=$teacherCall('classroom_manage',$remove);
+check($teacherCall('classroom_manage',$remove)===$removed && !isset(classroomRead()['classes'][$newClass['id']]),'Class removal retry or ownership failed.');
+$group=$teacherCall('classroom_manage',['action'=>'group_create','name'=>'New group','members'=>['s1'],'request_id'=>'teacher-group-1']);
+$groupRoster=$teacherCall('classroom_roster',['target_type'=>'groups','target_id'=>$group['id']]);
+check(array_column($groupRoster['rows'],'id')===['s1'],'Group creation did not save its pupils.');
+$teacherCall('classroom_manage',['action'=>'group_remove','id'=>$group['id'],'revision'=>$groupRoster['target']['revision'],
+    'request_id'=>'teacher-group-2','approved'=>true]);
+check(!isset(classroomRead()['groups'][$group['id']]),'Group removal failed.');
+$times=$teacherCall('classroom_followup',['assignment_id'=>$assigned['assignment_id']]);
+check(count($times['rows'])===2,'Follow-up did not use the assignment recipients.');
+$result=$teacherCall('teacher_quiz_results',['id'=>$fetched['id'],'source'=>'saved_results']);
+check($result['total_count']===1 && strlen($result['result_revision'])===64,'Quiz results were not scoped or versioned.');
+rejects(fn()=>teacherAiCall($other+['scope'=>'teacher'],'teacher_quiz_results',['id'=>$fetched['id']]),404);
+$pdf=['target_type'=>'classes','target_id'=>'c_own','title'=>'Syntetiskt material',
+    'base64'=>base64_encode("%PDF-1.4\n%%EOF"),'approved'=>true,'request_id'=>'teacher-material-1'];
+$material=$teacherCall('classroom_assign_pdf',$pdf);
+check($material['assignment']['kind']==='material' && $material['recipients']===2 &&
+    count(glob(DATA_DIR.'materials/*.pdf'))===1,'PDF assignment was not saved.');
+$pdfReplay=$teacherCall('classroom_assign_pdf',$pdf);
+check($pdfReplay['repeated'] && $pdfReplay['assignment']['id']===$material['assignment']['id'] &&
+    count(glob(DATA_DIR.'materials/*.pdf'))===1,'PDF retry left duplicate files or assignments.');
+rejects(fn()=>$teacherCall('classroom_assign_pdf',array_replace($pdf,['title'=>'Conflict'])),409);
+$deckArgs=['action'=>'create','deck'=>['title'=>'Synthetic deck','cards'=>[['front'=>'Question','back'=>'Answer']]],
+    'request_id'=>'teacher-deck-1'];
+$deck=$teacherCall('teacher_deck_manage',$deckArgs);
+check(!$deck['active'] && $teacherCall('teacher_deck_manage',$deckArgs)===$deck,'A deck was published eagerly or duplicated.');
+$activate=['action'=>'activate','id'=>$deck['id'],'revision'=>$deck['revision'],'approved'=>false,'request_id'=>'teacher-deck-2'];
+rejects(fn()=>$teacherCall('teacher_deck_manage',$activate),403);
+$activeDeck=$teacherCall('teacher_deck_manage',array_replace($activate,['approved'=>true]));
+check(!empty($activeDeck['student_url']),'Publishing a deck did not return its student link.');
+rejects(fn()=>teacherAiCall($other+['scope'=>'teacher'],'teacher_deck_get',['id'=>$deck['id']]),404);
+$removeDeck=['action'=>'delete','id'=>$deck['id'],'revision'=>$activeDeck['revision'],'approved'=>true,
+    'request_id'=>'teacher-deck-3'];
+aiUpdate(STATS_FILE,function (&$stats) use ($deck) { $stats[$deck['id']]=['total_attempts'=>1,'attempts'=>[['completed'=>true]]]; });
+check($teacherCall('teacher_deck_results',['id'=>$deck['id']])['total_count']===1,'Deck statistics were not returned.');
+$removedDeck=$teacherCall('teacher_deck_manage',$removeDeck);
+check($removedDeck['deleted'] && $teacherCall('teacher_deck_manage',$removeDeck)===$removedDeck &&
+    !isset(aiRead(STATS_FILE)[$deck['id']]),'Deck deletion did not remove statistics or could not be retried.');
+$clearQuiz=['id'=>$fetched['id'],'action'=>'clear_results','approved'=>true,'result_revision'=>$result['result_revision']];
+$cleared=$teacherCall('teacher_quiz_remove',$clearQuiz);
+check($cleared['saved_results_removed']===1 && empty(aiRead(QUIZZES_FILE)[$fetched['id']]['results']),'Clearing results missed the confirmed quiz.');
+rejects(fn()=>$teacherCall('teacher_quiz_remove',$clearQuiz),409);
+$cardRequest=$teacherCall('classroom_prepare_login_cards',['action'=>'create_pupils','class_id'=>'c_own',
+    'names'=>['Synthetic handoff pupil'],'request_id'=>'teacher-card-add']);
+parse_str(parse_url($cardRequest['review_url'],PHP_URL_QUERY),$cardQuery);
+check(!isset($_SESSION['classroom_cards']),'Preparing a request issued login credentials.');
+classroomCompleteCardRequest('teacher-a',$cardQuery['card_request']);
+$cardPupil=$_SESSION['classroom_cards']['cards'][0]['id'];
+$resetBody=['action'=>'reset_login','student_ids'=>[$cardPupil],'request_id'=>'teacher-card-reset'];
+$resetRequest=$teacherCall('classroom_prepare_login_cards',$resetBody);
+parse_str(parse_url($resetRequest['review_url'],PHP_URL_QUERY),$resetQuery);
+check(classroomRead()['students'][$cardPupil]['version']===1,'Preparing reset revoked the original login.');
+classroomCompleteCardRequest('teacher-a',$resetQuery['card_request']);
+check(classroomRead()['students'][$cardPupil]['version']===2 &&
+    $teacherCall('classroom_prepare_login_cards',$resetBody)['completed'],'Reset handoff did not update the pupil or remember completion.');
+
 echo "PASS: $passed service checks, including publication, draft isolation, ownership, retries, conflicts, image choices, sort and order quizzes, the settings drift guard, classroom listing and assignment, and legacy edits.\n";

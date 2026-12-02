@@ -43,7 +43,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f4f9;border:1px so
 </head>
 <body><main class="teacher-page">
 <?php teacherShell('innehall','ai-api','Koppla en AI-klient till dina quiz.'); ?>
-<p>Med en AI-klient som stöder en egen MCP-koppling kan du låta AI:n hitta, läsa, skapa och föreslå ändringar i dina quiz. Nya quiz och ändringar sparas för granskning. Du kontrollerar innehållet och publicerar själv i appen. Kopplingen ger aldrig åtkomst till elevresultat.</p>
+<p>Med en MCP-anslutning kan en AI-klient arbeta med ditt undervisningsinnehåll. Du väljer vilken åtkomst nyckeln ger. Nya quiz och lärstigar sparas som utkast för granskning.</p>
 <p class="note"><strong>Förutsättningar:</strong> Du behöver ett konto i en AI-tjänst och en klient som kan ansluta till en extern MCP-server med <code>Authorization: Bearer</code>. Funktionerna kan kräva en betalversion eller ett särskilt abonnemang, till exempel hos ChatGPT, Claude eller Google Antigravity. Kontrollera vad just din version stöder innan du skapar en nyckel: ett betalkonto i sig garanterar inte att den här typen av anslutning fungerar. <a href="https://help.openai.com/en/articles/12584461-developer-mode-and-full-mcp-connectors-in-chatgpt">ChatGPT</a>, <a href="https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp">Claude</a> och <a href="https://www.antigravity.google/docs/mcp">Antigravity</a> har egna instruktioner.</p>
 <section>
 <h2>Kom igång</h2>
@@ -60,7 +60,8 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f4f9;border:1px so
 <section><h2>Skapa åtkomst</h2><form method="post"><?= csrfField() ?><input type="hidden" name="action" value="create">
 <label for="label">Namn på kopplingen</label><input id="label" name="label" type="text" maxlength="100" required placeholder="Till exempel Claude Code">
 <label>Innehåll
-<select name="scope"><option value="quiz">Quiz</option><?php if (getenv('LARSTIG_DATA_DIR')): ?><option value="larstig">Lärstig</option><?php endif; ?></select></label>
+<select name="scope"><option value="quiz">Quiz</option><?php if (getenv('LARSTIG_DATA_DIR')): ?><option value="larstig">Lärstig</option><?php endif; ?><option value="teacher">Läraråtkomst – innehåll, klasser och elevuppföljning</option></select></label>
+<p>En nyckel med läraråtkomst kan läsa elevnamn och uppföljning för ditt konto. Med skrivrättighet kan klienten även ändra klasstillhörighet, grupper och utdelningar.</p>
 <label><input type="checkbox" name="write"> Tillåt innehållsändringar</label>
 <p>Nyckeln gäller i 90 dagar. Du kan återkalla den när som helst.</p><button type="submit">Skapa nyckel</button></form></section>
 <section><h2>Adresser till klienten</h2>
@@ -73,7 +74,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f4f9;border:1px so
 <button type="button" id="copy-prompt">Kopiera prompt</button><span id="copy-status" role="status" aria-live="polite"></span>
 <p>Om AI:n inte hittar quizverktygen: kontrollera adressen, Bearer-nyckeln och att klienten faktiskt stöder den här typen av MCP-anslutning.</p>
 </section>
-<section><h2>Dina kopplingar</h2><ul><?php foreach ($tokens as $id=>$token): ?><li><strong><?= aiEscape($token['label']) ?></strong> — <?= ($token['scope'] ?? 'quiz') === 'larstig' ? 'Lärstig' : 'Quiz' ?> · <?= $token['write']?'Skapa och redigera':'Läsa' ?>,
+<section><h2>Dina kopplingar</h2><ul><?php foreach ($tokens as $id=>$token): ?><li><strong><?= aiEscape($token['label']) ?></strong> — <?= match ($token['scope'] ?? 'quiz') { 'teacher'=>'Läraråtkomst', 'larstig'=>'Lärstig', default=>'Quiz' } ?> · <?= $token['write']?'Läsa och ändra':'Läsa' ?>,
 <?= !empty($token['revoked'])?'återkallad':(($token['expires']<=time())?'utgången':'giltig till '.date('Y-m-d',$token['expires'])) ?>
 <?php if (empty($token['revoked'])): ?><form method="post" style="display:inline"><?= csrfField() ?><input type="hidden" name="action" value="revoke"><input type="hidden" name="id" value="<?= aiEscape($id) ?>"><button type="submit">Återkalla</button></form><?php endif; ?></li><?php endforeach; ?></ul></section>
 <p class="note"><strong>Under uppdatering:</strong> Appen och AI-API:t utvecklas fortfarande. API-funktionen och hur anslutningen görs kan ändras utan förvarning.</p>

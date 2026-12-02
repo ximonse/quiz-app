@@ -16,6 +16,10 @@
 
 Lärstig-nycklar med skrivrättighet kan ladda upp lärarägda bilder via `larstig_upload_image`. Verktyget återanvänder Quiz bildvalidering och lagring. Båda innehållstypernas nycklar och nya verktyg har verifierats över MCP i en lokal syntetisk miljö. Produktionsverifiering återstår efter driftsättning.
 
+## Läraråtkomst via MCP
+
+Läraråtkomst kan publicera, avpublicera, arkivera och återställa lärstigar och dela ut en publicerad lärstig till en klass. Publicering använder en registrerad, genomförd elevförhandsgranskning för aktuell revision. SQLite uppgraderas från version 3 till 4 och förhandsgranskningen sparas utan elevdata. Följ upp publiceringen och nycklarnas åtkomst i drift efter en godkänd driftsättning.
+
 ## Skyddad testmiljö hos one.com
 
 Testmiljön är verifierad på https://ximon.se/quiz-larstig-test-261201/access.php. Den använder separata syntetiska lärar- och elevkonton, egen sessionskaka och egen SQLite-fil. Databasen ligger i en särskild katalog under testinstallationens webbrot. Endast testpaketet tillåter det exakta katalogläget. Apache spärrar hela katalogen både utan och med testmiljöns sessionskaka.

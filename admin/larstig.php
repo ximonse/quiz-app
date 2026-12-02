@@ -29,10 +29,7 @@ try {
         $revision = is_string($_POST['revision'] ?? null) ? $_POST['revision'] : '';
         $action = $_POST['action'] ?? null;
         if ($action === 'publish' && $id !== null) {
-            if (($_SESSION['trail_preview_complete'][$id] ?? null) !== $revision) {
-                throw new QuizAiError('Genomför förhandsgranskningen av aktuellt utkast före publicering.',409);
-            }
-            trailPublish($db,$teacher,$id,$revision);
+            trailPublish($db,$teacher,$id,$revision,($_SESSION['trail_preview_complete'][$id] ?? null) === $revision);
         } elseif ($action === 'assign' && $id !== null) {
             $classId = is_string($_POST['class_id'] ?? null) ? $_POST['class_id'] : '';
             $_SESSION['trail_assignment'][$id] = classroomUpdate(static function (&$data) use ($teacher,$classId,$id) {
@@ -43,7 +40,7 @@ try {
         } elseif (in_array($action,['unpublish','archive'],true) && $id !== null) {
             trailHide($db,$teacher,$id,$action === 'archive');
         } elseif ($action === 'restore' && $id !== null) {
-            trailQuery($db,'UPDATE trails SET archived=0 WHERE id=? AND teacher=?',[$id,$teacher]);
+            trailRestore($db,$teacher,$id);
         } elseif ($action === 'save' && is_string($_POST['document'] ?? null)) {
             $input = $_POST['document'];
             $id = trailSaveDraft($db,$teacher,$id,$revision,trailImport($input,$teacher));
