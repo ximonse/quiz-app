@@ -522,7 +522,7 @@ async function preview(page) {
     })).status(),403);
     const call = (name,args) => rpc(trailKey,'tools/call',{name,arguments:args});
     const schema = (await call('larstig_schema',{})).structuredContent;
-    assert.equal(schema.supported_questions.length,5);
+    assert.deepEqual(schema.supported_questions,['fact','glossary','sort','order','image_choice','image_hotspot']);
     assert.equal(schema.schema.properties.schemaVersion.const,1);
     const example = JSON.parse(fs.readFileSync(path.join(fixture.root,'docs/larstig/examples/havarmen.json'),'utf8'));
     assert.equal((await call('larstig_validate',{document:example})).structuredContent.valid,true);

@@ -1,0 +1,170 @@
+.ls-hotspot-image {
+    position: relative;
+    width: fit-content;
+    max-width: 100%;
+}
+
+.ls-hotspot-image > img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+}
+
+.ls-hotspot-image .ls-hotspot-area {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    margin: 0;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.ls-hotspot-area[data-shape="ellipse"] {
+    border-radius: 50%;
+}
+
+.ls-hotspot-area > svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    fill: rgb(255 255 255 / 12%);
+    stroke: #1c344b;
+}
+
+.ls-hotspot-area > svg > * {
+    vector-effect: non-scaling-stroke;
+    stroke-width: 2;
+    filter: drop-shadow(0 0 1px white);
+}
+
+.ls-hotspot-area > span {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-width: 1.5em;
+    min-height: 1.5em;
+    border: 1px solid #1c344b;
+    border-radius: 1rem;
+    background: white;
+    color: #1c344b;
+    font-weight: 600;
+    pointer-events: none;
+}
+
+.ls-hotspot-area:has(:checked) > svg, .ls-hotspot-area[aria-pressed="true"] > svg {
+    fill: rgb(45 99 151 / 24%);
+}
+
+.ls-hotspot-area:has(:checked) > svg > *, .ls-hotspot-area[aria-pressed="true"] > svg > * {
+    stroke-width: 4;
+}
+
+.ls-hotspot-area:has(:checked) > span::after {
+    content: "";
+    width: .3em;
+    height: .58em;
+    position: absolute;
+    left: calc(100% + .26em);
+    border: solid #1c344b;
+    border-width: 0 .16em .16em 0;
+    transform: translateY(-18%) rotate(45deg);
+    filter: drop-shadow(0 0 1px white);
+}
+
+.ls-hotspot-area:focus-visible, .ls-hotspot-area:has(:focus-visible) {
+    outline: 3px dashed #1c344b;
+    outline-offset: 3px;
+    z-index: 1;
+}
+
+.ls-hotspot-area:has(:disabled) {
+    cursor: default;
+}
+
+.ls-hotspot-image .ls-hotspot-area[data-shape="polygon"] {
+    pointer-events: none;
+    background: none;
+    border: 0;
+    outline: none;
+}
+
+.ls-hotspot-area[data-shape="polygon"] polygon {
+    pointer-events: visibleFill;
+}
+
+.ls-hotspot-area[data-shape="polygon"] > span {
+    position: absolute;
+    left: var(--hotspot-label-x, 50%);
+    top: var(--hotspot-label-y, 50%);
+    transform: translate(-50%, -50%);
+}
+
+.ls-hotspot-area[data-shape="polygon"]:is(:focus-visible,:has(:focus-visible)) polygon {
+    stroke: #1c344b;
+    stroke-width: 4;
+    stroke-dasharray: 6 3;
+    filter: drop-shadow(0 0 2px white);
+}
+
+.trail-hotspot-board[data-drawing] {
+    touch-action: none;
+    cursor: crosshair;
+    user-select: none;
+}
+
+.trail-hotspot-board[data-drawing] .ls-hotspot-area,
+.trail-hotspot-board[data-drawing] .ls-hotspot-area polygon {
+    pointer-events: none;
+}
+
+.trail-hotspot-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4rem;
+    margin-block: .5rem;
+}
+
+.trail-hotspot-status:empty {
+    display: none;
+}
+
+.trail-hotspot-guide {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+.trail-hotspot-guide polygon {
+    fill: rgb(45 99 151 / 24%);
+    stroke: #1c344b;
+    stroke-width: 2;
+    vector-effect: non-scaling-stroke;
+}
+
+.trail-fields .trail-hotspot-board > img {
+    max-height: 24rem;
+    margin: 0;
+    cursor: crosshair;
+}
+
+.trail-hotspot-board .ls-hotspot-area:not([data-shape="polygon"]) {
+    background: rgb(255 255 255 / 12%);
+    border: 2px solid #1c344b;
+}
+
+.trail-hotspot-board .ls-hotspot-area:not([data-shape="polygon"])[aria-pressed="true"] {
+    background: rgb(45 99 151 / 24%);
+    border-width: 4px;
+}
+
+.trail-hotspot-dimensions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+    gap: .5rem;
+}

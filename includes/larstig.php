@@ -237,6 +237,7 @@ function trailQuestionProjection(array $block): array {
         $choices = array_map(static fn($choice)=>['id'=>$choice['id'],'image'=>$choice['image']],$item['choices']);
         return $question+['choices'=>$choices,'multiple'=>count(array_filter($item['choices'],static fn($c)=>$c['correct']))>1];
     }
+    if ($type === 'image_hotspot') return $question+['areas'=>$item['areas']];
     $options = trailOptions($block);
     return $question+['options'=>array_map(static fn($id,$label)=>['id'=>$id,'label'=>$label],array_keys($options),array_values($options))];
 }
@@ -253,6 +254,10 @@ function trailGrade(array $block, string $choice): array {
     $source = $block['source'];
     $type = $source['quizType'];
     $item = $source['item'];
+    if ($type === 'image_hotspot') {
+        if (!in_array($choice,array_column($item['areas'],'id'),true)) throw new QuizAiError('Välj ett område på bilden.');
+        return ['selectedId'=>$choice,'correct'=>$choice === $item['correctAreaId']];
+    }
     if (in_array($type,['fact','glossary'],true)) {
         $options = trailOptions($block);
         if (!isset($options[$choice])) throw new QuizAiError('Välj ett av frågans svar.');
@@ -341,7 +346,14 @@ function trailLessonPage(array $document, int $position): array {
         $count = count($blocks);
         if ($position < $offset + $count) {
             for ($i = max(0,$position-$offset-2); $i <= $position-$offset; $i++) {
-                if ($blocks[$i]['type'] !== 'text' || ($blocks[$i+1]['type'] ?? null) !== 'image') continue;
+                if ($blocks[$i]['type'] !== 'text') continue;
+                $next = $blocks[$i+1] ?? [];
+                if (($next['source']['quizType'] ?? null) === 'image_hotspot' &&
+                    ($next['supportTextBlockId'] ?? null) === $blocks[$i]['id']) {
+                    if ($position <= $offset+$i+1) return [$offset+$i,$offset+$i+1,$blocks[$i],null];
+                    continue;
+                }
+                if (($next['type'] ?? null) !== 'image') continue;
                 $question = $blocks[$i+2] ?? [];
                 $end = $i + (($question['type'] ?? null) === 'question' &&
                     ($question['supportTextBlockId'] ?? null) === $blocks[$i]['id'] ? 2 : 1);

@@ -17,7 +17,7 @@
     });
     const ownedImages = JSON.parse(root.dataset.images || '[]');
     const questionTypes = [['fact','Faktafråga'], ['glossary','Glosfråga'], ['sort','Sorteringsfråga'],
-        ['order','Ordningsfråga'], ['image_choice','Bildfråga']];
+        ['order','Ordningsfråga'], ['image_choice','Bildfråga'], ['image_hotspot','Peka ut på bilden']];
     const momentTypes = [['prepare','Material'], ['read','Läs'], ['watch','Titta'],
         ['do','Gör'], ['practice','Träna'], ['finish','Färdig']];
 
@@ -34,7 +34,8 @@
                 objects:[{id:'one',text:'',field:'a'},{id:'two',text:'',field:'b'}]}),
             order: () => ({question:'', objects:[{id:'one',text:''},{id:'two',text:''}]}),
             image_choice: () => ({question:'', choices:[{id:'a',image:{file:'',alt:''},correct:true},
-                {id:'b',image:{file:'',alt:''},correct:false}]})
+                {id:'b',image:{file:'',alt:''},correct:false}]}),
+            image_hotspot: () => ({question:'', image:{file:'',alt:''}, correctAreaId:'', areas:[]})
         };
         return {id:newId('question'), type:'question', source:{kind:'inline', quizType, item:items[quizType]()}};
     }
@@ -106,6 +107,234 @@
         });
     }
 
+    function newHotspotArea(index) {
+        return {id:newId('area'), shape:'rectangle', x:100+(index%3)*300, y:200+Math.floor(index/3)*400,
+            width:200, height:280};
+    }
+
+    function hotspotFields(parent, item) {
+        const files = [...new Set([item.image.file, ...ownedImages].filter(Boolean))];
+        const imageChoice = field(parent, 'Välj bild', item.image.file, file => {
+            item.image.file = file;
+            showImage();
+        }, [['', 'Välj en uppladdad bild'], ...files.map((file, index) => [file, 'Bild ' + (index + 1)])]);
+        edit(parent, item.image, 'alt', 'Alternativtext');
+        const toolbar = add(parent, 'div');
+        toolbar.className = 'trail-hotspot-toolbar';
+        const status = add(parent, 'p');
+        status.className = 'trail-hotspot-status';
+        status.setAttribute('role','status');
+        const board = add(parent, 'div');
+        board.className = 'ls-hotspot-image trail-hotspot-board';
+        const image = add(board, 'img');
+        image.alt = '';
+        image.draggable = false;
+        const guide = trailHotspotSvg('svg');
+        guide.classList.add('trail-hotspot-guide');
+        guide.setAttribute('viewBox','0 0 1000 1000');
+        guide.setAttribute('preserveAspectRatio','none');
+        guide.setAttribute('aria-hidden','true');
+        const guidePolygon = trailHotspotSvg('polygon');
+        guide.append(guidePolygon);
+        board.append(guide);
+        const controls = add(parent, 'div');
+        let current = item.areas[0]?.id;
+        let drawId = null, pointerId = null, samples = [];
+        const areaName = index => 'Område ' + String.fromCharCode(65 + index);
+        const areaChoices = () => item.areas.map((area, index) => [area.id, areaName(index)]);
+        const draw = action(toolbar, 'Rita område', () => beginDrawing(newId('area')));
+        const redraw = action(toolbar, 'Rita om valt område', () => beginDrawing(current));
+        const cancel = action(toolbar, 'Avbryt ritning', () => {
+            endDrawing('Ritningen avbröts.');
+            (item.areas.length < 6 ? draw : redraw).focus();
+        });
+
+        function updateToolbar() {
+            draw.disabled = !item.image.file || !image.naturalWidth || item.areas.length >= 6;
+            redraw.disabled = !item.image.file || !image.naturalWidth || !current;
+            draw.hidden = redraw.hidden = !item.image.file || Boolean(drawId);
+            cancel.hidden = !drawId;
+        }
+
+        function showImage() {
+            board.hidden = !item.image.file;
+            if (item.image.file) image.src = '../api/question-image.php?file=' + encodeURIComponent(item.image.file);
+            else image.removeAttribute('src');
+            updateToolbar();
+        }
+        image.addEventListener('load',updateToolbar);
+        image.addEventListener('error',updateToolbar);
+
+        function clearStroke() {
+            if (pointerId !== null && board.hasPointerCapture(pointerId)) board.releasePointerCapture(pointerId);
+            pointerId = null;
+            samples = [];
+            guidePolygon.removeAttribute('points');
+        }
+
+        function beginDrawing(id) {
+            drawId = id;
+            board.dataset.drawing = '';
+            imageChoice.disabled = true;
+            controls.inert = true;
+            status.textContent = 'Dra runt området på bilden. När du släpper sluts konturen.';
+            updateToolbar();
+            cancel.focus({preventScroll:true});
+        }
+
+        function endDrawing(message) {
+            clearStroke();
+            drawId = null;
+            delete board.dataset.drawing;
+            imageChoice.disabled = false;
+            controls.inert = false;
+            status.textContent = message;
+            updateToolbar();
+        }
+
+        function imagePoint(event) {
+            const bounds = image.getBoundingClientRect();
+            return [[event.clientX,bounds.left,bounds.width],[event.clientY,bounds.top,bounds.height]]
+                .map(([position,start,size]) => Math.min(1000,Math.max(0,Math.round((position-start)/size*1000))));
+        }
+
+        function trackPoint(event) {
+            const point = imagePoint(event);
+            const previous = samples.at(-1);
+            if (previous && Math.hypot(point[0]-previous[0],point[1]-previous[1]) < 4) return;
+            let tolerance = 2;
+            while (samples.length >= 512) samples = trailHotspotSimplify(samples,tolerance *= 2);
+            samples.push(point);
+            guidePolygon.setAttribute('points',samples.map(entry => entry.join(',')).join(' '));
+        }
+
+        board.addEventListener('pointerdown', event => {
+            if (!drawId || pointerId !== null || event.button !== 0 || !event.isPrimary) return;
+            event.preventDefault();
+            pointerId = event.pointerId;
+            board.setPointerCapture(pointerId);
+            trackPoint(event);
+        });
+        board.addEventListener('pointermove', event => {
+            if (event.pointerId === pointerId) trackPoint(event);
+        });
+        board.addEventListener('pointerup', event => {
+            if (event.pointerId !== pointerId) return;
+            trackPoint(event);
+            const area = trailHotspotFreeform(drawId,samples);
+            if (!area) {
+                clearStroke();
+                status.textContent = 'Rita runt en yta i ett sammanhängande drag utan att korsa linjen.';
+                return;
+            }
+            const index = item.areas.findIndex(entry => entry.id === drawId);
+            if (index < 0) item.areas.push(area);
+            else item.areas[index] = area;
+            current = area.id;
+            endDrawing('Området är ritat.');
+            sync();
+            showAreas();
+            showControls();
+            redraw.focus({preventScroll:true});
+        });
+        board.addEventListener('pointercancel', event => {
+            if (event.pointerId !== pointerId) return;
+            clearStroke();
+            status.textContent = 'Draget avbröts. Du kan rita igen.';
+        });
+        parent.addEventListener('keydown', event => {
+            if (drawId && event.key === 'Escape') cancel.click();
+        });
+
+        function showAreas() {
+            board.querySelectorAll('button').forEach(button => button.remove());
+            item.areas.forEach((area, index) => {
+                const button = action(board, '', () => {
+                    current = area.id;
+                    showAreas();
+                    showControls();
+                    controls.querySelector('select').focus();
+                });
+                button.className = 'ls-hotspot-area';
+                button.dataset.shape = area.shape;
+                button.setAttribute('aria-label', areaName(index));
+                button.setAttribute('aria-pressed', String(current === area.id));
+                for (const [style, key] of [['left','x'], ['top','y'], ['width','width'], ['height','height']]) {
+                    button.style[style] = area[key]/10 + '%';
+                }
+                add(button, 'span', String.fromCharCode(65 + index));
+                if (area.shape === 'polygon') trailHotspotDrawPolygon(button,area.points);
+            });
+            board.append(guide);
+            updateToolbar();
+        }
+
+        function showControls() {
+            controls.replaceChildren();
+            const area = item.areas.find(entry => entry.id === current);
+            const addArea = action(controls, 'Lägg till rektangel', () => {
+                const newArea = newHotspotArea(item.areas.length);
+                item.areas.push(newArea);
+                current = newArea.id;
+                sync();
+                showAreas();
+                showControls();
+                controls.querySelector('select').focus();
+            });
+            addArea.disabled = item.areas.length >= 6;
+            if (!area) return;
+            field(controls, 'Område att redigera', current, id => {
+                current = id;
+                showAreas();
+                showControls();
+                controls.querySelector('select').focus();
+            }, areaChoices());
+            if (area.shape !== 'polygon') field(controls, 'Form', area.shape, shape => {
+                area.shape = shape;
+                showAreas();
+            }, [['rectangle','Rektangel'], ['ellipse','Oval']]);
+            const dimensions = add(controls, 'div');
+            dimensions.className = 'trail-hotspot-dimensions';
+            for (const [key, label] of [['x','Från vänster'], ['y','Uppifrån'], ['width','Bredd'], ['height','Höjd']]) {
+                const size = key === 'width' || key === 'height';
+                const input = field(dimensions, label + ' (%)', area[key]/10, value => {
+                    area[key] = value === '' ? null : Math.round(Number(value)*10);
+                    showAreas();
+                }, 'number');
+                input.min = size ? '0.1' : '0';
+                input.max = '100';
+                input.step = '0.1';
+            }
+            field(controls, 'Rätt område', item.correctAreaId, id => {
+                item.correctAreaId = id;
+            }, [['', 'Välj rätt område'], ...areaChoices()]);
+            const removeArea = action(controls, 'Ta bort valt område', () => {
+                item.areas = item.areas.filter(entry => entry !== area);
+                if (item.correctAreaId === current) item.correctAreaId = '';
+                current = item.areas[0]?.id;
+                sync();
+                showAreas();
+                showControls();
+                (controls.querySelector('select') || controls.querySelector('button')).focus();
+            });
+            controls.insertBefore(addArea,removeArea);
+        }
+
+        image.addEventListener('click', event => {
+            const area = item.areas.find(entry => entry.id === current);
+            if (drawId || !area) return;
+            const [centerX,centerY] = imagePoint(event);
+            area.x = Math.min(1000-area.width, Math.max(0, Math.round(centerX-area.width/2)));
+            area.y = Math.min(1000-area.height, Math.max(0, Math.round(centerY-area.height/2)));
+            sync();
+            showAreas();
+            showControls();
+        });
+        showImage();
+        showAreas();
+        showControls();
+    }
+
     function orderedItems(parent, objects) {
         const list = add(parent, 'div');
         const status = add(parent, 'p');
@@ -151,7 +380,8 @@
         if (quizType === 'fact' || quizType === 'glossary') {
             lines(parent, item, 'wrong_options', 'Felsvar, ett per rad');
         }
-        picture(parent, item.image);
+        if (quizType === 'image_hotspot') hotspotFields(parent, item);
+        else picture(parent, item.image);
         if (quizType === 'sort') {
             const controls = [];
             const choices = () => [['', 'Ingen kategori'], ...item.fields.map((category, index) =>
@@ -199,12 +429,22 @@
 
     const names = {introduction:'Introduktion', text:'Undervisningstext', checklist:'Checklista', image:'Bild',
         video:'Film', practical:'Praktisk uppgift', question:'Fråga', conclusion:'Avslutning'};
-    function blockFields(parent, block) {
+    function blockFields(parent, block, precedingBlocks) {
         const questionName = block.type === 'question' && questionTypes.find(([type]) => type === block.source.quizType)?.[1];
         const panel = group(parent, questionName || names[block.type] || block.type);
         panel.dataset.blockId = block.id;
         if (block.type === 'question') {
             question(panel, block);
+            if (block.source.quizType === 'image_hotspot') {
+                const textBlocks = precedingBlocks.filter(entry => entry.type === 'text');
+                if (textBlocks.length || block.supportTextBlockId) {
+                    const choices = textBlocks.map(entry => [entry.id, entry.body.slice(0, 70) || 'Undervisningstext']);
+                    if (block.supportTextBlockId && !choices.some(([id]) => id === block.supportTextBlockId)) {
+                        choices.push([block.supportTextBlockId, 'Befintlig undervisningstext från tidigare moment']);
+                    }
+                    edit(panel, block, 'supportTextBlockId', 'Undervisningsstöd', [['', 'Inget undervisningsstöd'], ...choices], true);
+                }
+            }
             return panel;
         }
         if (block.type === 'checklist') {
@@ -318,7 +558,7 @@
                 if (value !== 'do') delete moment.workIcon;
             }, momentTypes);
             moment.blocks.forEach((block, blockIndex) => {
-                const fields = blockFields(panel, block);
+                const fields = blockFields(panel, block, moment.blocks.slice(0, blockIndex));
                 if (block.type === 'question') {
                     removeButton(fields, 'Ta bort fråga', 'Ta bort frågan från utkastet?', () => {
                         if (moment.blocks.length === 1) {
@@ -333,7 +573,8 @@
                 }
             });
             if (moment.blocks.length < 20) {
-                const availableTypes = ownedImages.length >= 2 ? questionTypes : questionTypes.filter(([key]) => key !== 'image_choice');
+                const availableTypes = questionTypes.filter(([key]) =>
+                    (key !== 'image_choice' || ownedImages.length >= 2) && (key !== 'image_hotspot' || ownedImages.length >= 1));
                 let type = 'fact';
                 field(panel, 'Frågetyp', type, value => { type = value; }, availableTypes);
                 action(panel, 'Lägg till fråga', () => {
@@ -342,7 +583,8 @@
                     moment.blocks.splice(end === -1 ? moment.blocks.length : end, 0, block);
                     refresh(moment.id, block.id);
                 });
-                if (availableTypes.length < questionTypes.length) add(panel, 'p', 'En ny bildfråga kräver två uppladdade bilder.');
+                if (!ownedImages.length) add(panel, 'p', 'Ladda upp en bild för att använda Peka ut på bilden.');
+                else if (ownedImages.length === 1) add(panel, 'p', 'En bildvalsfråga kräver två uppladdade bilder.');
             }
             if (!moment.blocks.some(block => ['introduction','conclusion'].includes(block.type))) {
                 removeButton(panel, 'Ta bort moment', 'Ta bort momentet och alla dess frågor från utkastet?', () => {

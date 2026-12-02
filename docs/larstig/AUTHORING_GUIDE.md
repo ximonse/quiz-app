@@ -36,6 +36,14 @@ Använd samma MCP-adress som i Quiz och skapa en nyckel med innehållstypen Lär
 
 Källformen quiz_item behöver källquizets aktuella revision och ett nollbaserat frågeindex. Den sparade frågan blir en självständig kopia. Glosfrågor spelas som framåtriktat flerval i Lärstig. Filmlänkar ska vara verifierade HTTPS-resurser, och bilder behöver finnas under lärarens ägarskap. Platshållare visas i förhandsgranskning och behöver ersättas före publicering.
 
+**Peka ut på bilden** använder `source.kind: inline` och `quizType: image_hotspot`. Välj en uppladdad bild och lägg till två till sex fria former, rektanglar eller ovaler. I redigeraren väljer du **Rita område** och drar en kontur med finger eller mus. **Rita om valt område** behåller samma områdes-ID och koppling till rätt svar.
+
+I JSON anges läge och storlek i tusendelar av hela bilden, räknat från övre vänstra hörnet. En fri form har `shape: polygon` och tre till 64 unika `points` i konturordning. Varje punkt är ett par `[x,y]` i tusendelar av områdets omslutande rektangel. Appen sluter konturen. Konturen ska omsluta en yta utan att korsa sig själv. Två fria former får dela gräns. Rektanglar och ovaler behöver plats för hela sin omslutande ruta.
+
+Ange ett område som rätt svar med `correctAreaId`. Bokstäverna A–F följer ordningen i listan. Beskriv bilden och områdenas lägen neutralt, ge saklig återkoppling och prova träffytorna i elevvyn.
+
+Placera en stöttad bildfråga direkt efter undervisningstexten i samma moment och ange `supportTextBlockId`. Frågans bild visas i samma vy. En senare fråga med en ny bild kan läggas in separat för självständig tillämpning.
+
 Använd `mode: steps` i ett checklistblock för arbetssteg. Standard är tre synliga punkter. Ange `maxVisible` mellan 1 och 5 för en annan gräns. Arbetssteg låses upp i ordning. Valfria punkter behöver inte markeras. Utelämna de båda egenskaperna för en vanlig materiallista.
 
 Lägg lärtext och tillhörande bild direkt efter varandra i samma moment, i ordningen text, bild. Om frågan ska visas under texten och bilden, lägg den direkt efter bilden och låt dess supportTextBlockId peka på lärtexten.

@@ -99,7 +99,9 @@ $question = $isQuestion ? trailQuestionProjection($block) : null;
 $questionType = $question['type'] ?? null;
 $usesBoard = in_array($questionType,['sort','order'],true);
 $isPicture = $questionType === 'image_choice';
-$manual = $usesBoard || ($isPicture && $question['multiple']);
+$isHotspot = $questionType === 'image_hotspot';
+$hotspotUsesLessonImage = $isHotspot && $question['image']['file'] === ($lessonImage['resource']['image']['file'] ?? null);
+$manual = $usesBoard || $isHotspot || ($isPicture && $question['multiple']);
 $support = $supportImage = null;
 if (!$lessonText && isset($block['supportTextBlockId'])) {
     foreach ($blocks as $candidatePosition=>$candidate) {
@@ -162,6 +164,7 @@ $renderImage = static function (array $image) use ($escape): void { ?>
 <html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= $escape($document['title']) ?></title>
 <link rel="stylesheet" href="../assets/larstig.css?v=<?= filemtime(__DIR__.'/../assets/larstig.css') ?>">
+<?php if ($isHotspot): ?><link rel="stylesheet" href="../assets/larstig-hotspots.css?v=<?= filemtime(__DIR__.'/../assets/larstig-hotspots.css') ?>"><?php endif; ?>
 <?php if ($usesBoard): ?><link rel="stylesheet" href="../engine/sort.css"><?php endif; ?>
 <body class="larstig"><main class="ls-shell">
 <header class="ls-header"><h1><?= $escape($document['title']) ?></h1>
@@ -228,9 +231,9 @@ foreach ($document['moments'] as $step=>$entry):
 <?php elseif ($block['type'] === 'conclusion'): ?>
     <p><?= $escape($block['summary']) ?></p><p><strong><?= $escape($block['nextAction']) ?></strong></p>
 <?php elseif ($lessonText): ?>
-    <div class="ls-reading">
+    <div class="<?= $lessonImage && (!$hotspotUsesLessonImage || $revisiting) ? 'ls-reading' : '' ?>">
         <p><?= $escape($lessonText['body']) ?></p>
-        <?php $renderImage($lessonImage); ?>
+        <?php if ($lessonImage && (!$hotspotUsesLessonImage || $revisiting)) $renderImage($lessonImage); ?>
     </div>
     <?php if ($revisiting && $isQuestion): ?><p><?= $escape($readText) ?></p><?php endif; ?>
 <?php elseif ($block['type'] === 'image'): ?>
@@ -246,6 +249,10 @@ foreach ($document['moments'] as $step=>$entry):
     <p><?= $escape($block['body']) ?></p>
 <?php endif; ?>
 <?php if ($revisiting): ?>
+<?php if ($isHotspot && !$hotspotUsesLessonImage): ?>
+<figure class="ls-media"><img src="../api/question-image.php?file=<?= rawurlencode($question['image']['file']) ?>"
+    alt="<?= $escape($question['image']['alt']) ?>"></figure>
+<?php endif; ?>
 <nav class="ls-nav" aria-label="Tidigare steg">
 <?php if ($pageStart > 0): ?><a class="ls-button ls-back" href="<?= $escape($url.'&review='.($pageStart-1)) ?>">Tillbaka</a><?php endif; ?>
 <a class="ls-button ls-button--primary" href="<?= $escape($stepUrl($pageEnd+1)) ?>">Nästa</a>
@@ -307,7 +314,7 @@ foreach ($document['moments'] as $step=>$entry):
 <?php else: ?><p><?= $escape($support) ?></p><?php endif; ?>
 </details>
 <?php endif; ?>
-<?php if ($question['image'] && $question['image']['file'] !== ($lessonImage['resource']['image']['file'] ?? null)): ?>
+<?php if (!$isHotspot && $question['image'] && $question['image']['file'] !== ($lessonImage['resource']['image']['file'] ?? null)): ?>
 <figure class="ls-media"><img src="../api/question-image.php?file=<?= rawurlencode($question['image']['file']) ?>"
     alt="<?= $escape($question['image']['alt']) ?>"></figure>
 <?php endif; ?>
@@ -323,6 +330,29 @@ Du kan välja ett föremål med Enter eller mellanslag och sedan välja plats.</
 </div>
 <?php else: ?><div class="sort-fields"></div><?php endif; ?>
 <div class="sort-tray" data-field="" tabindex="0" aria-label="Objekt som inte ligger i något fält"></div></div>
+<?php elseif ($isHotspot): ?>
+<figure class="ls-media">
+    <div id="trail-hotspots" class="ls-hotspot-image" role="group" aria-labelledby="trail-hotspot-prompt">
+        <img src="../api/question-image.php?file=<?= rawurlencode($question['image']['file']) ?>"
+            alt="<?= $escape($question['image']['alt']) ?>">
+        <?php foreach ($question['areas'] as $index=>$area): ?>
+        <label class="ls-hotspot-area" data-shape="<?= $escape($area['shape']) ?>" data-speak="Område <?= chr(65+$index) ?>"
+            style="left:<?= $area['x']/10 ?>%;top:<?= $area['y']/10 ?>%;width:<?= $area['width']/10 ?>%;height:<?= $area['height']/10 ?>%">
+            <input class="ls-visually-hidden" type="radio" name="hotspot" value="<?= $escape($area['id']) ?>"
+                <?= ($feedback['selectedId'] ?? null) === $area['id'] ? 'checked' : '' ?> <?= $feedback ? 'disabled' : '' ?>>
+            <?php if ($area['shape'] !== 'polygon'): ?><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                <?php if ($area['shape'] === 'ellipse'): ?><ellipse cx="50" cy="50" rx="48" ry="48"/>
+                <?php else: ?><rect x="2" y="2" width="96" height="96"/><?php endif; ?>
+            </svg><?php endif; ?>
+            <span><span class="ls-visually-hidden">Område </span><?= chr(65+$index) ?></span>
+        </label>
+        <?php endforeach; ?>
+    </div>
+    <?php if ($hotspotUsesLessonImage && isset($lessonImage['caption'])): ?>
+    <figcaption><?= $escape($lessonImage['caption']) ?></figcaption>
+    <?php endif; ?>
+</figure>
+<h3 class="ls-question-prompt" id="trail-hotspot-prompt"><?= $escape($readText) ?></h3>
 <?php elseif ($isPicture): ?>
 <h3 class="ls-question-prompt"><?= $escape($readText) ?></h3>
 <p><?= $question['multiple'] ? 'Välj alla bilder som stämmer.' : 'Välj en bild.' ?></p>
@@ -331,14 +361,16 @@ Du kan välja ett föremål med Enter eller mellanslag och sedan välja plats.</
 <script type="application/json" id="trail-question"><?= json_encode($question+['feedback'=>$feedback],
     JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_THROW_ON_ERROR) ?></script>
 <button type="submit" class="ls-button ls-button--primary" name="action" value="answer" id="trail-answer"
-    <?= $manual && !$feedback ? '' : 'hidden' ?>>Kontrollera svaret</button>
+    <?= $manual && !$feedback ? '' : 'hidden' ?> <?= $isHotspot ? 'disabled' : '' ?>><?= $isHotspot ? 'Svara' : 'Kontrollera svaret' ?></button>
 <?php if ($feedback): ?>
 <div class="ls-feedback" tabindex="-1" data-state="<?= $feedback['correct'] ? 'correct' : 'retry' ?>" id="trail-feedback">
     <strong><?= $feedback['correct'] ? 'Rätt svar' : 'Tänk efter' ?></strong>
     <?php if ($usesBoard): ?><p><?= $feedback['right'] ?> av <?= $feedback['total'] ?> <?= $questionType === 'order' ? 'i rätt ordning' : 'rätt placerade' ?>.</p><?php endif; ?>
     <?php if ($isPicture): ?><p><?= $feedback['right'] ?> rätt valda, <?= $feedback['wrong'] ?> fel valda och <?= $feedback['missed'] ?> missade.</p><?php endif; ?>
     <p><?= $escape($feedback['correct'] ? ($block['correctFeedback'] ?? 'Du kan gå vidare.') :
-        ($block['incorrectFeedback'] ?? ($canRetry ? 'Tänk på vad som står i undervisningstexten.' : 'Du kan fortsätta med frågan markerad som olöst.'))) ?></p>
+        ($block['incorrectFeedback'] ?? ($canRetry ? ($isHotspot && !isset($block['supportTextBlockId']) ?
+            'Titta på bilden igen och jämför områdena.' : 'Tänk på vad som står i undervisningstexten.') :
+            'Du kan fortsätta med frågan markerad som olöst.'))) ?></p>
 </div>
 <?php endif; ?>
 <?php endif; ?>
@@ -358,10 +390,11 @@ Du kan välja ett föremål med Enter eller mellanslag och sedan välja plats.</
 <script src="../engine/sort-board.js?v=<?= filemtime(__DIR__.'/../engine/sort-board.js') ?>"></script>
 <?php elseif ($isPicture && !$revisiting): ?>
 <script src="../engine/picture-choice.js"></script>
-<?php elseif ($isQuestion && !$revisiting): ?>
+<?php elseif ($isQuestion && !$isHotspot && !$revisiting): ?>
 <script src="../assets/vendor/react-18.3.1.min.js"></script>
 <script src="../assets/vendor/react-dom-18.3.1.min.js"></script>
 <script src="../engine/choice-question.js"></script>
 <?php endif; ?>
+<?php if ($isHotspot): ?><script src="../engine/larstig-hotspots.js?v=<?= filemtime(__DIR__.'/../engine/larstig-hotspots.js') ?>"></script><?php endif; ?>
 <script src="../engine/larstig.js?v=<?= filemtime(__DIR__.'/../engine/larstig.js') ?>"></script>
 </body></html>

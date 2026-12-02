@@ -63,7 +63,7 @@ function trailAiCall(array $actor, string $name, array $args): array {
         array_diff($input['required'],array_keys($args))) throw new QuizAiError('Unexpected or missing tool arguments.');
     if ($name === 'larstig_schema') {
         return ['schema'=>json_decode(file_get_contents(__DIR__.'/../docs/larstig/schema/larstig.schema.json'),true,flags:JSON_THROW_ON_ERROR),
-            'supported_questions'=>['fact','glossary','sort','order','image_choice'],'note'=>'Submit inline questions or an owned quiz item with a revision. Use placeholders only in drafts. The teacher previews and publishes separately.'];
+            'supported_questions'=>['fact','glossary','sort','order','image_choice','image_hotspot'],'note'=>'Submit inline questions or an owned quiz item with a revision. Image hotspots are inline. Use placeholders only in drafts. The teacher previews and publishes separately.'];
     }
     $teacher = $actor['teacher_id'];
     if ($name === 'larstig_upload_image') {

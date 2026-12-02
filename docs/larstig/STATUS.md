@@ -65,3 +65,9 @@ Lärstigar och Dina quiz delar nu en ljus blå–lila bakgrund, rundade paneler 
 Intilliggande lärtext och bild i samma moment visas tillsammans. En direkt efterföljande fråga som hänvisar till lärtexten visas under dem. Sparade positioner och block-ID:n behålls.
 
 Textens bild följer också med när undervisningsstödet öppnas igen. Samvisningen kontrolleras i den syntetiska webbläsarsviten vid förhandsgranskning och i elevflödet, med omladdning, återbesök och repetition. Driftverifiering återstår.
+
+## Peka ut på bilden
+
+Läraren kan välja en uppladdad bild, rita och justera två till sex områden, välja ett rätt område och förhandsgranska elevfrågan. **Rita område** registrerar en fri kontur med finger eller mus och sluter den när läraren släpper. **Rita om valt område** behåller kopplingen till rätt svar. Rektanglar och ovaler finns också i redigeraren. Eleven kan ändra sitt val före Svara. Rättning, återkoppling, omförsök och slutrepetition använder lärstigens befintliga sparning.
+
+Lokalt Chromium-prov med syntetisk hävstång och karta omfattar frihandsritning med mus och emulerad touch, validering av korsande konturer, överlapp och delad gräns, förhandsgranskning, tangentbord samt sparat svar efter omladdning. Elevprovet kontrollerar att den ritade konturen styr träffen även för en form med en inbuktning. Fysisk iPad/Safari, skärmläsare och elevobservation återstår inför användning i undervisningen.
