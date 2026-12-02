@@ -12,7 +12,7 @@ function trailHotspotDrawPolygon(target, points) {
     svg.append(polygon);
     target.prepend(svg);
 
-    // Center the choice marker inside the outline even for concave areas.
+    // Center the choice marker inside the polygon even for concave areas.
     const heights = [...new Set(points.map(([,y]) => y))].sort((a,b) => a-b);
     let bestWidth = 0;
     for (let i = 1; i < heights.length; i++) {

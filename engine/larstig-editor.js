@@ -134,8 +134,8 @@
         guide.setAttribute('viewBox','0 0 1000 1000');
         guide.setAttribute('preserveAspectRatio','none');
         guide.setAttribute('aria-hidden','true');
-        const outline = trailHotspotSvg('polygon');
-        guide.append(outline);
+        const guidePolygon = trailHotspotSvg('polygon');
+        guide.append(guidePolygon);
         board.append(guide);
         const controls = add(parent, 'div');
         let current = item.areas[0]?.id;
@@ -169,7 +169,7 @@
             if (pointerId !== null && board.hasPointerCapture(pointerId)) board.releasePointerCapture(pointerId);
             pointerId = null;
             samples = [];
-            outline.removeAttribute('points');
+            guidePolygon.removeAttribute('points');
         }
 
         function beginDrawing(id) {
@@ -205,7 +205,7 @@
             let tolerance = 2;
             while (samples.length >= 512) samples = trailHotspotSimplify(samples,tolerance *= 2);
             samples.push(point);
-            outline.setAttribute('points',samples.map(entry => entry.join(',')).join(' '));
+            guidePolygon.setAttribute('points',samples.map(entry => entry.join(',')).join(' '));
         }
 
         board.addEventListener('pointerdown', event => {
