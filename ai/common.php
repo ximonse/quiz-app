@@ -31,10 +31,10 @@ function aiJson($value, int $status = 200): void {
     header('X-Content-Type-Options: nosniff');
     echo json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
 }
-function aiBody(): array {
-    if ((int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 8 * 1024 * 1024) throw new QuizAiError('Request too large.', 413);
-    $raw = file_get_contents('php://input', false, null, 0, 8 * 1024 * 1024 + 1);
-    if (strlen($raw) > 8 * 1024 * 1024) throw new QuizAiError('Request too large.', 413);
+function aiBody(int $limit = 8 * 1024 * 1024): array {
+    if ((int)($_SERVER['CONTENT_LENGTH'] ?? 0) > $limit) throw new QuizAiError('Request too large.', 413);
+    $raw = file_get_contents('php://input', false, null, 0, $limit + 1);
+    if (strlen($raw) > $limit) throw new QuizAiError('Request too large.', 413);
     try { $data = json_decode($raw, true, 128, JSON_THROW_ON_ERROR); }
     catch (Throwable $e) { throw new QuizAiError('Expected a JSON object.'); }
     if (!is_array($data) || array_is_list($data)) throw new QuizAiError('Expected a JSON object.');

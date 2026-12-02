@@ -58,7 +58,7 @@ $libraryFold = fn(string $text): string => strtr(strtolower($text), ['Å'=>'å',
 $tagCloud = [];
 foreach ($myQuizzes as $libraryQuiz) {
     $seen = [];
-    foreach (explode(',', (string)($libraryQuiz['tags'] ?? '')) as $tag) {
+    foreach (explode(',', (string)(aiEffectiveQuiz($libraryQuiz)['tags'] ?? '')) as $tag) {
         $tag = trim($tag);
         if ($tag === '') continue;
         $key = $libraryFold($tag);

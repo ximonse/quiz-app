@@ -84,7 +84,7 @@ async function preview(page) {
     const students = {};
     for (const [id, code, teacher] of [['one','Blå Ek Vind','t1'],['two','Röd Ek Vind','t1'],['other','Gul Ek Vind','t2']]) {
         const classId = {one:'class',two:'parallel',other:'foreign'}[id];
-        students[id] = {id, name: id, code, teacher_id: teacher, class_id: classId, active: true, pin_hash: pinHash};
+        students[id] = {id, name: id, code, teacher_id: teacher, class_id: classId, active: true, pin_hash: pinHash,version:1};
     }
     const classes = {
         class:{id:'class',name:'Testklass',teacher_id:'t1'},
@@ -445,6 +445,7 @@ async function preview(page) {
     };
     const quizKey = await mcpToken('quiz');
     const trailKey = await mcpToken('larstig');
+    const teacherKey = await mcpToken('teacher');
     async function rpc(key,method,params = {}) {
         const response = await teacher.request.post(fixture.base + '/api/mcp.php',{
             headers:{Authorization:'Bearer '+key},
@@ -454,8 +455,12 @@ async function preview(page) {
         return (await response.json()).result;
     }
     const names = async key => (await rpc(key,'tools/list')).tools.map(tool=>tool.name);
-    assert.deepEqual((await names(trailKey)).sort(),['larstig_create','larstig_get','larstig_list','larstig_schema','larstig_update','larstig_validate']);
+    assert.deepEqual((await names(trailKey)).sort(),['larstig_create','larstig_get','larstig_list','larstig_schema','larstig_update','larstig_upload_image','larstig_validate']);
     assert.equal((await names(quizKey)).some(name=>name.startsWith('larstig_')),false);
+    assert.ok((await names(quizKey)).includes('quiz_update_tags'));
+    assert.ok((await names(teacherKey)).includes('larstig_change_status'));
+    assert.ok((await names(teacherKey)).includes('classroom_followup'));
+    assert.ok(!(await names(quizKey)).includes('classroom_followup'));
     assert.equal((await teacher.request.get(fixture.base + '/api/ai.php',{
         headers:{Authorization:'Bearer '+trailKey}
     })).status(),403);
@@ -465,6 +470,14 @@ async function preview(page) {
     assert.equal(schema.schema.properties.schemaVersion.const,1);
     const example = JSON.parse(fs.readFileSync(path.join(fixture.root,'docs/larstig/examples/havarmen.json'),'utf8'));
     assert.equal((await call('larstig_validate',{document:example})).structuredContent.valid,true);
+    const base64 = fs.readFileSync(path.join(fixture.dir,'data/images',image)).toString('base64');
+    const uploaded = (await call('larstig_upload_image',{base64})).structuredContent;
+    assert.ok(fs.existsSync(path.join(fixture.dir,'data/images',uploaded.image)));
+    const taggedQuiz = (await rpc(quizKey,'tools/call',{name:'quiz_get',arguments:{id:'q_fact'}})).structuredContent;
+    const tagUpdate = await rpc(quizKey,'tools/call',{name:'quiz_update_tags',arguments:{
+        id:taggedQuiz.id,revision:taggedQuiz.revision,request_id:'tag-synthetic-quiz',add:['MCP-test']
+    }});
+    assert.ok(tagUpdate.structuredContent.tags.split(', ').includes('MCP-test'));
     const created = (await call('larstig_create',{document:sample,request_id:'create-one'})).structuredContent;
     assert.equal(created.status,'draft');
     assert.deepEqual((await call('larstig_create',{document:sample,request_id:'create-one'})).structuredContent,created);
@@ -477,6 +490,43 @@ async function preview(page) {
     assert.equal((await call('larstig_update',{id:created.id,revision:created.revision,
         document:sample,request_id:'update-two'})).isError,true);
     assert.equal((await call('quiz_publish',{id:created.id})).isError,true);
+    const teacherCall = (name,args) => rpc(teacherKey,'tools/call',{name,arguments:args});
+    const publish = {action:'publish',id:created.id,state_revision:updated.state_revision,approved:true,request_id:'publish-one'};
+    assert.equal((await teacherCall('larstig_change_status',publish)).isError,true);
+    assert.equal((await call('larstig_change_status',publish)).isError,true);
+    await teacher.goto(fixture.base+'/admin/larstig.php?id='+created.id);
+    await preview(teacher);
+    assert.equal((await teacherCall('larstig_get',{id:created.id})).structuredContent.review_completed,true);
+    assert.equal(php([...phpOptions,'-r','echo (new PDO("sqlite:".$argv[1]))->query("PRAGMA user_version")->fetchColumn();',
+        path.join(dbDir,'larstig.sqlite3')]),'3','Review receipts broke rollback compatibility.');
+    const publishedByMcp = (await teacherCall('larstig_change_status',publish)).structuredContent;
+    assert.ok(publishedByMcp.student_url);
+    assert.deepEqual((await teacherCall('larstig_change_status',publish)).structuredContent,publishedByMcp);
+    const assignArgs = {id:created.id,class_id:'class',request_id:'trail-mcp-assign',approved:true};
+    assert.equal((await teacherCall('larstig_assign',{...assignArgs,approved:false})).isError,true);
+    const assignment = (await teacherCall('larstig_assign',assignArgs)).structuredContent;
+    assert.equal(assignment.recipients,1);
+    const mcpFollowup = (await teacherCall('classroom_followup',{assignment_id:assignment.assignment_id})).structuredContent;
+    assert.equal(mcpFollowup.rows[0].student_id,'one');
+    assert.equal((await teacherCall('larstig_change_status',{...publish,action:'archive',request_id:'archive-old'})).isError,true);
+    const archived = (await teacherCall('larstig_change_status',{...publish,action:'archive',request_id:'archive-mcp',
+        state_revision:publishedByMcp.state_revision})).structuredContent;
+    assert.equal(archived.status,'archived');
+    const restoredByMcp = (await teacherCall('larstig_change_status',{...publish,action:'restore',request_id:'restore-mcp',
+        state_revision:archived.state_revision})).structuredContent;
+    assert.equal(restoredByMcp.status,'draft');
+    const prepareCards = {action:'create_pupils',class_id:'empty',names:['MCP Testelev'],request_id:'mcp-card-test'};
+    const handoff = (await teacherCall('classroom_prepare_login_cards',prepareCards)).structuredContent;
+    assert.ok(!JSON.stringify(handoff).includes('MCP Testelev'));
+    const cardUrl = new URL(handoff.review_url);
+    await teacher.goto(fixture.base+cardUrl.pathname.replace('/quiz-app','')+cardUrl.search);
+    await teacher.getByText('MCP Testelev',{exact:true}).waitFor();
+    await teacher.screenshot({path:shot('mcp-card-handoff.png')});
+    await advance(teacher,'Skapa elevkonton');
+    await teacher.getByRole('link',{name:'Visa och skriv ut nya inloggningskort'}).click();
+    await teacher.getByRole('heading',{name:'MCP Testelev'}).waitFor();
+    assert.match(await teacher.getByText(/^PIN:/).textContent(),/PIN: \d{4}/);
+    assert.equal((await teacherCall('classroom_prepare_login_cards',prepareCards)).structuredContent.completed,true);
     const types = structuredClone(sample);
     const secondImage = 'ai_'+'d'.repeat(32)+'.png';
     fs.copyFileSync(path.join(fixture.dir,'data/images',image),path.join(fixture.dir,'data/images',secondImage));

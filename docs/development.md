@@ -62,3 +62,5 @@ Lärstig använder PDO_SQLITE och LARSTIG_DATA_DIR. Använd en beständig katalo
 Inför elevdrift måste driftens PHP ha stöd för PDO_SQLITE. Kontrollera beständig lokal disk, katalogbehörighet, backup och återläsning. En konsistent kopia kan tas med SQLite VACUUM INTO och verifieras med PRAGMA integrity_check i en separat testkatalog. Innan en katalog under webbroten tas i drift, verifiera via HTTP att en läsbar testfil, SQLite-filen och dess sidofiler spärras. Säkerhetskopiera separat. SFTP-distributionen levererar spärrregeln och undantar SQLite-filer.
 
 På Apache kan driftansvarig aktivera den spärrade katalogen med en lokal tom fil `data/larstig-private/.enabled` efter godkänt HTTP- och återläsningsprov. Filen tillhör miljön och ingår inte i Git. En uttrycklig LARSTIG_DATA_DIR har företräde.
+
+Vid slutförd lärarförhandsgranskning skapar Läraråtkomst tabellen `trail_reviews` vid behov. Tabellen är ett tillägg till SQLite-schema 3. Äldre kod kan öppna samma databas vid återgång. Behåll ordinarie backup för elevarbetet.

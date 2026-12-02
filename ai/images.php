@@ -1,5 +1,12 @@
 <?php
 require_once __DIR__ . '/common.php';
+function aiUploadImage($encoded, string $teacherId): array {
+    if (!is_string($encoded) || strlen($encoded) > 7 * 1024 * 1024)
+        throw new QuizAiError('Image exceeds 5 MB.',413);
+    $bytes = base64_decode($encoded,true);
+    if ($bytes === false) throw new QuizAiError('Invalid base64 image.');
+    return aiStoreImage($bytes,$teacherId);
+}
 function aiImageName(string $name): bool {
     return (bool)preg_match('/^ai_[a-f0-9]{32}\.(png|jpg|webp|gif)$/D', $name);
 }

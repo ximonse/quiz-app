@@ -43,7 +43,7 @@ function classroomRemovePupil(array &$data, string $id): void {
 // inte via den här vägen — uppladdningen hanteras bara i appen.
 function classroomAssign(array &$data, string $teacher, string $targetType, string $targetId, string $kind, string $contentId, string $source): array {
     if (!in_array($targetType,['classes','groups'],true)) throw new DomainException('Välj klass eller grupp.');
-    if (!in_array($kind,['quiz','cards','deck'],true) && !($kind==='trail' && $targetType==='classes' && $source==='teacher')) {
+    if (!in_array($kind,['quiz','cards','deck'],true) && !($kind==='trail' && $targetType==='classes')) {
         throw new DomainException('Välj innehåll.');
     }
     $target=classroomOwned($data,$targetType,$targetId,$teacher);
@@ -63,7 +63,9 @@ function classroomAssign(array &$data, string $teacher, string $targetType, stri
     }
     if ($source!=='teacher') $assignment['source']=$source;
     $data['assignments'][$id]=$assignment;
-    return ['assignment'=>$assignment,'target_name'=>$target['name'],'recipients'=>count(classroomRecipients($data,$assignment))];
+    $recipients=count(classroomRecipients($data,$assignment));
+    if ($kind==='trail' && !$recipients) throw new DomainException('Välj en klass med elever.');
+    return ['assignment'=>$assignment,'target_name'=>$target['name'],'recipients'=>$recipients];
 }
 function classroomGroupRemovalImpact(array $data, array $group): array {
     $assignments=array_filter($data['assignments'] ?? [],fn($assignment)=>
@@ -74,7 +76,39 @@ function classroomGroupRemovalImpact(array $data, array $group): array {
         'version'=>hash('sha256',serialize([$group['name'],array_keys($assignments)])),
     ];
 }
-function classroomAdminAction(string $teacher, array $post, array $files, ?array &$assignmentReceipt=null): string {
+function classroomDeleteGroup(array &$data, array $group, $version): string {
+    $impact=classroomGroupRemovalImpact($data,$group);
+    if (!is_string($version) || !hash_equals($impact['version'],$version)) {
+        throw new DomainException('Gruppen eller utdelningarna har ändrats. Kontrollera uppgifterna nedan och bekräfta igen.');
+    }
+    // Keep assignments and their history when removing the target.
+    unset($data['groups'][$group['id']]);
+    return 'Gruppen '.$group['name'].' har tagits bort.';
+}
+function classroomMaterialDirectory(): string {
+    $dir=DATA_DIR.'materials/';
+    if (!is_dir($dir) && !mkdir($dir,0755,true) && !is_dir($dir)) throw new RuntimeException('Materialmappen kunde inte skapas.');
+    return $dir;
+}
+function classroomValidatePdf(string $path): void {
+    $signature=file_get_contents($path,false,null,0,5);
+    if ($signature!=='%PDF-' || (class_exists('finfo') && (new finfo(FILEINFO_MIME_TYPE))->file($path)!=='application/pdf')) {
+        throw new DomainException('Filen måste vara en PDF.');
+    }
+}
+function classroomAssignMaterial(array &$data, string $teacher, string $targetType, string $targetId, string $title,
+    string $file, string $source='teacher'): array {
+    if (!in_array($targetType,['classes','groups'],true)) throw new DomainException('Välj klass eller grupp.');
+    $target=classroomOwned($data,$targetType,$targetId,$teacher);
+    $id='a_'.bin2hex(random_bytes(12));
+    $assignment=['id'=>$id,'teacher_id'=>$teacher,'target_type'=>$targetType,'target_id'=>$targetId,
+        'created'=>gmdate('c'),'kind'=>'material','content_id'=>$id,'title'=>classroomText($title),'file'=>$file];
+    if ($source!=='teacher') $assignment['source']=$source;
+    $data['assignments'][$id]=$assignment;
+    return ['assignment'=>$assignment,'target_name'=>$target['name'],'recipients'=>count(classroomRecipients($data,$assignment))];
+}
+function classroomAdminAction(string $teacher, array $post, array $files, ?array &$assignmentReceipt=null,
+    ?callable $update=null, ?array &$managementReceipt=null): string {
     $action=(string)($post['action'] ?? '');
     $uploaded=null;
     // Hasha nya PIN-koder innan transaktionen öppnas. 30 elever tog annars flera
@@ -85,18 +119,18 @@ function classroomAdminAction(string $teacher, array $post, array $files, ?array
     if ($action==='assign' && ($post['content'] ?? '')==='material') {
         $file=$files['pdf'] ?? [];
         if (($file['error'] ?? UPLOAD_ERR_NO_FILE)!==UPLOAD_ERR_OK || ($file['size'] ?? 0)>20*1024*1024 || !is_uploaded_file($file['tmp_name'])) throw new DomainException('Välj en PDF på högst 20 MB.');
-        $signature=file_get_contents($file['tmp_name'],false,null,0,5);
-        if ($signature!=='%PDF-' || strtolower(pathinfo($file['name'],PATHINFO_EXTENSION))!=='pdf' || (class_exists('finfo') && (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name'])!=='application/pdf')) throw new DomainException('Filen måste vara en PDF.');
-        $dir=DATA_DIR.'materials/'; if (!is_dir($dir) && !mkdir($dir,0755,true)) throw new RuntimeException('Materialmappen kunde inte skapas.');
+        if (strtolower(pathinfo($file['name'],PATHINFO_EXTENSION))!=='pdf') throw new DomainException('Filen måste vara en PDF.');
+        classroomValidatePdf($file['tmp_name']);
+        $dir=classroomMaterialDirectory();
         $uploaded=bin2hex(random_bytes(16)).'.pdf';
         if (!move_uploaded_file($file['tmp_name'],$dir.$uploaded)) throw new RuntimeException('PDF-filen kunde inte sparas.');
     }
     try {
-        $result=classroomUpdate(function (&$data) use ($teacher,$post,$action,$uploaded,$prepared) {
+        $result=($update ?? 'classroomUpdate')(function (&$data) use ($teacher,$post,$action,$uploaded,$prepared) {
             if ($action==='class') {
                 $id='c_'.bin2hex(random_bytes(8));
                 $data['classes'][$id]=['id'=>$id,'teacher_id'=>$teacher,'name'=>classroomText($post['name'] ?? '')];
-                return 'Klassen är skapad.';
+                return ['message'=>'Klassen är skapad.','class_id'=>$id];
             }
             if ($action==='class_rename') {
                 $id=(string)($post['class_id'] ?? ''); classroomOwned($data,'classes',$id,$teacher);
@@ -160,14 +194,7 @@ function classroomAdminAction(string $teacher, array $post, array $files, ?array
             if ($action==='group_delete') {
                 $id=(string)($post['group_id'] ?? '');
                 $group=classroomOwned($data,'groups',$id,$teacher);
-                $impact=classroomGroupRemovalImpact($data,$group);
-                $version=$post['impact_version'] ?? null;
-                if (!is_string($version) || !hash_equals($impact['version'],$version)) {
-                    throw new DomainException('Gruppen eller utdelningarna har ändrats. Kontrollera uppgifterna nedan och bekräfta igen.');
-                }
-                // Removing the target revokes access while preserving the assignments and their history.
-                unset($data['groups'][$id]);
-                return 'Gruppen '.$group['name'].' har tagits bort.';
+                return classroomDeleteGroup($data,$group,$post['impact_version'] ?? null);
             }
             if ($action==='group') {
                 $id=(string)($post['group_id'] ?? '');
@@ -177,16 +204,13 @@ function classroomAdminAction(string $teacher, array $post, array $files, ?array
                 $members=array_values(array_unique($members));
                 foreach ($members as $sid) { $s=classroomOwned($data,'students',(string)$sid,$teacher); if (empty($s['active'])) throw new DomainException('Eleven har tagits bort.'); }
                 $data['groups'][$id]=['id'=>$id,'teacher_id'=>$teacher,'name'=>classroomText($post['name'] ?? ''),'students'=>$members];
-                return 'Gruppen är sparad.';
+                return ['message'=>'Gruppen är sparad.','group_id'=>$id];
             }
             if ($action==='assign') {
                 $target=explode(':',(string)($post['target'] ?? ''),2);
                 if (count($target)!==2 || !in_array($target[0],['classes','groups'],true)) throw new DomainException('Välj klass eller grupp.');
                 if ($uploaded) {
-                    classroomOwned($data,$target[0],$target[1],$teacher);
-                    $id='a_'.bin2hex(random_bytes(12));
-                    $data['assignments'][$id]=['id'=>$id,'teacher_id'=>$teacher,'target_type'=>$target[0],'target_id'=>$target[1],
-                        'created'=>gmdate('c'),'kind'=>'material','content_id'=>$id,'title'=>classroomText($post['title'] ?? ''),'file'=>$uploaded];
+                    classroomAssignMaterial($data,$teacher,$target[0],$target[1],classroomText($post['title'] ?? ''),$uploaded);
                     return 'Uppgiften är utdelad.';
                 }
                 $content=explode(':',(string)($post['content'] ?? ''),2);
@@ -204,6 +228,7 @@ function classroomAdminAction(string $teacher, array $post, array $files, ?array
     if (is_array($result)) {
         if (isset($result['cards'])) $_SESSION['classroom_cards']=['expires'=>time()+900,'cards'=>$result['cards']];
         $assignmentReceipt=$result['assignment'] ?? null;
+        $managementReceipt=array_intersect_key($result,array_flip(['class_id','group_id']));
         return $result['message'];
     }
     return $result;

@@ -36,7 +36,7 @@ if (isset($deck['active']) && $deck['active'] === false) {
     exit;
 }
 
-unset($deck['results'], $deck['attempts']);
+unset($deck['results'], $deck['attempts'], $deck['ai_requests']);
 $deck_json = json_encode($deck, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE);
 ?>
 <!DOCTYPE html>

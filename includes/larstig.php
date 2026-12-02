@@ -141,28 +141,55 @@ function trailSaveDraft(PDO $db, string $teacher, ?string $id, string $revision,
     return $id;
 }
 
-function trailPublish(PDO $db, string $teacher, string $id, string $revision): void {
-    trailTransaction($db, static function () use ($db,$teacher,$id,$revision) {
-        $row = trailGet($db,$id,$teacher);
-        if ($row['archived']) throw new QuizAiError('Lärstigen är arkiverad.',409);
-        if (!hash_equals($row['draft_revision'],$revision)) {
-            throw new QuizAiError('Utkastet har ändrats. Ladda om och granska igen.',409);
-        }
-        $document = json_decode($row['draft'],true,flags:JSON_THROW_ON_ERROR);
-        foreach (trailBlocks($document) as $block) {
-            if (($block['resource']['kind'] ?? null) === 'placeholder') {
-                throw new QuizAiError('Byt ut resursplatshållarna före publicering.');
-            }
-        }
-        trailQuery($db, 'INSERT OR IGNORE INTO trail_versions (id,trail,document) VALUES (?,?,?)', [$revision,$id,$row['draft']]);
-        trailQuery($db, 'UPDATE trails SET published=? WHERE id=? AND teacher=?', [$revision,$id,$teacher]);
+function trailRecordReview(PDO $db, string $id, string $teacher, string $revision): void {
+    // Review receipts are optional for the player and do not change the core schema version.
+    // Older builds can still open the database after a code rollback.
+    $db->exec('CREATE TABLE IF NOT EXISTS trail_reviews (
+        trail TEXT PRIMARY KEY REFERENCES trails(id), revision TEXT NOT NULL
+    )');
+    trailQuery($db, 'INSERT INTO trail_reviews (trail,revision)
+        SELECT id,draft_revision FROM trails WHERE id=? AND teacher=? AND draft_revision=? AND archived=0
+        ON CONFLICT(trail) DO UPDATE SET revision=excluded.revision', [$id,$teacher,$revision]);
+}
+
+function trailIsReviewed(PDO $db, string $id, string $revision): bool {
+    if (!trailRow($db,"SELECT 1 FROM sqlite_master WHERE type='table' AND name='trail_reviews'",[])) return false;
+    return trailRow($db,'SELECT 1 FROM trail_reviews WHERE trail=? AND revision=?',[$id,$revision]) !== null;
+}
+
+function trailPublish(PDO $db, string $teacher, string $id, string $revision, bool $sessionReviewed = false): void {
+    trailTransaction($db, static function () use ($db,$teacher,$id,$revision,$sessionReviewed) {
+        trailPublishLocked($db,trailGet($db,$id,$teacher),$revision,$sessionReviewed);
     });
+}
+
+function trailPublishLocked(PDO $db, array $row, string $revision, bool $sessionReviewed = false): void {
+    if ($row['archived']) throw new QuizAiError('Lärstigen är arkiverad.',409);
+    if (!hash_equals($row['draft_revision'],$revision)) {
+        throw new QuizAiError('Utkastet har ändrats. Ladda om och granska igen.',409);
+    }
+    if (!$sessionReviewed && !trailIsReviewed($db,$row['id'],$revision)) {
+        throw new QuizAiError('Genomför förhandsgranskningen av aktuellt utkast före publicering.',409);
+    }
+    $document = json_decode($row['draft'],true,flags:JSON_THROW_ON_ERROR);
+    foreach (trailBlocks($document) as $block) {
+        if (($block['resource']['kind'] ?? null) === 'placeholder') {
+            throw new QuizAiError('Byt ut resursplatshållarna före publicering.');
+        }
+    }
+    trailQuery($db, 'INSERT OR IGNORE INTO trail_versions (id,trail,document) VALUES (?,?,?)', [$revision,$row['id'],$row['draft']]);
+    trailQuery($db, 'UPDATE trails SET published=? WHERE id=? AND teacher=?', [$revision,$row['id'],$row['teacher']]);
 }
 
 function trailHide(PDO $db, string $teacher, string $id, bool $archive): void {
     trailGet($db,$id,$teacher);
     trailQuery($db,'UPDATE trails SET published=NULL,archived=CASE WHEN CAST(? AS INTEGER)=1 THEN 1 ELSE archived END WHERE id=? AND teacher=?',
         [(int)$archive,$id,$teacher]);
+}
+
+function trailRestore(PDO $db, string $teacher, string $id): void {
+    trailGet($db,$id,$teacher);
+    trailQuery($db,'UPDATE trails SET archived=0 WHERE id=? AND teacher=?',[$id,$teacher]);
 }
 
 function trailEmptyState(): array {

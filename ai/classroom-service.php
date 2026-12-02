@@ -29,13 +29,16 @@ function aiClassroomList(array $actor): array {
 // Hand published content to one class or group. Idempotent on request_id: a retry
 // returns the assignment the first call made instead of a duplicate, because a
 // duplicate appears in every pupil's list straight away.
-function aiClassroomAssign(array $actor, array $args): array {
+function aiClassroomAssign(array $actor, array $args, bool $trail = false): array {
     aiRequireWrite($actor);
     $requestId = aiText($args['request_id'] ?? '', 'request_id', 100);
     if (!preg_match('/^[A-Za-z0-9_-]{8,100}$/D', $requestId)) throw new QuizAiError('request_id must be 8-100 letters, digits, underscores or hyphens.');
     $targetType = aiText($args['target_type'] ?? '', 'target_type', 20);
     $targetId = aiText($args['target_id'] ?? '', 'target_id', 100);
     $kind = aiText($args['kind'] ?? '', 'kind', 20);
+    if ($trail ? ($kind !== 'trail' || $targetType !== 'classes') : !in_array($kind,['quiz','cards','deck'],true)) {
+        throw new QuizAiError('Invalid content or recipient type.');
+    }
     $contentId = aiText($args['content_id'] ?? '', 'content_id', 100);
     $teacher = $actor['teacher_id'];
     $receiptKey = 'ai:' . $teacher . ':' . $requestId;
@@ -45,6 +48,10 @@ function aiClassroomAssign(array $actor, array $args): array {
             if ($existing !== null) {
                 $assignment = $data['assignments'][$existing] ?? null;
                 if (!$assignment) throw new DomainException('Uppgiften finns inte kvar.');
+                if ($assignment['target_type'] !== $targetType || $assignment['target_id'] !== $targetId ||
+                    $assignment['kind'] !== $kind || $assignment['content_id'] !== $contentId) {
+                    throw new QuizAiError('Request ID already used for a different assignment.',409);
+                }
                 $target = $data[$assignment['target_type']][$assignment['target_id']] ?? null;
                 return ['assignment' => $assignment, 'target_name' => $target['name'] ?? '',
                     'recipients' => count(classroomRecipients($data, $assignment)), 'repeated' => true];
