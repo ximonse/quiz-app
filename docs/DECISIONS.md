@@ -10,5 +10,6 @@ Datum för v0.0 · 2026-12-01.
 | D4 · Oföränderliga publicerade snapshots och transaktionell elevprogression | Rekommendation för godkännande, databas villkorad | Levande referenser kan byta betydelse under arbete. Centrala JSON-filer är breda skrivgränser. PDO SQLite är förstaval under angivna driftvillkor, annars befintlig SQL. |
 | D5 · Endast inloggade elever i piloten | Beslutat av Simon | Befintlig elevidentitet ger återupptagning och åtkomstkontroll. Anonym delning kräver separat beslut om historik och integritet. |
 | D6 · Direkta omförsök och möjlighet att fortsätta olöst | Beslutat av Simon | Frågan kan upprepas direkt två till tre gånger, både i arbetet och i slutrepetitionen. Därefter kan eleven fortsätta med frågan olöst. Föreslagen standard i v1-kraven. |
+| D7 · Tillåt den dedikerade webbspärrade SQLite-katalogen | Beslutat av Simon | På Apache får Lärstig använda appens data/larstig-private med en spärr för hela katalogen. Verifiera webbspärr och återläsning i avsedd driftmiljö före aktivering. |
 
 [Granskning](ARCHITECTURE_REVIEW.md) · [Tekniska konsekvenser](ARCHITECTURE.md) · [Krav](larstig/V1_SPEC.md)

@@ -13,8 +13,16 @@ function trailDb(): PDO {
     }
     $normalize = static fn(string $path): string => strtolower(str_replace('\\', '/', $path)).'/';
     $file = $dir.DIRECTORY_SEPARATOR.'larstig.sqlite3';
-    if (str_starts_with($normalize($dir), $normalize($root)) || is_link($file)) {
-        throw new QuizAiError('Lärstigs databas måste lagras utanför webbrot.', 503);
+    if (is_link($file)) {
+        throw new QuizAiError('Lärstigs databasfil får inte vara en symbolisk länk.', 503);
+    }
+    if (str_starts_with($normalize($dir), $normalize($root))) {
+        $managed = dirname(__DIR__).'/data/larstig-private';
+        $rules = $managed.'/.htaccess';
+        if (is_link($managed) || realpath($managed) !== $dir || is_link($rules) ||
+            trim((string)@file_get_contents($rules)) !== 'Require all denied') {
+            throw new QuizAiError('Använd den webbspärrade katalogen för Lärstigs databas.', 503);
+        }
     }
     $db = new PDO('sqlite:'.$file);
     $db->exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000');

@@ -59,6 +59,7 @@ jobs:
               --exclude-glob data/*.json \
               --exclude-glob data/materials/*.pdf \
               --exclude-glob data/images/ \
+              --exclude-glob data/larstig-private/*.sqlite* \
               --exclude-glob backup-*/ \
               --exclude-glob .claude/ \
               --exclude-glob tests/ \
