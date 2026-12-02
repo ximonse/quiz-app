@@ -18,7 +18,7 @@ Lärstig-nycklar med skrivrättighet kan ladda upp lärarägda bilder via `larst
 
 ## Läraråtkomst via MCP
 
-Läraråtkomst kan publicera, avpublicera, arkivera och återställa lärstigar och dela ut en publicerad lärstig till en klass. Publicering använder en registrerad, genomförd elevförhandsgranskning för aktuell revision. SQLite uppgraderas från version 3 till 4 och förhandsgranskningen sparas utan elevdata. Följ upp publiceringen och nycklarnas åtkomst i drift efter en godkänd driftsättning.
+Läraråtkomst kan publicera, avpublicera, arkivera och återställa lärstigar och dela ut en publicerad lärstig till en klass. Publicering använder en registrerad, genomförd elevförhandsgranskning för aktuell revision. Kvittot sparas utan elevdata i en tilläggstabell till SQLite-schema 3. Följ upp publiceringen och nycklarnas åtkomst i drift efter en godkänd driftsättning.
 
 ## Skyddad testmiljö hos one.com
 

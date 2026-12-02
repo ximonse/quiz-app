@@ -63,4 +63,4 @@ Inför elevdrift måste driftens PHP ha stöd för PDO_SQLITE. Kontrollera best�
 
 På Apache kan driftansvarig aktivera den spärrade katalogen med en lokal tom fil `data/larstig-private/.enabled` efter godkänt HTTP- och återläsningsprov. Filen tillhör miljön och ingår inte i Git. En uttrycklig LARSTIG_DATA_DIR har företräde.
 
-Läraråtkomst via MCP höjer SQLite-versionen från 3 till 4 vid första användningen. Uppgraderingen lägger till tabellen `trail_reviews` för genomförda lärarförhandsgranskningar. Verifiera backup och migrering i en kopia före drift. En återgång till äldre kod kräver en kompatibel databasschemaåtergång. Återläsning av en gammal kopia förlorar elevarbete som sparats efter kopian.
+Vid slutförd lärarförhandsgranskning skapar Läraråtkomst tabellen `trail_reviews` vid behov. Tabellen är ett tillägg till SQLite-schema 3. Äldre kod kan öppna samma databas vid återgång. Behåll ordinarie backup för elevarbetet.

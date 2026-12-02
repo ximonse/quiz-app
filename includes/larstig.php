@@ -79,15 +79,7 @@ function trailDb(): PDO {
             }
         });
     }
-    if ((int)$db->query('PRAGMA user_version')->fetchColumn() === 3) {
-        trailTransaction($db, static function () use ($db) {
-            if ((int)$db->query('PRAGMA user_version')->fetchColumn() !== 3) return;
-            $db->exec("CREATE TABLE trail_reviews (
-                trail TEXT PRIMARY KEY REFERENCES trails(id), revision TEXT NOT NULL
-            ); PRAGMA user_version=4");
-        });
-    }
-    if ((int)$db->query('PRAGMA user_version')->fetchColumn() !== 4) {
+    if ((int)$db->query('PRAGMA user_version')->fetchColumn() !== 3) {
         throw new QuizAiError('Lärstigs databasversion stöds inte.', 503);
     }
     return $db;
@@ -150,12 +142,18 @@ function trailSaveDraft(PDO $db, string $teacher, ?string $id, string $revision,
 }
 
 function trailRecordReview(PDO $db, string $id, string $teacher, string $revision): void {
+    // Review receipts are optional for the player and do not change the core schema version.
+    // Older builds can still open the database after a code rollback.
+    $db->exec('CREATE TABLE IF NOT EXISTS trail_reviews (
+        trail TEXT PRIMARY KEY REFERENCES trails(id), revision TEXT NOT NULL
+    )');
     trailQuery($db, 'INSERT INTO trail_reviews (trail,revision)
         SELECT id,draft_revision FROM trails WHERE id=? AND teacher=? AND draft_revision=? AND archived=0
         ON CONFLICT(trail) DO UPDATE SET revision=excluded.revision', [$id,$teacher,$revision]);
 }
 
 function trailIsReviewed(PDO $db, string $id, string $revision): bool {
+    if (!trailRow($db,"SELECT 1 FROM sqlite_master WHERE type='table' AND name='trail_reviews'",[])) return false;
     return trailRow($db,'SELECT 1 FROM trail_reviews WHERE trail=? AND revision=?',[$id,$revision]) !== null;
 }
 

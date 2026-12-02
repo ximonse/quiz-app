@@ -497,6 +497,8 @@ async function preview(page) {
     await teacher.goto(fixture.base+'/admin/larstig.php?id='+created.id);
     await preview(teacher);
     assert.equal((await teacherCall('larstig_get',{id:created.id})).structuredContent.review_completed,true);
+    assert.equal(php([...phpOptions,'-r','echo (new PDO("sqlite:".$argv[1]))->query("PRAGMA user_version")->fetchColumn();',
+        path.join(dbDir,'larstig.sqlite3')]),'3','Review receipts broke rollback compatibility.');
     const publishedByMcp = (await teacherCall('larstig_change_status',publish)).structuredContent;
     assert.ok(publishedByMcp.student_url);
     assert.deepEqual((await teacherCall('larstig_change_status',publish)).structuredContent,publishedByMcp);
