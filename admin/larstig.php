@@ -179,4 +179,5 @@ if ($row && $row['published'] && !$row['archived']) {
 </div>
 <?php endif; ?>
 </main>
+<script src="../engine/larstig-hotspots.js?v=<?= filemtime(__DIR__.'/../engine/larstig-hotspots.js') ?>" defer></script>
 <script src="../engine/larstig-editor.js?v=<?= filemtime(__DIR__.'/../engine/larstig-editor.js') ?>" defer></script></body></html>

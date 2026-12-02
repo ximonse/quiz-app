@@ -139,6 +139,10 @@ function initTrailForm(trailForm) {
         } else if (question.type === 'image_hotspot') {
             const areas = document.getElementById('trail-hotspots');
             const submit = document.getElementById('trail-answer');
+            const labels = areas.querySelectorAll('label');
+            question.areas.forEach((area,index) => {
+                if (area.shape === 'polygon') trailHotspotDrawPolygon(labels[index],area.points);
+            });
             function syncHotspotChoice() {
                 const selected = areas.querySelector('input:checked:not(:disabled)');
                 trailForm.elements.choice.value = selected?.value ?? '';

@@ -626,13 +626,28 @@
             "type": "object",
             "properties": {
               "id": {"$ref": "#/$defs/id"},
-              "shape": {"enum": ["rectangle", "ellipse"]},
+              "shape": {"enum": ["rectangle", "ellipse", "polygon"]},
               "x": {"type": "integer", "minimum": 0, "maximum": 999},
               "y": {"type": "integer", "minimum": 0, "maximum": 999},
               "width": {"type": "integer", "minimum": 1, "maximum": 1000},
-              "height": {"type": "integer", "minimum": 1, "maximum": 1000}
+              "height": {"type": "integer", "minimum": 1, "maximum": 1000},
+              "points": {
+                "type": "array",
+                "minItems": 3,
+                "maxItems": 64,
+                "uniqueItems": true,
+                "items": {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "items": {"type": "integer", "minimum": 0, "maximum": 1000}
+                }
+              }
             },
             "required": ["id", "shape", "x", "y", "width", "height"],
+            "if": {"properties": {"shape": {"const": "polygon"}}},
+            "then": {"required": ["points"]},
+            "else": {"not": {"required": ["points"]}},
             "additionalProperties": false
           }
         },

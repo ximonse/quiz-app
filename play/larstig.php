@@ -340,10 +340,10 @@ Du kan välja ett föremål med Enter eller mellanslag och sedan välja plats.</
             style="left:<?= $area['x']/10 ?>%;top:<?= $area['y']/10 ?>%;width:<?= $area['width']/10 ?>%;height:<?= $area['height']/10 ?>%">
             <input class="ls-visually-hidden" type="radio" name="hotspot" value="<?= $escape($area['id']) ?>"
                 <?= ($feedback['selectedId'] ?? null) === $area['id'] ? 'checked' : '' ?> <?= $feedback ? 'disabled' : '' ?>>
-            <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <?php if ($area['shape'] !== 'polygon'): ?><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
                 <?php if ($area['shape'] === 'ellipse'): ?><ellipse cx="50" cy="50" rx="48" ry="48"/>
                 <?php else: ?><rect x="2" y="2" width="96" height="96"/><?php endif; ?>
-            </svg>
+            </svg><?php endif; ?>
             <span><span class="ls-visually-hidden">Område </span><?= chr(65+$index) ?></span>
         </label>
         <?php endforeach; ?>
@@ -395,5 +395,6 @@ Du kan välja ett föremål med Enter eller mellanslag och sedan välja plats.</
 <script src="../assets/vendor/react-dom-18.3.1.min.js"></script>
 <script src="../engine/choice-question.js"></script>
 <?php endif; ?>
+<?php if ($isHotspot): ?><script src="../engine/larstig-hotspots.js?v=<?= filemtime(__DIR__.'/../engine/larstig-hotspots.js') ?>"></script><?php endif; ?>
 <script src="../engine/larstig.js?v=<?= filemtime(__DIR__.'/../engine/larstig.js') ?>"></script>
 </body></html>

@@ -36,7 +36,11 @@ Använd samma MCP-adress som i Quiz och skapa en nyckel med innehållstypen Lär
 
 Källformen quiz_item behöver källquizets aktuella revision och ett nollbaserat frågeindex. Den sparade frågan blir en självständig kopia. Glosfrågor spelas som framåtriktat flerval i Lärstig. Filmlänkar ska vara verifierade HTTPS-resurser, och bilder behöver finnas under lärarens ägarskap. Platshållare visas i förhandsgranskning och behöver ersättas före publicering.
 
-**Peka ut på bilden** använder `source.kind: inline` och `quizType: image_hotspot`. Välj en uppladdad bild och lägg till två till sex rektanglar eller ovaler. I JSON anges läge och storlek i tusendelar av hela bilden, räknat från övre vänstra hörnet. Områdenas omslutande rektanglar får dela en kant och måste i övrigt ligga åtskilda. Ange ett område som rätt svar med `correctAreaId`. Bokstäverna A–F följer ordningen i listan. Beskriv bilden och områdenas lägen neutralt, ge saklig återkoppling och prova träffytorna i elevvyn.
+**Peka ut på bilden** använder `source.kind: inline` och `quizType: image_hotspot`. Välj en uppladdad bild och lägg till två till sex fria former, rektanglar eller ovaler. I redigeraren väljer du **Rita område** och drar en kontur med finger eller mus. **Rita om valt område** behåller samma områdes-ID och koppling till rätt svar.
+
+I JSON anges läge och storlek i tusendelar av hela bilden, räknat från övre vänstra hörnet. En fri form har `shape: polygon` och tre till 64 unika `points` i konturordning. Varje punkt är ett par `[x,y]` i tusendelar av områdets omslutande rektangel. Appen sluter konturen. Konturen ska omsluta en yta utan att korsa sig själv. Två fria former får dela gräns. Rektanglar och ovaler behöver plats för hela sin omslutande ruta.
+
+Ange ett område som rätt svar med `correctAreaId`. Bokstäverna A–F följer ordningen i listan. Beskriv bilden och områdenas lägen neutralt, ge saklig återkoppling och prova träffytorna i elevvyn.
 
 Placera en stöttad bildfråga direkt efter undervisningstexten i samma moment och ange `supportTextBlockId`. Frågans bild visas i samma vy. En senare fråga med en ny bild kan läggas in separat för självständig tillämpning.
 

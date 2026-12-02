@@ -35,8 +35,7 @@
             order: () => ({question:'', objects:[{id:'one',text:''},{id:'two',text:''}]}),
             image_choice: () => ({question:'', choices:[{id:'a',image:{file:'',alt:''},correct:true},
                 {id:'b',image:{file:'',alt:''},correct:false}]}),
-            image_hotspot: () => ({question:'', image:{file:'',alt:''}, correctAreaId:'',
-                areas:[newHotspotArea(0), newHotspotArea(1)]})
+            image_hotspot: () => ({question:'', image:{file:'',alt:''}, correctAreaId:'', areas:[]})
         };
         return {id:newId('question'), type:'question', source:{kind:'inline', quizType, item:items[quizType]()}};
     }
@@ -115,26 +114,137 @@
 
     function hotspotFields(parent, item) {
         const files = [...new Set([item.image.file, ...ownedImages].filter(Boolean))];
-        field(parent, 'Välj bild', item.image.file, file => {
+        const imageChoice = field(parent, 'Välj bild', item.image.file, file => {
             item.image.file = file;
             showImage();
         }, [['', 'Välj en uppladdad bild'], ...files.map((file, index) => [file, 'Bild ' + (index + 1)])]);
         edit(parent, item.image, 'alt', 'Alternativtext');
-        add(parent, 'p', 'Välj ett område och tryck på en ledig plats i bilden för att flytta det. Du kan också justera med fälten.');
+        const toolbar = add(parent, 'div');
+        toolbar.className = 'trail-hotspot-toolbar';
+        const status = add(parent, 'p');
+        status.className = 'trail-hotspot-status';
+        status.setAttribute('role','status');
         const board = add(parent, 'div');
         board.className = 'ls-hotspot-image trail-hotspot-board';
         const image = add(board, 'img');
         image.alt = '';
+        image.draggable = false;
+        const guide = trailHotspotSvg('svg');
+        guide.classList.add('trail-hotspot-guide');
+        guide.setAttribute('viewBox','0 0 1000 1000');
+        guide.setAttribute('preserveAspectRatio','none');
+        guide.setAttribute('aria-hidden','true');
+        const outline = trailHotspotSvg('polygon');
+        guide.append(outline);
+        board.append(guide);
         const controls = add(parent, 'div');
-        let current = item.areas[0].id;
+        let current = item.areas[0]?.id;
+        let drawId = null, pointerId = null, samples = [];
         const areaName = index => 'Område ' + String.fromCharCode(65 + index);
         const areaChoices = () => item.areas.map((area, index) => [area.id, areaName(index)]);
+        const draw = action(toolbar, 'Rita område', () => beginDrawing(newId('area')));
+        const redraw = action(toolbar, 'Rita om valt område', () => beginDrawing(current));
+        const cancel = action(toolbar, 'Avbryt ritning', () => {
+            endDrawing('Ritningen avbröts.');
+            (item.areas.length < 6 ? draw : redraw).focus();
+        });
+
+        function updateToolbar() {
+            draw.disabled = !item.image.file || !image.naturalWidth || item.areas.length >= 6;
+            redraw.disabled = !item.image.file || !image.naturalWidth || !current;
+            draw.hidden = redraw.hidden = !item.image.file || Boolean(drawId);
+            cancel.hidden = !drawId;
+        }
 
         function showImage() {
             board.hidden = !item.image.file;
             if (item.image.file) image.src = '../api/question-image.php?file=' + encodeURIComponent(item.image.file);
             else image.removeAttribute('src');
+            updateToolbar();
         }
+        image.addEventListener('load',updateToolbar);
+        image.addEventListener('error',updateToolbar);
+
+        function clearStroke() {
+            if (pointerId !== null && board.hasPointerCapture(pointerId)) board.releasePointerCapture(pointerId);
+            pointerId = null;
+            samples = [];
+            outline.removeAttribute('points');
+        }
+
+        function beginDrawing(id) {
+            drawId = id;
+            board.dataset.drawing = '';
+            imageChoice.disabled = true;
+            controls.inert = true;
+            status.textContent = 'Dra runt området på bilden. När du släpper sluts konturen.';
+            updateToolbar();
+            cancel.focus({preventScroll:true});
+        }
+
+        function endDrawing(message) {
+            clearStroke();
+            drawId = null;
+            delete board.dataset.drawing;
+            imageChoice.disabled = false;
+            controls.inert = false;
+            status.textContent = message;
+            updateToolbar();
+        }
+
+        function imagePoint(event) {
+            const bounds = image.getBoundingClientRect();
+            return [[event.clientX,bounds.left,bounds.width],[event.clientY,bounds.top,bounds.height]]
+                .map(([position,start,size]) => Math.min(1000,Math.max(0,Math.round((position-start)/size*1000))));
+        }
+
+        function trackPoint(event) {
+            const point = imagePoint(event);
+            const previous = samples.at(-1);
+            if (previous && Math.hypot(point[0]-previous[0],point[1]-previous[1]) < 4) return;
+            let tolerance = 2;
+            while (samples.length >= 512) samples = trailHotspotSimplify(samples,tolerance *= 2);
+            samples.push(point);
+            outline.setAttribute('points',samples.map(entry => entry.join(',')).join(' '));
+        }
+
+        board.addEventListener('pointerdown', event => {
+            if (!drawId || pointerId !== null || event.button !== 0 || !event.isPrimary) return;
+            event.preventDefault();
+            pointerId = event.pointerId;
+            board.setPointerCapture(pointerId);
+            trackPoint(event);
+        });
+        board.addEventListener('pointermove', event => {
+            if (event.pointerId === pointerId) trackPoint(event);
+        });
+        board.addEventListener('pointerup', event => {
+            if (event.pointerId !== pointerId) return;
+            trackPoint(event);
+            const area = trailHotspotFreeform(drawId,samples);
+            if (!area) {
+                clearStroke();
+                status.textContent = 'Rita runt en yta i ett sammanhängande drag utan att korsa linjen.';
+                return;
+            }
+            const index = item.areas.findIndex(entry => entry.id === drawId);
+            if (index < 0) item.areas.push(area);
+            else item.areas[index] = area;
+            current = area.id;
+            endDrawing('Området är ritat.');
+            sync();
+            showAreas();
+            showControls();
+            redraw.focus({preventScroll:true});
+        });
+        board.addEventListener('pointercancel', event => {
+            if (event.pointerId !== pointerId) return;
+            clearStroke();
+            status.textContent = 'Draget avbröts. Du kan rita igen.';
+        });
+        parent.addEventListener('keydown', event => {
+            if (drawId && event.key === 'Escape') cancel.click();
+        });
 
         function showAreas() {
             board.querySelectorAll('button').forEach(button => button.remove());
@@ -153,19 +263,33 @@
                     button.style[style] = area[key]/10 + '%';
                 }
                 add(button, 'span', String.fromCharCode(65 + index));
+                if (area.shape === 'polygon') trailHotspotDrawPolygon(button,area.points);
             });
+            board.append(guide);
+            updateToolbar();
         }
 
         function showControls() {
             controls.replaceChildren();
             const area = item.areas.find(entry => entry.id === current);
+            const addArea = action(controls, 'Lägg till rektangel', () => {
+                const newArea = newHotspotArea(item.areas.length);
+                item.areas.push(newArea);
+                current = newArea.id;
+                sync();
+                showAreas();
+                showControls();
+                controls.querySelector('select').focus();
+            });
+            addArea.disabled = item.areas.length >= 6;
+            if (!area) return;
             field(controls, 'Område att redigera', current, id => {
                 current = id;
                 showAreas();
                 showControls();
                 controls.querySelector('select').focus();
             }, areaChoices());
-            field(controls, 'Form', area.shape, shape => {
+            if (area.shape !== 'polygon') field(controls, 'Form', area.shape, shape => {
                 area.shape = shape;
                 showAreas();
             }, [['rectangle','Rektangel'], ['ellipse','Oval']]);
@@ -184,33 +308,22 @@
             field(controls, 'Rätt område', item.correctAreaId, id => {
                 item.correctAreaId = id;
             }, [['', 'Välj rätt område'], ...areaChoices()]);
-            const addArea = action(controls, 'Lägg till område', () => {
-                const newArea = newHotspotArea(item.areas.length);
-                item.areas.push(newArea);
-                current = newArea.id;
-                sync();
-                showAreas();
-                showControls();
-                controls.querySelector('select').focus();
-            });
-            addArea.disabled = item.areas.length >= 6;
             const removeArea = action(controls, 'Ta bort valt område', () => {
                 item.areas = item.areas.filter(entry => entry !== area);
                 if (item.correctAreaId === current) item.correctAreaId = '';
-                current = item.areas[0].id;
+                current = item.areas[0]?.id;
                 sync();
                 showAreas();
                 showControls();
-                controls.querySelector('select').focus();
+                (controls.querySelector('select') || controls.querySelector('button')).focus();
             });
-            removeArea.disabled = item.areas.length <= 2;
+            controls.insertBefore(addArea,removeArea);
         }
 
         image.addEventListener('click', event => {
-            const bounds = image.getBoundingClientRect();
             const area = item.areas.find(entry => entry.id === current);
-            const centerX = Math.round((event.clientX - bounds.left) / bounds.width * 1000);
-            const centerY = Math.round((event.clientY - bounds.top) / bounds.height * 1000);
+            if (drawId || !area) return;
+            const [centerX,centerY] = imagePoint(event);
             area.x = Math.min(1000-area.width, Math.max(0, Math.round(centerX-area.width/2)));
             area.y = Math.min(1000-area.height, Math.max(0, Math.round(centerY-area.height/2)));
             sync();

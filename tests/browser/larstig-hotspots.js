@@ -41,6 +41,13 @@ async function draw(page, file, drawing) {
     await page.locator('svg').screenshot({path:path.join(fixture.dir,'data','images',file)});
 }
 
+async function imagePoints(page, selector, points) {
+    const image = page.locator(selector);
+    await image.evaluate(img => img.decode());
+    const box = await image.boundingBox();
+    return points.map(([x,y]) => ({x:box.x+x*box.width,y:box.y+y*box.height}));
+}
+
 let browser;
 (async () => {
     browser = await launch();
@@ -63,9 +70,23 @@ let browser;
     mapItem.areas[1].y = mapItem.areas[0].y;
     assert.match(php(['-r','require "config.php"; require "includes/larstig-import.php"; try { trailImport(stream_get_contents(STDIN),"t1"); } catch (QuizAiError $e) { echo $e->getMessage(); }'],
         {cwd:fixture.dir,input:JSON.stringify(invalid)}), /Flytta eller minska/);
+    const validate = doc => php(['-r','require "config.php"; require "includes/larstig-import.php"; try { trailImport(stream_get_contents(STDIN),"t1"); echo "valid"; } catch (QuizAiError $e) { echo $e->getMessage(); }'],
+        {cwd:fixture.dir,input:JSON.stringify(doc)});
+    const shapes = structuredClone(draft);
+    const shapeItem = shapes.moments[2].blocks[0].source.item;
+    shapeItem.areas = [
+        {...area('first',100,100),shape:'polygon',points:[[0,0],[1000,0],[0,1000]]},
+        {...area('second',100,100),shape:'polygon',points:[[1000,0],[1000,1000],[0,1000]]}
+    ];
+    shapeItem.correctAreaId = 'second';
+    assert.equal(validate(shapes),'valid');
+    shapeItem.areas[1].x = 90;
+    assert.match(validate(shapes),/Flytta eller minska/);
+    shapeItem.areas[1].points = [[0,0],[1000,1000],[0,1000],[1000,0]];
+    assert.match(validate(shapes),/korsar sig själv/);
     await fixture.ready();
 
-    const teacher = await browser.newPage({viewport:{width:1280,height:900}});
+    const teacher = await browser.newPage({hasTouch:true,viewport:{width:1280,height:900}});
     await teacher.goto(fixture.base + '/index.php');
     await teacher.fill('input[name=username]','fixture');
     await teacher.fill('input[name=password]','pw');
@@ -84,16 +105,24 @@ let browser;
     await teacher.getByLabel('Alternativtext').fill(leverage.source.item.image.alt);
     await teacher.getByLabel('Undervisningsstöd').selectOption('text');
     await teacher.getByLabel('Återkoppling vid felsvar').fill(leverage.incorrectFeedback);
-    await click(teacher,'Lägg till område');
+    await click(teacher,'Lägg till rektangel');
+    await click(teacher,'Lägg till rektangel');
+    await click(teacher,'Rita område');
+    await teacher.keyboard.press('Escape');
+    assert.equal(await teacher.locator('.trail-hotspot-board[data-drawing]').count(),0);
+    await click(teacher,'Rita område');
     const editorImage = teacher.locator('.trail-hotspot-board img');
-    await editorImage.evaluate(img => img.decode());
-    const editorImageBox = await editorImage.boundingBox();
-    await editorImage.click({position:{x:editorImageBox.width * 0.765,y:editorImageBox.height * 0.17}});
+    await editorImage.scrollIntoViewIfNeeded();
+    const leverPoints = await imagePoints(teacher,'.trail-hotspot-board img',[[.72,.24],[.79,.24],[.79,.29],[.86,.29],[.86,.51],[.72,.51],[.72,.24]]);
+    await teacher.mouse.move(leverPoints[0].x,leverPoints[0].y);
+    await teacher.mouse.down();
+    for (const point of leverPoints.slice(1)) await teacher.mouse.move(point.x,point.y,{steps:4});
+    await teacher.mouse.up();
     const editorData = JSON.parse(await teacher.locator('#document').inputValue());
     const areas = editorData.moments[1].blocks[1].source.item.areas;
     assert.equal(areas.length,3);
-    assert.notEqual(areas[2].y,200);
-    await teacher.getByLabel('Uppifrån (%)').fill('25');
+    assert.equal(areas[2].shape,'polygon');
+    assert.ok(Math.abs(areas[2].x-720) < 5);
     await teacher.getByLabel('Område att redigera').selectOption(areas[0].id);
     await teacher.getByLabel('Form').selectOption('ellipse');
     await teacher.getByLabel('Område att redigera').selectOption(areas[1].id);
@@ -102,6 +131,22 @@ let browser;
     await teacher.getByLabel('Uppifrån (%)').fill('31');
     await teacher.getByLabel('Rätt område').selectOption(areas[1].id);
     await teacher.screenshot({path:shot('larstig-pekytor-larare.png'),fullPage:true});
+    await teacher.setViewportSize({width:1024,height:768});
+    await click(teacher,'Karta');
+    await teacher.getByLabel('Område att redigera').selectOption('south');
+    await click(teacher,'Rita om valt område');
+    await editorImage.scrollIntoViewIfNeeded();
+    const mapPoints = await imagePoints(teacher,'.trail-hotspot-board img',[[.39,.68],[.49,.68],[.49,.82],[.59,.82],[.59,.96],[.39,.96],[.39,.68]]);
+    const cdp = await teacher.context().newCDPSession(teacher);
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[mapPoints[0]]});
+    for (const point of mapPoints.slice(1)) {
+        await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[point]});
+    }
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    const updatedMap = JSON.parse(await teacher.locator('#document').inputValue()).moments[2].blocks[0].source.item;
+    assert.equal(updatedMap.correctAreaId,'south');
+    assert.equal(updatedMap.areas[2].shape,'polygon');
+    await teacher.screenshot({path:shot('larstig-fri-form-larare.png'),fullPage:true});
     await click(teacher,'Spara utkast');
     await teacher.getByRole('link',{name:'Förhandsgranska utkast'}).click();
     await click(teacher,'Nästa');
@@ -117,7 +162,8 @@ let browser;
     await answer.click();
     await teacher.getByText('Rätt svar',{exact:true}).waitFor();
     await click(teacher,'Nästa');
-    await teacher.locator('label[data-speak="Område C"]').click();
+    let [inside] = await imagePoints(teacher,'#trail-hotspots img',[[.44,.76]]);
+    await teacher.mouse.click(inside.x,inside.y);
     await click(teacher,'Svara');
     await teacher.getByText('Rätt svar',{exact:true}).waitFor();
     await click(teacher,'Nästa');
@@ -162,13 +208,17 @@ let browser;
     await player.getByText('Titta på bilden igen och jämför områdena.',{exact:true}).waitFor();
     await click(player,'Fortsätt med frågan olöst');
     await player.getByRole('heading',{name:'Tryck vid Vätterns södra ände.'}).waitFor();
-    await target('C').tap();
+    const [outside,insideTouch] = await imagePoints(player,'#trail-hotspots img',[[.55,.73],[.44,.76]]);
+    await player.touchscreen.tap(outside.x,outside.y);
+    assert.equal(await player.getByRole('radio',{name:'Område C'}).isChecked(),false);
+    await player.touchscreen.tap(insideTouch.x,insideTouch.y);
+    assert.equal(await player.getByRole('radio',{name:'Område C'}).isChecked(),true);
     await click(player,'Svara');
     await player.getByText('Rätt svar',{exact:true}).waitFor();
     await player.screenshot({path:shot('larstig-pekytor-karta.png'),fullPage:true});
     await click(player,'Nästa');
     await click(player,'Slutför');
-    console.log('PASS: hotspot authoring, validation, preview, touch, keyboard, grading, resume and repetition');
+    console.log('PASS: hotspots with mouse and touch drawing, polygon validation and hit testing, preview, keyboard, grading and repetition');
 })().catch(error => {
     console.error(error);
     process.exitCode = 1;

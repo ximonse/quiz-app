@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/larstig.php';
+require_once __DIR__.'/larstig-hotspot-geometry.php';
 
 function trailObject($value, array $keys, string $where): array {
     if (!is_array($value) || array_diff(array_keys($value),$keys)) {
@@ -130,10 +131,10 @@ function trailImportHotspot($value, string $teacher): array {
     $ids = [];
     $validated = [];
     foreach (trailList($item['areas'] ?? null,2,6,'Områdena') as $area) {
-        $area = trailObject($area,['id','shape','x','y','width','height'],'Området');
+        $area = trailObject($area,['id','shape','x','y','width','height','points'],'Området');
         trailUniqueId($area['id'] ?? null,$ids);
-        if (!in_array($area['shape'] ?? null,['rectangle','ellipse'],true)) {
-            throw new QuizAiError('Välj rektangel eller oval för området.');
+        if (!in_array($area['shape'] ?? null,['rectangle','ellipse','polygon'],true)) {
+            throw new QuizAiError('Välj rektangel, oval eller fri form för området.');
         }
         foreach (['x','y','width','height'] as $key) {
             if (!is_int($area[$key] ?? null) || $area[$key] < 0 || $area[$key] > 1000) {
@@ -145,9 +146,10 @@ function trailImportHotspot($value, string $teacher): array {
         if (!$area['width'] || !$area['height'] || $right > 1000 || $bottom > 1000) {
             throw new QuizAiError('Hela området måste ligga inom bilden och ha en storlek.');
         }
+        if ($area['shape'] === 'polygon') $area['points'] = trailHotspotValidatePoints($area['points'] ?? null);
+        elseif (array_key_exists('points',$area)) throw new QuizAiError('Konturpunkter används för fri form.');
         foreach ($validated as $other) {
-            if ($area['x'] < $other['x'] + $other['width'] && $right > $other['x'] &&
-                $area['y'] < $other['y'] + $other['height'] && $bottom > $other['y']) {
+            if (trailHotspotOverlap($area,$other)) {
                 throw new QuizAiError('Flytta eller minska områdena så att deras ytterkanter får plats bredvid varandra.');
             }
         }
