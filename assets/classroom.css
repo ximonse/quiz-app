@@ -49,3 +49,31 @@ body.classroom{margin:0;font:16px/1.5 system-ui,sans-serif;color:#1f2937;backgro
 .classroom .shortcut{margin:-8px 0 16px;font-size:14px}
 /* Uppföljning: markera bara det som faktiskt ligger efter. */
 .classroom td.behind{color:#9a3412;font-weight:600}
+
+/* Elevens sök och etiketter. Elevsida: läsbar text och normal luft, inte
+   den kompakta geometrin från lärarvyerna. */
+/* display:flex på kortet vinner annars över webbläsarens [hidden], så ett
+   bortsökt kort stod kvar synligt. */
+.classroom :is(.assignment,.pupil-search,.tag-cloud)[hidden]{display:none}
+.classroom .pupil-search{display:flex;align-items:center;gap:8px;margin-left:auto}
+.classroom .pupil-search label{margin:0;font-weight:600}
+.classroom .pupil-search input{width:210px;padding:4px 10px}
+.classroom .assignment .tag{display:inline-block;max-width:100%;overflow-wrap:anywhere;font-size:13px;line-height:1.4;padding:0 9px;margin-left:4px;
+  border-radius:999px;background:#eef2ff;color:#3730a3;font-weight:500;vertical-align:baseline}
+.classroom .no-match{margin:0 0 24px;padding:14px 18px;background:white;border-radius:14px;
+  box-shadow:0 8px 13px -2px #182d4b2e;font-size:16px}
+@media(max-width:600px){
+  .classroom .sort-bar{flex-wrap:wrap;row-gap:10px}
+  .classroom .pupil-search{margin-left:0;width:100%}
+  .classroom .pupil-search input{flex:1;width:auto;min-width:0}
+}
+/* Elevens taggmoln: klickbara etiketter, alla som finns i hennes uppgifter.
+   Elevsida, så pekvänliga ytor och läsbar text före täthet. */
+.classroom .tag-cloud{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.classroom .tag-cloud-label{font-weight:600;margin-right:2px}
+.classroom .tag-pick{max-width:100%;overflow-wrap:anywhere;font:inherit;font-size:15px;line-height:1.4;padding:5px 14px;border-radius:999px;
+  border:1px solid #c7d2fe;background:#eef2ff;color:#3730a3;cursor:pointer}
+.classroom .tag-pick:hover{background:#e0e7ff}
+.classroom .tag-pick .tag-count{font-size:13px;color:#4f46e5;margin-left:2px}
+.classroom .tag-pick[aria-pressed=true]{background:#4338ca;border-color:#4338ca;color:white}
+.classroom .tag-pick[aria-pressed=true] .tag-count{color:#c7d2fe}
