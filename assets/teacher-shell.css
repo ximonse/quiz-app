@@ -135,7 +135,6 @@ body.teacher-workflow{background:#f3f5f8;color:#1f2937;font:16px/1.45 system-ui,
 #quiz-list .workflow-recipients ul{display:flex;flex-wrap:wrap;gap:2px 12px;
   list-style:none;padding:0;margin:0}
 #quiz-list .workflow-recipients strong{color:#24364e;font-weight:700}
-#quiz-list .workflow-unassigned{margin:3px 0 0}
 .teacher-workflow .workflow-tag-panel{margin-bottom:8px}
 .teacher-workflow .workflow-tag-panel>summary{
   display:list-item;width:fit-content;max-width:100%;padding:4px 0;cursor:pointer;
@@ -150,3 +149,89 @@ body.teacher-workflow{background:#f3f5f8;color:#1f2937;font:16px/1.45 system-ui,
 .teacher-workflow .workflow-tag span{color:#4f46e5;margin-left:2px}
 .teacher-workflow .workflow-tag[aria-pressed=true]{background:#4338ca;border-color:#4338ca;color:#fff}
 .teacher-workflow .workflow-tag[aria-pressed=true] span{color:#c7d2fe}
+
+/* Shared visual style for the teacher's quiz library and learning trails. */
+body.teacher-content-design {
+  --content-primary:#245bd7;
+  --content-primary-hover:#1749b2;
+  --content-border:#dfe3ec;
+  --content-card:#f7f8fb;
+  --content-shadow:0 8px 17px -8px #2b3d6752;
+  margin:0;
+  min-height:100vh;
+  background:linear-gradient(130deg,#edf5ff,#f7f2fe);
+}
+.teacher-content-design .teacher-shell,
+.teacher-content-design .workflow-panel,
+.teacher-content-design .trail-panel {
+  background:#fff;
+  border:1px solid #e8ebf3;
+  border-radius:12px;
+  box-shadow:var(--content-shadow);
+}
+.teacher-content-design .workflow-primary {
+  background:var(--content-primary);
+  border-color:var(--content-primary);
+  line-height:1.35;
+}
+.teacher-content-design .workflow-primary:hover {
+  background:var(--content-primary-hover);
+  border-color:var(--content-primary-hover);
+}
+.teacher-content-design .content-visually-hidden {
+  position:absolute;width:1px;height:1px;margin:-1px;padding:0;
+  overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+}
+.teacher-content-design .workflow-tag {max-width:100%;overflow-wrap:anywhere;text-align:start}
+.teacher-content-design .quiz-library-heading .workflow-toolbar {
+  margin-bottom:0;
+  gap:6px;
+}
+.teacher-content-design .quiz-library-heading .workflow-search {
+  width:14rem;
+}
+@media(min-width:750px){
+  .teacher-content-design .quiz-library-heading .workflow-toolbar {flex-wrap:nowrap}
+}
+.teacher-content-design #quiz-list > .workflow-item {
+  margin:0 0 5px;
+  padding:0;
+  background:var(--content-card);
+  border-color:var(--content-border);
+}
+.teacher-content-design #quiz-list > .workflow-item:last-child {margin-bottom:0}
+.teacher-content-design #quiz-list .quiz-row {padding:6px 10px}
+.teacher-content-design #quiz-list .workflow-item-heading {margin-bottom:2px;gap:3px 6px}
+.teacher-content-design #quiz-list .quiz-card-meta {gap:2px 6px;font-size:13px}
+.teacher-content-design #quiz-list .quiz-card-meta > :not(:first-child)::before {
+  content:"·";margin-right:6px;color:#526176;
+}
+@media(max-width:700px){
+  .teacher-content-design #quiz-list .quiz-card-meta > :not(:first-child)::before {content:none}
+}
+.teacher-content-design #quiz-list .workflow-recipients {margin:0;font-size:inherit;gap:2px 5px}
+.teacher-content-design #quiz-list .workflow-actions {gap:4px 6px}
+.teacher-content-design .quiz-card-secondary {
+  display:inline-block;padding:3px 8px;border:1px solid #ccd7eb;
+  border-radius:6px;background:#fff;color:#19479e;font:inherit;
+  font-size:14px;line-height:1.35;text-decoration:none;cursor:pointer;
+}
+.teacher-content-design .quiz-card-secondary:hover {background:#eaf1ff}
+.teacher-content-design .quiz-card-icon {
+  display:grid;place-items:center;min-width:30px;min-height:29px;
+  border-radius:6px;color:#5c417e;font-size:18px;text-decoration:none;
+}
+.teacher-content-design .quiz-card-icon:hover {background:#ede6f8}
+.teacher-content-design #quiz-list .workflow-assign,
+.teacher-content-design #quiz-list .workflow-receipt {margin:4px 10px 8px}
+.teacher-content-design #quiz-list .workflow-item-tag {
+  max-width:min(16rem,100%);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  background:#ddedff;color:#193e72;
+}
+.teacher-content-design #quiz-list .workflow-item-tag[data-tone="1"]{background:#fce0e8;color:#7e2344}
+.teacher-content-design #quiz-list .workflow-item-tag[data-tone="2"]{background:#d7f0df;color:#1c5b39}
+.teacher-content-design #quiz-list .workflow-item-tag[data-tone="3"]{background:#ffebbe;color:#694300}
+.teacher-content-design #quiz-list .workflow-item-tag[data-tone="4"]{background:#eadff8;color:#553085}
+.teacher-content-design #quiz-list .workflow-item-tag[data-tone="5"]{background:#d0f0ef;color:#13545a}
+.teacher-content-design #quiz-list .workflow-item-tag[data-tone="6"]{background:#ffe0cc;color:#793c18}
+.teacher-content-design #quiz-list .workflow-item-tag[data-tone="7"]{background:#ecf0c9;color:#465519}

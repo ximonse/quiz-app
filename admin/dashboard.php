@@ -111,7 +111,7 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
         }
     </style>
 </head>
-<body class="teacher-workflow min-h-screen">
+<body class="teacher-workflow teacher-content-design min-h-screen">
 <div class="teacher-page">
 
     <?php teacherShell('innehall','Innehåll'); ?>
@@ -173,15 +173,14 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
 
     <!-- ═══════════ MINA QUIZ ═══════════ -->
     <section class="workflow-panel" aria-labelledby="library-title">
-        <div class="workflow-heading">
+        <div class="workflow-heading quiz-library-heading">
             <h2 id="library-title">Dina quiz <span id="quiz-count" class="workflow-muted" aria-live="polite"><?= count($myQuizzes) ?></span></h2>
-            <a href="create.php" class="workflow-primary">Skapa quiz</a>
-        </div>
-        <?php if ($myQuizzes): ?>
-        <div class="workflow-toolbar">
-                <label for="search-input" class="workflow-muted">Sök quiz</label>
+            <div class="workflow-toolbar">
+                <a href="create.php" class="workflow-primary">Skapa quiz</a>
+                <?php if ($myQuizzes): ?>
+                <label for="search-input" class="content-visually-hidden">Sök quiz</label>
                 <input type="search" id="search-input" oninput="filterQuizzes()" placeholder="Sök titel, ämne eller tagg" class="workflow-search">
-                <label for="sort-select" class="workflow-muted">Sortera</label>
+                <label for="sort-select" class="content-visually-hidden">Sortera</label>
                 <select id="sort-select" onchange="sortQuizzes()" class="text-sm px-2 py-1 border border-gray-500 rounded">
                     <option value="created-desc">Nyast först</option>
                     <option value="created-asc">Äldst först</option>
@@ -190,6 +189,8 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
                     <option value="type">Typ</option>
                     <option value="subject">Ämne</option>
                 </select>
+                <?php endif; ?>
+            </div>
         </div>
         <?php if ($tagCloud): ?>
         <details class="workflow-tag-panel" open>
@@ -200,7 +201,6 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
                 <?php endforeach; ?>
             </div>
         </details>
-        <?php endif; ?>
         <?php endif; ?>
         <?php if (empty($myQuizzes)): ?>
             <p class="text-center py-8 text-gray-700">Inga quiz ännu. <a href="create.php" class="text-blue-700 underline">Skapa ditt första</a>.</p>
@@ -241,15 +241,13 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
                         <span class="workflow-badge workflow-badge-type"><?= $typeBadge ?></span>
                         <?php if ($subject): ?><span class="workflow-badge workflow-badge-subject"><?= $subject ?></span><?php endif; ?>
                         <?php if ($tags): foreach (explode(',', $tags) as $tag): $tag = trim($tag); if ($tag): ?>
-                            <span class="workflow-badge workflow-item-tag"><?= $tag ?></span>
+                            <span class="workflow-badge workflow-item-tag" data-tone="<?= crc32($libraryFold(html_entity_decode($tag, ENT_QUOTES, 'UTF-8'))) & 7 ?>" title="<?= $tag ?>"><?= $tag ?></span>
                         <?php endif; endforeach; endif; ?>
                         <?php if ($reviewState!=='published'): ?><span class="workflow-badge workflow-badge-warning"><?= $reviewState==='draft'?'Opublicerat':'Ändringar att granska' ?></span><?php endif; ?>
                         <?php if ($repetitionOn): ?><span class="workflow-badge <?= ($reachedNames && $liveContent) ? 'workflow-badge-active' : 'workflow-badge-warning' ?>"><?= $reachedNames ? ($liveContent ? 'Repetition' : 'Repetition: inte publicerat') : 'Repetition: inte utdelad' ?></span><?php endif; ?>
                     </div>
-                    <div class="workflow-meta">
-                        <?= $itemCount ?> <?= $itemCount === 1 ? ($type === 'glossary' ? 'glosa' : 'fråga') : $itemWord ?><?= $createdDate ? ' &middot; '.htmlspecialchars($createdDate) : '' ?>
-                        &middot; <?= $pupilResults ?> elevsvar<?= $guestResults ? ' &middot; '.$guestResults.($guestResults===1?' oinloggad':' oinloggade') : '' ?>
-                    </div>
+                    <div class="workflow-meta quiz-card-meta">
+                        <span><?= $itemCount ?> <?= $itemCount === 1 ? ($type === 'glossary' ? 'glosa' : 'fråga') : $itemWord ?><?= $createdDate ? ' &middot; '.htmlspecialchars($createdDate) : '' ?></span>
                     <?php if ($reachedNames): ?>
                     <div class="workflow-recipients">
                         <span id="recipients-<?= htmlspecialchars($quiz['id']) ?>">Utdelat till</span>
@@ -259,16 +257,21 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
                             <?php endforeach; ?>
                         </ul>
                     </div>
-                    <?php else: ?><p class="workflow-muted workflow-unassigned">Inte utdelat</p><?php endif; ?>
+                    <?php else: ?><span>Inte utdelat</span><?php endif; ?>
+                        <span><?= $pupilResults ?> elevsvar<?= $guestResults ? ' &middot; '.$guestResults.($guestResults===1?' oinloggad':' oinloggade') : '' ?></span>
+                    </div>
                 </div>
                 <div class="workflow-actions">
-                    <?php if ($canAssign): ?><button type="button" data-assign="<?= htmlspecialchars($quiz['id']) ?>" aria-expanded="false" aria-controls="assign-<?= htmlspecialchars($quiz['id']) ?>" class="workflow-primary">Dela ut</button><?php endif; ?>
-                    <a href="review.php?id=<?= urlencode($quiz['id']) ?>" class="workflow-link"><?= $reviewState==='published'?'Granska':'Granska och publicera' ?></a>
-                    <a href="<?= quizTypeRoute($type)['editor'] ?>?id=<?= urlencode($quiz['id']) ?>" class="workflow-link">Redigera</a>
-                    <a href="stats.php?id=<?= urlencode($quiz['id']) ?>" class="workflow-link">Statistik</a>
+                    <?php if ($reviewState !== 'published' || !$canAssign): ?>
+                    <a href="review.php?id=<?= urlencode($quiz['id']) ?>" class="workflow-primary"<?= $reviewState !== 'published' ? ' aria-label="Granska och publicera"' : '' ?>>Granska</a>
+                    <?php endif; ?>
+                    <?php if ($canAssign): ?><button type="button" data-assign="<?= htmlspecialchars($quiz['id']) ?>" aria-expanded="false" aria-controls="assign-<?= htmlspecialchars($quiz['id']) ?>" class="<?= $reviewState === 'published' ? 'workflow-primary' : 'quiz-card-secondary' ?>">Dela ut</button><?php endif; ?>
+                    <a href="stats.php?id=<?= urlencode($quiz['id']) ?>" class="quiz-card-secondary">Statistik</a>
+                    <a href="<?= quizTypeRoute($type)['editor'] ?>?id=<?= urlencode($quiz['id']) ?>" class="quiz-card-icon" aria-label="Redigera" title="Redigera"><span aria-hidden="true">✎</span></a>
                     <details class="relative" data-more>
                         <summary class="cursor-pointer p-1.5 rounded hover:bg-gray-200 text-gray-700" aria-label="Fler åtgärder för <?= htmlspecialchars($quiz['title']) ?>">&#8943;</summary>
                         <div class="absolute right-0 top-full z-10 mt-1 w-56 rounded-lg border border-gray-300 bg-white p-1 shadow-lg">
+                            <?php if ($reviewState === 'published' && $canAssign): ?><a href="review.php?id=<?= urlencode($quiz['id']) ?>" class="block w-full text-left text-sm px-2 py-1 rounded hover:bg-gray-100">Granska</a><?php endif; ?>
                             <?php if (isset($liveContent['items'])): ?>
                             <button type="button" data-quiz-qr="../student/?quiz=<?= rawurlencode($quiz['id']) ?>" data-quiz-title="<?= htmlspecialchars($storedQuiz['title'], ENT_QUOTES) ?>" onclick="showQrCode(this.dataset.quizQr, this.dataset.quizTitle, true)" class="block w-full text-left text-sm px-2 py-1 rounded hover:bg-gray-100">QR-kod med elevinloggning</button>
                             <?php endif; ?>
