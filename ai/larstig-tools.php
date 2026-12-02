@@ -15,13 +15,15 @@ function trailAiTools(bool $write): array {
             ['document'=>$document,'request_id'=>$text],['document','request_id'],false],
         'larstig_update'=>['Replace current draft; never replace the published version. Use the latest draft revision and a stable request_id.',
             ['id'=>$id,'revision'=>$id,'document'=>$document,'request_id'=>$text],['id','revision','document','request_id'],false],
+        'larstig_upload_image'=>['Upload a PNG, JPG, WebP or GIF (base64, max 5 MB) with the connected teacher as owner. Use the returned image filename in blocks or questions that accept an image file and supply its alt text. Each upload creates a file.',
+            ['base64'=>$text],['base64'],false],
     ];
     $tools = [];
     foreach ($definitions as $name=>[$description,$properties,$required,$readOnly]) {
         if (!$readOnly && !$write) continue;
         $tools[] = ['name'=>$name,'description'=>$description,
             'inputSchema'=>['type'=>'object','properties'=>(object)$properties,'required'=>$required,'additionalProperties'=>false],
-            'annotations'=>['readOnlyHint'=>$readOnly,'destructiveHint'=>false,'idempotentHint'=>true,'openWorldHint'=>false]];
+            'annotations'=>['readOnlyHint'=>$readOnly,'destructiveHint'=>false,'idempotentHint'=>$name!=='larstig_upload_image','openWorldHint'=>false]];
     }
     return $tools;
 }
@@ -45,6 +47,10 @@ function trailAiCall(array $actor, string $name, array $args): array {
             'supported_questions'=>['fact','glossary','sort','order','image_choice'],'note'=>'Submit inline questions or an owned quiz item with a revision. Use placeholders only in drafts. The teacher previews and publishes separately.'];
     }
     $teacher = $actor['teacher_id'];
+    if ($name === 'larstig_upload_image') {
+        aiRequireWrite($actor);
+        return aiUploadImage($args['base64'],$teacher);
+    }
     $id = $args['id'] ?? null;
     if ($id !== null && (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/D',$id))) throw new QuizAiError('Invalid trail id.');
     if ($name === 'larstig_validate' || !$tool['annotations']['readOnlyHint']) {

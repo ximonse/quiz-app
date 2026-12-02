@@ -454,8 +454,9 @@ async function preview(page) {
         return (await response.json()).result;
     }
     const names = async key => (await rpc(key,'tools/list')).tools.map(tool=>tool.name);
-    assert.deepEqual((await names(trailKey)).sort(),['larstig_create','larstig_get','larstig_list','larstig_schema','larstig_update','larstig_validate']);
+    assert.deepEqual((await names(trailKey)).sort(),['larstig_create','larstig_get','larstig_list','larstig_schema','larstig_update','larstig_upload_image','larstig_validate']);
     assert.equal((await names(quizKey)).some(name=>name.startsWith('larstig_')),false);
+    assert.ok((await names(quizKey)).includes('quiz_update_tags'));
     assert.equal((await teacher.request.get(fixture.base + '/api/ai.php',{
         headers:{Authorization:'Bearer '+trailKey}
     })).status(),403);
@@ -465,6 +466,14 @@ async function preview(page) {
     assert.equal(schema.schema.properties.schemaVersion.const,1);
     const example = JSON.parse(fs.readFileSync(path.join(fixture.root,'docs/larstig/examples/havarmen.json'),'utf8'));
     assert.equal((await call('larstig_validate',{document:example})).structuredContent.valid,true);
+    const base64 = fs.readFileSync(path.join(fixture.dir,'data/images',image)).toString('base64');
+    const uploaded = (await call('larstig_upload_image',{base64})).structuredContent;
+    assert.ok(fs.existsSync(path.join(fixture.dir,'data/images',uploaded.image)));
+    const taggedQuiz = (await rpc(quizKey,'tools/call',{name:'quiz_get',arguments:{id:'q_fact'}})).structuredContent;
+    const tagUpdate = await rpc(quizKey,'tools/call',{name:'quiz_update_tags',arguments:{
+        id:taggedQuiz.id,revision:taggedQuiz.revision,request_id:'tag-synthetic-quiz',add:['MCP-test']
+    }});
+    assert.ok(tagUpdate.structuredContent.tags.split(', ').includes('MCP-test'));
     const created = (await call('larstig_create',{document:sample,request_id:'create-one'})).structuredContent;
     assert.equal(created.status,'draft');
     assert.deepEqual((await call('larstig_create',{document:sample,request_id:'create-one'})).structuredContent,created);

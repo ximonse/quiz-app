@@ -34,19 +34,23 @@ function aiTools(bool $write = true): array {
          'kind'=>['type'=>'string','enum'=>['quiz','cards','deck'],'description'=>'quiz for a quiz, cards or deck for flashcards. PDF material is handed out in the app only.'],
          'content_id'=>$string,'request_id'=>$string],
         ['target_type','target_id','kind','content_id','request_id'],false];
+    $tagList = ['type'=>'array','items'=>$string,'maxItems'=>50];
+    $definitions['quiz_update_tags']=['Add or remove tags on one owned quiz without replacing its questions, settings or other metadata. Read quiz_get for the revision. Supply add, remove, or both. Tag matching ignores case. Saves for review and returns the resulting tags and review_url. Reuse request_id on retry.',
+        ['id'=>$string,'revision'=>$string,'request_id'=>$string,'add'=>$tagList,'remove'=>$tagList],
+        ['id','revision','request_id'],false];
     $tools=[];
     foreach ($definitions as $name=>$d) {
         if (!$write && !$d[3]) continue;
         $tools[]=['name'=>$name,'description'=>$d[0],
             'inputSchema'=>['type'=>'object','properties'=>$d[1],'required'=>$d[2],'additionalProperties'=>false],
-            'annotations'=>['readOnlyHint'=>$d[3],'destructiveHint'=>in_array($name,['quiz_update','quiz_assign'],true),'idempotentHint'=>$name!=='quiz_upload_image','openWorldHint'=>false]];
+            'annotations'=>['readOnlyHint'=>$d[3],'destructiveHint'=>in_array($name,['quiz_update','quiz_update_tags','quiz_assign'],true),'idempotentHint'=>$name!=='quiz_upload_image','openWorldHint'=>false]];
     }
     return $tools;
 }
 function aiCall(array $actor, string $name, array $args): array {
     $tool = null;
     foreach (aiTools() as $candidate) if ($candidate['name'] === $name) $tool = $candidate;
-    if (!$tool) throw new QuizAiError('Unknown tool. Use quiz_search, quiz_get, quiz_preview, quiz_create, quiz_update, quiz_upload_image, quiz_publish, quiz_classes or quiz_assign.',404);
+    if (!$tool) throw new QuizAiError('Unknown tool. Use tools/list for the available tools.',404);
     if (array_diff(array_keys($args),array_keys($tool['inputSchema']['properties']))) throw new QuizAiError('Unknown tool arguments.');
     foreach ($tool['inputSchema']['required'] as $required) if (!array_key_exists($required,$args)) throw new QuizAiError("Missing $required.");
     switch ($name) {
@@ -58,15 +62,13 @@ function aiCall(array $actor, string $name, array $args): array {
             return ['quiz'=>$doc,'markdown'=>aiMarkdown($doc),'saved'=>false];
         case 'quiz_create': return aiSave($actor,$args,true);
         case 'quiz_update': return aiSave($actor,$args,false);
+        case 'quiz_update_tags': return aiUpdateTags($actor,$args);
         case 'quiz_publish': return aiPublish($actor,$args);
         case 'quiz_classes': return aiClassroomList($actor);
         case 'quiz_assign': return aiClassroomAssign($actor,$args);
         case 'quiz_upload_image':
             aiRequireWrite($actor);
-            if (!is_string($args['base64']) || strlen($args['base64']) > 7*1024*1024) throw new QuizAiError('Image exceeds 5 MB.',413);
-            $bytes=base64_decode($args['base64'],true);
-            if ($bytes===false) throw new QuizAiError('Invalid base64 image.');
-            return aiStoreImage($bytes,$actor['teacher_id']);
+            return aiUploadImage($args['base64'],$actor['teacher_id']);
     }
     throw new QuizAiError('Unknown tool.');
 }

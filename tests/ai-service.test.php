@@ -309,4 +309,35 @@ check($annotated['quiz_classes']['readOnlyHint']===true,'quiz_classes is not fla
 $names=array_column(aiTools(false),'name');
 check(!in_array('quiz_assign',$names,true) && in_array('quiz_classes',$names,true),'A read-only connection is offered the wrong classroom tools.');
 
+// Tag-only updates preserve pending edits and legacy content and are safe to retry.
+$tagBase=aiCall($actor,'quiz_get',['id'=>$legacy['id']]);
+$tagBase['quiz']['title']='Pågående titeländring';
+$tagBase['quiz']['tags']='År 6, Teknik';
+$tagDraft=aiCall($actor,'quiz_update',['id'=>$legacy['id'],'revision'=>$tagBase['revision'],
+    'quiz'=>$tagBase['quiz'],'request_id'=>'tag-draft-setup']);
+$tagArgs=['id'=>$legacy['id'],'revision'=>$tagDraft['revision'],'request_id'=>'tag-update-001',
+    'add'=>['teknik','Enkla maskiner'],'remove'=>['år 6']];
+rejects(fn()=>aiCall($readonly,'quiz_update_tags',$tagArgs),403);
+rejects(fn()=>aiCall($other,'quiz_update_tags',$tagArgs),404);
+check(!in_array('quiz_update_tags',$names,true),'A read-only connection can discover the tag write tool.');
+$tagged=aiCall($actor,'quiz_update_tags',$tagArgs);
+$afterTags=aiCall($actor,'quiz_get',['id'=>$legacy['id']]);
+check($tagged['tags']==='Teknik, Enkla maskiner' && $tagged['publication']==='pending','Unexpected tags or publication state.');
+check($afterTags['quiz']===array_replace($tagDraft['quiz'],['tags'=>$tagged['tags']]),'Tag update changed other fields.');
+check(empty(aiRead(QUIZZES_FILE)[$legacy['id']]['tags']),'Tag update changed the published quiz.');
+check(aiCall($actor,'quiz_update_tags',$tagArgs)===$tagged,'Tag retry changed the review version.');
+rejects(fn()=>aiCall($actor,'quiz_update_tags',array_replace($tagArgs,['add'=>['Other']])),409);
+rejects(fn()=>aiCall($actor,'quiz_update_tags',array_replace($tagArgs,['request_id'=>'tag-update-002'])),409);
+rejects(fn()=>aiCall($actor,'quiz_update_tags',array_replace($tagArgs,['add'=>['A,B']])),400);
+
+require $fixture.'/ai/larstig-tools.php';
+$trailNames=array_column(trailAiTools(false),'name');
+check(!in_array('larstig_upload_image',$trailNames,true),'A read-only Lärstig connection can discover image uploads.');
+rejects(fn()=>trailAiCall($readonly,'larstig_upload_image',['base64'=>base64_encode($png)]),404);
+rejects(fn()=>trailAiCall($actor,'larstig_upload_image',['base64'=>'!invalid']),400);
+$trailImage=trailAiCall($actor,'larstig_upload_image',['base64'=>base64_encode($png)]);
+$trailAsset=['file'=>$trailImage['image'],'alt'=>'En ramp'];
+check(aiValidateImage($trailAsset,$actor['teacher_id'])===$trailAsset,'Lärstig upload did not retain image ownership.');
+rejects(fn()=>aiValidateImage($trailAsset,$other['teacher_id']),400);
+
 echo "PASS: $passed service checks, including publication, draft isolation, ownership, retries, conflicts, image choices, sort and order quizzes, the settings drift guard, classroom listing and assignment, and legacy edits.\n";
