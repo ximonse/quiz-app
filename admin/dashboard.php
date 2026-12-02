@@ -192,9 +192,14 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
                 </select>
         </div>
         <?php if ($tagCloud): ?>
-        <div class="workflow-tags" id="tag-cloud">
-            <?php foreach ($tagCloud as $key => $entry): ?><button type="button" class="workflow-tag" data-tag="<?= htmlspecialchars($key) ?>" aria-pressed="false" onclick="pickTag(this)"><?= htmlspecialchars($entry['label']) ?> <span><?= (int)$entry['count'] ?></span></button><?php endforeach; ?>
-        </div>
+        <details class="workflow-tag-panel" open>
+            <summary>Taggar<span id="active-tag-label" class="workflow-muted"></span></summary>
+            <div class="workflow-tags" id="tag-cloud">
+                <?php foreach ($tagCloud as $key => $entry): ?>
+                    <button type="button" class="workflow-tag" data-tag="<?= htmlspecialchars($key) ?>" data-label="<?= htmlspecialchars($entry['label']) ?>" aria-pressed="false" onclick="pickTag(this)"><?= htmlspecialchars($entry['label']) ?> <span><?= (int)$entry['count'] ?></span></button>
+                <?php endforeach; ?>
+            </div>
+        </details>
         <?php endif; ?>
         <?php endif; ?>
         <?php if (empty($myQuizzes)): ?>
@@ -456,6 +461,11 @@ function filterQuizzes() {
     }
     document.getElementById('quiz-count').textContent = visible;
     document.getElementById('quiz-no-results').hidden = visible > 0;
+    const activeTagLabel = document.getElementById('active-tag-label');
+    if (activeTagLabel) {
+        const label = document.querySelector('#tag-cloud [aria-pressed="true"]')?.dataset.label;
+        activeTagLabel.textContent = label ? ' · ' + label : '';
+    }
     updateLibraryUrl();
 }
 

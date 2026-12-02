@@ -123,12 +123,25 @@ async function preview(page) {
     const badgeColors = await sortCard.locator('.workflow-badge').evaluateAll(badges =>
         badges.slice(0,2).map(badge=>getComputedStyle(badge).backgroundColor));
     assert.deepEqual(badgeColors,['rgb(238, 229, 255)','rgb(225, 233, 255)']);
+    const tagSummary = teacher.locator('.workflow-tag-panel > summary');
+    assert.equal(await libraryTag.isVisible(),true);
     await teacher.screenshot({path:shot('larstig-admin-library.png')});
     await libraryTag.click();
     assert.equal(await libraryTag.getAttribute('aria-pressed'),'true');
     assert.equal(await sortQuizTitle.isVisible(),true);
     assert.equal(await factQuizTitle.isVisible(),false);
+    await tagSummary.press('Space');
+    assert.equal(await libraryTag.isVisible(),false);
+    assert.equal(await sortQuizTitle.isVisible(),true);
+    assert.equal(await factQuizTitle.isVisible(),false);
+    assert.equal(await tagSummary.innerText(),'Taggar · Ritning');
+    await teacher.screenshot({path:shot('larstig-admin-library-tags-collapsed.png')});
+    await tagSummary.click();
+    assert.equal(await libraryTag.isVisible(),true);
+    assert.equal(await libraryTag.getAttribute('aria-pressed'),'true');
+    await tagSummary.click();
     await teacher.reload();
+    assert.equal(await libraryTag.isVisible(),true);
     assert.equal(await libraryTag.getAttribute('aria-pressed'),'true');
     await libraryTag.click();
     await librarySearch.fill('ritningsprov');
