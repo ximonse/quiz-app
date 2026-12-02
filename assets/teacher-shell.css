@@ -123,8 +123,19 @@ body.teacher-workflow{background:#f3f5f8;color:#1f2937;font:16px/1.45 system-ui,
 #quiz-list > .workflow-item{background:#f8fafd;border:1px solid #dbe2ec;border-radius:8px;
   padding:10px 12px;margin:6px 0}
 #quiz-list > .workflow-item[hidden]{display:none}
-#quiz-list .workflow-item-tag{background:#e8eefb;color:#294a83;border-radius:999px;
-  padding:1px 7px;font-size:13px}
+#quiz-list .workflow-item-heading{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;margin-bottom:3px}
+#quiz-list .workflow-badge{border-radius:999px;padding:1px 7px;font-size:13px;line-height:1.45}
+#quiz-list .workflow-badge-type{background:#eee5ff;color:#512390}
+#quiz-list .workflow-badge-subject{background:#e1e9ff;color:#283e91}
+#quiz-list .workflow-item-tag{background:#e7f0ff;color:#294a83}
+#quiz-list .workflow-badge-active{background:#d9f6e5;color:#16613b}
+#quiz-list .workflow-badge-warning{background:#fff0c7;color:#764600}
+#quiz-list .workflow-recipients{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 9px;
+  margin-top:3px;font-size:14px;color:#526176}
+#quiz-list .workflow-recipients ul{display:flex;flex-wrap:wrap;gap:2px 12px;
+  list-style:none;padding:0;margin:0}
+#quiz-list .workflow-recipients strong{color:#24364e;font-weight:700}
+#quiz-list .workflow-unassigned{margin:3px 0 0}
 .teacher-workflow .workflow-tags{display:flex;flex-wrap:wrap;gap:4px 6px;margin:0 0 8px}
 .teacher-workflow .workflow-tag{font:inherit;font-size:13px;line-height:1.35;padding:1px 9px;border-radius:999px;
   border:1px solid #c7d2fe;background:#eef2ff;color:#3730a3;cursor:pointer}
