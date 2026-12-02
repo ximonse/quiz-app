@@ -32,6 +32,9 @@ check(!in_array('approved',aiTools()[3]['inputSchema']['required'],true),'AI cre
 rejects(fn()=>aiCall($readonly,'quiz_create',$args),403);
 $preview=aiCall($actor,'quiz_preview',['quiz'=>$quiz]);
 check(!$preview['saved'] && count(aiRead(QUIZZES_FILE))===0,'Preview saved data.');
+$tagQuiz=array_replace($quiz,['tags'=>"Årskurs 5; Enkla maskiner\n#NO#Teknik, årskurs 5"]);
+$tagPreview=aiCall($actor,'quiz_preview',['quiz'=>$tagQuiz]);
+check($tagPreview['quiz']['tags']==='Årskurs 5,Enkla maskiner,#NO,#Teknik','Quiz tags lost separators, phrases or case-insensitive deduplication.');
 $created=aiCall($actor,'quiz_create',$args);
 check($created['student_url']===null && $created['publication']==='draft' && str_contains($created['review_url'],'/admin/review.php?id=q_'),'New quiz was published instead of saved for review.');
 rejects(fn()=>aiStudentQuiz(aiRead(QUIZZES_FILE)[$created['id']]),403);
@@ -329,6 +332,19 @@ check(aiCall($actor,'quiz_update_tags',$tagArgs)===$tagged,'Tag retry changed th
 rejects(fn()=>aiCall($actor,'quiz_update_tags',array_replace($tagArgs,['add'=>['Other']])),409);
 rejects(fn()=>aiCall($actor,'quiz_update_tags',array_replace($tagArgs,['request_id'=>'tag-update-002'])),409);
 rejects(fn()=>aiCall($actor,'quiz_update_tags',array_replace($tagArgs,['add'=>['A,B']])),400);
+$oldTagArgs=['quiz'=>array_replace($quiz,['tags'=>"År 6; Teknik\nteknik"]),'request_id'=>'old-tag-request'];
+$oldTagDraft=aiCall($actor,'quiz_create',$oldTagArgs);
+$oldTagDocument=array_replace($oldTagDraft['quiz'],['tags'=>$oldTagArgs['quiz']['tags']]);
+aiUpdate(QUIZZES_FILE,function (&$quizzes) use ($oldTagDraft,$oldTagDocument) {
+    $item=&$quizzes[$oldTagDraft['id']];
+    $item['tags']=$oldTagDocument['tags'];
+    $item['ai_requests']['old-tag-request']['hash']=hash('sha256',json_encode($oldTagDocument,JSON_THROW_ON_ERROR));
+});
+check(aiCall($actor,'quiz_create',$oldTagArgs)['id']===$oldTagDraft['id'],'Tag normalization broke a prior create retry.');
+$oldTagDraft=aiCall($actor,'quiz_get',['id'=>$oldTagDraft['id']]);
+$updatedOldTags=aiCall($actor,'quiz_update_tags',['id'=>$oldTagDraft['id'],'revision'=>$oldTagDraft['revision'],
+    'remove'=>['TEKNIK'],'add'=>['Enkla maskiner'],'request_id'=>'old-tag-edit']);
+check($updatedOldTags['tags']==='År 6, Enkla maskiner','Tag tool and library disagree about legacy separators or duplicate tags.');
 
 require $fixture.'/ai/larstig-tools.php';
 $trailNames=array_column(trailAiTools(false),'name');

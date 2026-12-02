@@ -124,13 +124,16 @@ function aiSave(array $actor, array $args, bool $create): array {
     $requestId = aiText($args['request_id'] ?? '', 'request_id', 100);
     if (!preg_match('/^[A-Za-z0-9_-]{8,100}$/D', $requestId)) throw new QuizAiError('Use a unique request_id of 8-100 letters, digits, underscores or hyphens.');
     $requestHash = hash('sha256', json_encode($doc, JSON_THROW_ON_ERROR));
+    $previousRequestHash = hash('sha256', json_encode(array_replace($doc, [
+        'tags'=>trim($args['quiz']['tags'] ?? ''),
+    ]), JSON_THROW_ON_ERROR));
     $id = $create ? 'q_' . bin2hex(random_bytes(8)) : aiText($args['id'] ?? '', 'id', 100);
     $revision = $create ? '' : aiText($args['revision'] ?? '', 'revision', 64);
-    return aiUpdate(QUIZZES_FILE, function (&$quizzes) use ($actor,$doc,$requestId,$requestHash,$id,$revision,$create,$legacy) {
+    return aiUpdate(QUIZZES_FILE, function (&$quizzes) use ($actor,$doc,$requestId,$requestHash,$previousRequestHash,$id,$revision,$create,$legacy) {
         foreach ($quizzes as $prior) {
             $receipt = $prior['ai_requests'][$requestId] ?? null;
             if (($prior['teacher_id'] ?? '') === $actor['teacher_id'] && $receipt) {
-                if ($receipt['hash'] !== $requestHash || $receipt['create'] !== $create || (!$create && $prior['id'] !== $id))
+                if (!in_array($receipt['hash'],[$requestHash,$previousRequestHash],true) || $receipt['create'] !== $create || (!$create && $prior['id'] !== $id))
                     throw new QuizAiError('request_id was already used for different content.', 409);
                 return aiView($prior);
             }
@@ -162,7 +165,8 @@ function aiUpdateTags(array $actor, array $args): array {
             throw new QuizAiError("$field must be a list of up to 50 tags.");
         return array_map(static function ($label) use ($field): string {
             $tag = aiText($label, "$field tag", 500);
-            if (str_contains($tag, ',')) throw new QuizAiError('Provide each tag as a separate label.');
+            if (array_values(quizTagLabels($tag)) !== [$tag])
+                throw new QuizAiError('Provide each tag as a separate label.');
             return $tag;
         }, $value);
     };
@@ -187,21 +191,13 @@ function aiUpdateTags(array $actor, array $args): array {
         if (!hash_equals(aiRevision($quiz), $revision))
             throw new QuizAiError('Quiz changed since it was read. Read it again before saving tags.', 409);
 
-        $tags = array_values(array_filter(
-            array_map('trim', explode(',', (string)(aiEffectiveQuiz($quiz)['tags'] ?? ''))),
-            static fn(string $tag): bool => $tag !== ''
-        ));
-        $match = static fn(string $label, string $tag): bool =>
-            preg_match('/\A'.preg_quote($label, '/').'\z/iu', $tag) === 1;
+        $tags = quizTagLabels((string)(aiEffectiveQuiz($quiz)['tags'] ?? ''));
         $edited = $tags;
         foreach ($remove as $label) {
-            $edited = array_values(array_filter($edited, static fn(string $tag): bool => !$match($label, $tag)));
+            unset($edited[quizTagKey($label)]);
         }
         foreach ($add as $label) {
-            foreach ($edited as $tag) {
-                if ($match($label, $tag)) continue 2;
-            }
-            $edited[] = $label;
+            $edited[quizTagKey($label)] ??= $label;
         }
         if ($edited !== $tags) {
             $text = aiText(implode(', ', $edited), 'tags', 500, false);

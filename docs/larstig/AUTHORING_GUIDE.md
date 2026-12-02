@@ -1,5 +1,7 @@
 # Författa en lärstig
 
+**För Simon ska textutkastet visas direkt i chatten först.** Visa elevtexter, instruktioner, bild- eller filmförslag, de exakta frågorna och alla svarsalternativ i elevens ordning. Skriv frågorna så att det framgår vad eleven ska titta på, välja eller förklara. Vänta tills Simon har godkänt textutkastet innan du skapar eller importerar ett apputkast. Visa ändrade texter och frågor på samma sätt före innehållsändringar i ett befintligt apputkast. Detta gäller både i lärargränssnittet och via `larstig_create` eller `larstig_update`.
+
 1. Formulera lärandeobjektet som en förändring i vad eleven ska kunna urskilja, förklara eller göra. Skriv vilka aspekter som kan vara svåra att få syn på för just målgruppen.
 2. Fördela arbetet i pedagogiskt meningsfulla moment. Varje moment ska ge svar på vad eleven ska göra, hur mycket, när det är klart och vad som följer. Lägg momentets instruktion, illustration och fråga nära varandra. Visa varför momenten hör ihop.
 3. Skriv korta instruktioner. Använd en konkret handling per punkt och lägg material, mått och kriterier där eleven behöver dem. Lägg frågor och arbetssteg som hör till en film efter filmblocket i samma moment. Markera fördjupning som valfri i arbetslistan. Förklara begrepp nära första användningen. Ge illustrationer en funktion och beskriv den väsentliga informationen i alttext och bildtext. Läs instruktionen högt för att kontrollera att den fungerar även utan visuell ledtråd.
