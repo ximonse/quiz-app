@@ -98,6 +98,8 @@
 .larstig .ls-icon { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .larstig .ls-listen, .larstig .ls-extras summary { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 6px; background: transparent; color: #315d82; cursor: pointer; }
 .larstig .ls-listen:hover, .larstig .ls-extras summary:hover { background: var(--ls-subtle); }
+.larstig .ls-listen[aria-pressed="true"] .ls-sound-off,
+.larstig .ls-listen[aria-pressed="false"] .ls-sound-on { display: none; }
 .larstig .ls-extras summary::-webkit-details-marker { display: none; }
 .larstig .ls-extras[open] summary svg path { d: path("M5 12h14"); }
 .larstig .ls-film { margin-bottom: 20px; }

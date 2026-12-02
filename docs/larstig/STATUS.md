@@ -24,9 +24,11 @@ Ett arbetsblock kan visa högst tre punkter samtidigt som standard, med ett val 
 
 ## Elevvyn efter lärarens genomgång
 
-Stegraden använder typikoner och färg för aktuellt moment. En högtalarikon läser aktuellt sidinnehåll och långt tryck läser en enskild text. Arbetslistors fördjupning öppnas med plus. Checklistor, svar och omförsök sparas på plats med fortsatt servervalidering. Film visas ovanför tillhörande frågor och arbetssteg. Ritningsexemplets filmklipp är platshållare.
+Stegraden använder typikoner och färg för aktuellt moment. Högtalarikonen slår uppläsningen av eller på med samma ljudinställning som Quiz. När uppläsningen är på läser ett långt tryck upp den valda texten. Arbetslistors fördjupning öppnas med plus. Checklistor, svar och omförsök sparas på plats med fortsatt servervalidering. Film visas ovanför tillhörande frågor och arbetssteg. Ritningsexemplets filmklipp är platshållare.
 
 Det syntetiska Chromium-provet gick igenom och verifierade bland annat att en filmspelare finns kvar vid svar på sorteringsfrågan, att arbetsstegen öppnas i ordning och att en valfri punkt kan sparas från plusmenyn.
+
+Uppläsningens av/på-läge och långa tryck kontrolleras i det lokala Chromium-provet med syntetisk talsyntes. Ljudet på en fysisk iPad återstår att prova.
 
 Nästa-knappen visas även när ett svar eller arbetssteg återstår. Elevvyn har större instruktionstext, tydligare nedtoning och vänsterställd tillbaka-knapp. Gör-moment kan välja bland fem ikoner via utkastets JSON.
 

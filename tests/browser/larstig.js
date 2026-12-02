@@ -456,7 +456,7 @@ async function preview(page) {
         {id:'snapshot',type:'question',source:{kind:'quiz_item',quizId:'q_fact',revision:quizSource.revision,itemIndex:0}},
         {id:'sort-film',type:'video',title:'Kort demonstration',instruction:'Titta på kanten.',
             resource:{kind:'link',url:'https://example.invalid/synthetic-movie.mp4'}},
-        question('sort','sort',{question:'Sortera delarna.',fields:[{id:'pivot',title:'Stödpunkt'}],
+        question('sort','sort',{question:'Sortera delarna.',fields:[{id:'pivot',title:'Stödpunkt',text:'Där hävarmen vilar.'}],
             objects:[{id:'wheel',text:'Hjulaxeln',field:'pivot'},{id:'grip',text:'Handtag',field:null}]}),
         question('order','order',{question:'Lägg dem i ordning.',objects:[{id:'start',text:'Först'},{id:'end',text:'Sist'}]}),
         question('pictures','image_choice',{question:'Välj bilden som stämmer.',choices:[
@@ -481,18 +481,37 @@ async function preview(page) {
     await teacher.setViewportSize({width:390,height:540});
     await teacher.evaluate(() => {
         window.spoken = [];
-        window.speakText = text => window.spoken.push(text);
+        window.speechSynthesis.speak = utterance => {
+            if (utterance.text.trim()) window.spoken.push(utterance.text);
+        };
     });
-    await teacher.getByRole('button',{name:'Läs upp sidan'}).click();
-    assert.match(await teacher.evaluate(() => window.spoken[0]),/Kort demonstration.*Sortera delarna/);
+    const readToggle = teacher.getByRole('button',{name:'Uppläsning',exact:true});
+    assert.equal(await readToggle.getAttribute('aria-pressed'),'true');
+    await readToggle.click();
+    assert.equal(await readToggle.getAttribute('aria-pressed'),'false');
+    assert.equal(await readToggle.locator('.ls-sound-off').isVisible(),true);
     const prompt = teacher.getByRole('heading',{name:'Sortera delarna.'});
-    await prompt.scrollIntoViewIfNeeded();
-    const box = await prompt.boundingBox();
-    await teacher.mouse.move(box.x + 8, box.y + 8);
-    await teacher.mouse.down();
-    await teacher.waitForFunction(() => window.spoken.length === 2);
-    await teacher.mouse.up();
-    assert.equal(await teacher.evaluate(() => window.spoken[1]),'Sortera delarna.');
+    async function holdText(locator) {
+        await locator.scrollIntoViewIfNeeded();
+        const box = await locator.boundingBox();
+        await teacher.mouse.move(box.x + 8, box.y + 8);
+        await teacher.mouse.down();
+        // Include the hold threshold and the voice initialization delay.
+        await teacher.waitForTimeout(1450);
+        await teacher.mouse.up();
+    }
+    await holdText(prompt);
+    await holdText(teacher.getByRole('button',{name:'Hjulaxeln'}));
+    assert.deepEqual(await teacher.evaluate(() => window.spoken),[]);
+    await readToggle.click();
+    assert.equal(await readToggle.getAttribute('aria-pressed'),'true');
+    assert.equal(await readToggle.locator('.ls-sound-on').isVisible(),true);
+    await teacher.screenshot({path:shot('larstig-read-toggle.png'),fullPage:false});
+    await holdText(prompt);
+    await holdText(teacher.getByRole('button',{name:'Hjulaxeln'}));
+    await holdText(teacher.getByRole('heading',{name:'Stödpunkt',exact:true}));
+    assert.deepEqual(await teacher.evaluate(() => window.spoken),['Sortera delarna.','Hjulaxeln','Stödpunkt']);
+    assert.equal(await teacher.getByRole('button',{name:'Hjulaxeln'}).getAttribute('aria-pressed'),'false');
     const check = teacher.getByRole('button',{name:'Kontrollera svaret'});
     await check.scrollIntoViewIfNeeded();
     const beforeAnswer = await teacher.evaluate(() => scrollY);
