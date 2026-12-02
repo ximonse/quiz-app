@@ -21,7 +21,7 @@ function sortFieldNode(field, speak) {
     if (field.image) head.append(sortImageNode(field.image));
     if (field.title) { const h = document.createElement('h3'); h.textContent = field.title; head.append(h); }
     if (field.text) { const p = document.createElement('p'); p.textContent = field.text; head.append(p); }
-    attachLongPress(head, () => speak(sortText(field)));
+    if (speak) attachLongPress(head, () => speak(sortText(field)));
     const zone = document.createElement('div'); zone.className = 'sort-zone'; zone.dataset.field = field.id; zone.tabIndex = 0;
     zone.setAttribute('aria-label', 'Fält: ' + sortText(field));
     wrap.append(head, zone); return wrap;

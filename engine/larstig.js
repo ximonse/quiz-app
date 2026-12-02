@@ -1,20 +1,23 @@
-const readingSelector = 'h1, h2, h3, p, li:not(.ls-step):not(:has(label)), figcaption, #trail-materials label, #trail-choice button, .ls-feedback strong, .order-labels span, .sort-object';
+const readingSelector = 'h1, h2, h3, p, li:not(.ls-step):not(:has(label)), figcaption, .ls-media img[alt], .sort-field-head img[alt], .ls-support summary, #trail-materials label, #trail-choice button, .ls-feedback strong, .order-labels span';
 function markReadableText() {
     document.querySelectorAll(readingSelector).forEach(element => {
-        if (element.closest('li.ls-step')) return;
-        const spoken = element.textContent.trim() || element.getAttribute('aria-label');
+        if (element.closest('.ls-step')) return;
+        const spoken = element.textContent.trim() || element.getAttribute('alt') || element.getAttribute('aria-label');
         if (spoken && !element.dataset.speak) element.dataset.speak = spoken;
     });
 }
 new MutationObserver(markReadableText).observe(document.querySelector('.ls-card'), {childList: true, subtree: true});
 markReadableText();
-document.getElementById('trail-read').addEventListener('click', () => {
-    const visible = document.querySelectorAll('h1, .ls-card [data-speak], .ls-card img[alt]');
-    const text = [...visible].filter(element => element.getClientRects().length &&
-        !element.closest('[data-speak] [data-speak]') &&
-        (!element.matches('img') || !element.closest('[data-speak]')))
-        .map(element => element.dataset.speak || element.alt).filter(Boolean).join('. ');
-    speakText(text, 'sv', true);
+const readToggle = document.getElementById('trail-read');
+function syncReadToggle(muted) {
+    readToggle.setAttribute('aria-pressed', String(!muted));
+    readToggle.title = muted ? 'Slå på uppläsning' : 'Stäng av uppläsning';
+}
+syncReadToggle(ttsIsMuted());
+readToggle.addEventListener('click', () => {
+    const muted = readToggle.getAttribute('aria-pressed') === 'true';
+    ttsSetMuted(muted);
+    syncReadToggle(muted);
 });
 const steps = document.querySelector('.ls-steps');
 const activeStep = steps.querySelector('[aria-current="step"]');
@@ -105,10 +108,10 @@ function initTrailForm(trailForm) {
             const fields = root.querySelector('.sort-fields');
             const line = root.querySelector('.order-line');
             const tray = root.querySelector('.sort-tray');
-            const speak = text => speakText(text, 'sv', true);
-            if (fields) fields.replaceChildren(...question.fields.map(field => sortFieldNode(field, speak)));
+            if (fields) fields.replaceChildren(...question.fields.map(field => sortFieldNode(field)));
             tray.replaceChildren(...question.objects.map(sortObjectNode));
-            const board = DragBoard({root, containerSelector: '[data-field]', onSpeak: object => speak(object.getAttribute('aria-label'))});
+            const board = DragBoard({root, containerSelector: '[data-field]',
+                onSpeak: object => speakText(object.getAttribute('aria-label'), 'sv')});
             if (question.feedback) {
                 for (const id of question.feedback.order || []) {
                     line.append(tray.querySelector(`[data-id="${CSS.escape(id)}"]`));

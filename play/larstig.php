@@ -160,7 +160,7 @@ $readText = match ($block['type']) {
 <?php if ($usesBoard): ?><link rel="stylesheet" href="../engine/sort.css"><?php endif; ?>
 <body class="larstig"><main class="ls-shell">
 <header class="ls-header"><h1><?= $escape($document['title']) ?></h1>
-<button type="button" class="ls-listen" id="trail-read" aria-label="Läs upp sidan" title="Läs upp sidan"><?= $icon('<path d="M3 9v6h4l5 4V5L7 9zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/>') ?></button>
+<button type="button" class="ls-listen" id="trail-read" aria-label="Uppläsning" aria-pressed="true"><?= $icon('<path d="M3 9v6h4l5 4V5L7 9z"/><path class="ls-sound-on" d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/><path class="ls-sound-off" d="m16 9 6 6m0-6-6 6"/>') ?></button>
 <?php if ($preview): ?><a href="../admin/larstig.php?id=<?= $id ?>">Till utkastet</a><?php endif; ?></header>
 <?php if ($preview): ?><p role="status">Förhandsgranskning</p><?php endif; ?>
 <ol class="ls-steps" aria-label="Arbetsmoment">
@@ -351,7 +351,7 @@ Du kan välja ett föremål med Enter eller mellanslag och sedan välja plats.</
 <script src="../engine/hold-speak.js"></script>
 <?php if ($usesBoard && !$revisiting): ?>
 <script src="../engine/drag-board.js"></script>
-<script src="../engine/sort-board.js"></script>
+<script src="../engine/sort-board.js?v=<?= filemtime(__DIR__.'/../engine/sort-board.js') ?>"></script>
 <?php elseif ($isPicture && !$revisiting): ?>
 <script src="../engine/picture-choice.js"></script>
 <?php elseif ($isQuestion && !$revisiting): ?>
