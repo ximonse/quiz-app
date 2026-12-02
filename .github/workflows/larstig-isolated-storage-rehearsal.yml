@@ -1,0 +1,62 @@
+name: Isolated production storage rehearsal
+on:
+  push:
+    branches: [codex/larstig-hosting-test]
+    paths: [.github/workflows/larstig-isolated-storage-rehearsal.yml]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: sudo apt-get update && sudo apt-get install -y lftp
+      - name: Rehearse Apache protection and SQLite restore in a new disposable directory
+        env:
+          SFTP_HOST: ${{ secrets.SFTP_HOST }}
+          SFTP_USER: ${{ secrets.SFTP_USER }}
+          LFTP_PASSWORD: ${{ secrets.SFTP_PASS }}
+          SFTP_PORT: ${{ secrets.SFTP_PORT }}
+          STAGE_PASSWORD: ${{ secrets.LARSTIG_TEST_ACCESS }}
+        run: |
+          set -euo pipefail
+          key="larstig-rehearsal-$GITHUB_RUN_ID"
+          web=/customers/a/b/a/ximon.se/httpd.www
+          dir="$web/quiz-app/data/$key"
+          stage="$web/quiz-larstig-test-261201/$key"
+          cookie="$(printf %s "$STAGE_PASSWORD" | sha256sum | cut -d' ' -f1)"
+          echo "::add-mask::$cookie"
+          sftp() {
+            lftp -c "set cmd:fail-exit yes; set net:max-retries 1; set net:timeout 15; set sftp:auto-confirm yes; open --env-password -u \"$SFTP_USER\" -p \"$SFTP_PORT\" \"sftp://$SFTP_HOST\"; $1"
+          }
+          sftp "mkdir $dir"
+          trap 'sftp "rm -f $dir/.htaccess $dir/synthetic.sqlite3 $dir/synthetic.sqlite3-wal $dir/synthetic.sqlite3-shm $dir/synthetic.sqlite3-journal $dir/backup.sqlite3; rmdir $dir" >/dev/null 2>&1 || true' EXIT
+          sftp "mkdir $stage"
+          trap 'sftp "rm -f $stage/probe.php; rmdir $stage; rm -f $dir/.htaccess $dir/synthetic.sqlite3 $dir/synthetic.sqlite3-wal $dir/synthetic.sqlite3-shm $dir/synthetic.sqlite3-journal $dir/backup.sqlite3; rmdir $dir" >/dev/null 2>&1 || true' EXIT
+          printf 'Require all denied\n' > rules
+          printf 'synthetic marker\n' > marker
+          cat > probe.php <<'PHP'
+          <?php
+          header('Cache-Control: no-store');
+          $dir = realpath(__DIR__.'/../../quiz-app/data/'.basename(__DIR__));
+          if (!$dir || !is_writable($dir)) { http_response_code(500); exit('Disposable directory is not writable by PHP'); }
+          $db = new PDO('sqlite:'.$dir.'/synthetic.sqlite3');
+          $db->exec('CREATE TABLE IF NOT EXISTS sample (value TEXT NOT NULL)');
+          $db->exec("INSERT INTO sample VALUES ('synthetic')");
+          $rows = (int)$db->query('SELECT COUNT(*) FROM sample')->fetchColumn();
+          if ($rows === 2) $db->exec('VACUUM INTO '.$db->quote($dir.'/backup.sqlite3'));
+          echo 'ROWS='.$rows;
+          PHP
+          sftp "put rules -o $dir/.htaccess; put probe.php -o $stage/probe.php"
+          url="https://ximon.se/quiz-larstig-test-261201/$key/probe.php"
+          test "$(curl -sS -o /dev/null -w '%{http_code}' "$url")" = 403
+          test "$(curl -fsS --cookie "larstig_stage=$cookie" "$url?v=1")" = ROWS=1
+          test "$(curl -fsS --cookie "larstig_stage=$cookie" "$url?v=2")" = ROWS=2
+          for suffix in '' -journal -wal -shm; do
+            if [[ -n "$suffix" ]]; then sftp "put marker -o $dir/synthetic.sqlite3$suffix"; fi
+            test "$(curl -sS -o /dev/null -w '%{http_code}' "https://ximon.se/quiz-app/data/$key/synthetic.sqlite3$suffix")" = 403
+          done
+          sftp "get $dir/backup.sqlite3 -o restored.sqlite3"
+          python3 -c 'import sqlite3; d=sqlite3.connect("restored.sqlite3"); assert d.execute("pragma integrity_check").fetchone()==("ok",); assert d.execute("select count(*) from sample").fetchone()==(2,)'
+          echo 'PASS: disposable SQLite and all sidecar URLs are denied; backup restored with both rows.'
+
