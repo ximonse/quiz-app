@@ -36,7 +36,7 @@ Använd samma MCP-adress som i Quiz och skapa en nyckel med innehållstypen Lär
 
 Källformen quiz_item behöver källquizets aktuella revision och ett nollbaserat frågeindex. Den sparade frågan blir en självständig kopia. Glosfrågor spelas som framåtriktat flerval i Lärstig. Filmlänkar ska vara verifierade HTTPS-resurser, och bilder behöver finnas under lärarens ägarskap. Platshållare visas i förhandsgranskning och behöver ersättas före publicering.
 
-**Peka ut på bilden** använder `source.kind: inline` och `quizType: image_hotspot`. Välj en uppladdad bild och lägg till två till sex fria former, rektanglar eller ovaler. I redigeraren väljer du **Rita område** och drar en kontur med finger eller mus. **Rita om valt område** behåller samma områdes-ID och koppling till rätt svar.
+**Peka ut på bilden** använder `source.kind: inline` och `quizType: image_hotspot`. Välj en uppladdad bild och lägg till två till sex fria former, rektanglar eller ovaler. Välj **Sätt ut punkter**, tryck längs områdets kant och välj **Spara område** när du har minst tre punkter. **Ångra sista punkten** tar bort den senaste punkten. Du kan också välja **Rita område** och dra en kontur med finger eller mus. **Rita om med punkter** och **Rita om valt område** behåller områdets ID och koppling till rätt svar.
 
 I JSON anges läge och storlek i tusendelar av hela bilden, räknat från övre vänstra hörnet. En fri form har `shape: polygon` och tre till 64 unika `points` i konturordning. Varje punkt är ett par `[x,y]` i tusendelar av områdets omslutande rektangel. Appen sluter konturen. Konturen ska omsluta en yta utan att korsa sig själv. Två fria former får dela gräns. Rektanglar och ovaler behöver plats för hela sin omslutande ruta.
 

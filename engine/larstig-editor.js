@@ -135,24 +135,46 @@
         guide.setAttribute('preserveAspectRatio','none');
         guide.setAttribute('aria-hidden','true');
         const guidePolygon = trailHotspotSvg('polygon');
-        guide.append(guidePolygon);
+        const guideLine = trailHotspotSvg('polyline');
+        const guideVertices = trailHotspotSvg('path');
+        guide.append(guidePolygon, guideLine, guideVertices);
         board.append(guide);
         const controls = add(parent, 'div');
         let current = item.areas[0]?.id;
-        let drawId = null, pointerId = null, samples = [];
+        let drawId = null, pointerId = null, tap = null, samples = [];
         const areaName = index => 'Område ' + String.fromCharCode(65 + index);
         const areaChoices = () => item.areas.map((area, index) => [area.id, areaName(index)]);
-        const draw = action(toolbar, 'Rita område', () => beginDrawing(newId('area')));
-        const redraw = action(toolbar, 'Rita om valt område', () => beginDrawing(current));
+        const draw = action(toolbar, 'Rita område', () => beginDrawing(newId('area'), 'freehand'));
+        const redraw = action(toolbar, 'Rita om valt område', () => beginDrawing(current, 'freehand'));
+        const plot = action(toolbar, 'Sätt ut punkter', () => beginDrawing(newId('area'), 'points'));
+        const replot = action(toolbar, 'Rita om med punkter', () => beginDrawing(current, 'points'));
+        const undoPoint = action(toolbar, 'Ångra sista punkten', () => {
+            samples.pop();
+            showPoints();
+        });
+        const savePoints = action(toolbar, 'Spara område', () => {
+            const area = trailHotspotPolygon(drawId, samples);
+            if (area) storeArea(area, replot);
+            else status.textContent = 'Punkterna måste omsluta en yta utan att linjerna korsas. Ångra punkter och försök igen.';
+        });
         const cancel = action(toolbar, 'Avbryt ritning', () => {
+            const focusTarget = item.areas.some(area => area.id === drawId)
+                ? (isPointMode() ? replot : redraw)
+                : (isPointMode() ? plot : draw);
             endDrawing('Ritningen avbröts.');
-            (item.areas.length < 6 ? draw : redraw).focus();
+            focusTarget.focus({preventScroll:true});
         });
 
+        const isPointMode = () => board.dataset.drawing === 'points';
+        const pointInstructions = 'Tryck längs områdets kant. Sätt minst tre punkter och välj Spara område.';
+
         function updateToolbar() {
-            draw.disabled = !item.image.file || !image.naturalWidth || item.areas.length >= 6;
-            redraw.disabled = !item.image.file || !image.naturalWidth || !current;
-            draw.hidden = redraw.hidden = !item.image.file || Boolean(drawId);
+            plot.disabled = draw.disabled = !item.image.file || !image.naturalWidth || item.areas.length >= 6;
+            replot.disabled = redraw.disabled = !item.image.file || !image.naturalWidth || !current;
+            plot.hidden = replot.hidden = draw.hidden = redraw.hidden = !item.image.file || Boolean(drawId);
+            undoPoint.hidden = savePoints.hidden = !isPointMode();
+            undoPoint.disabled = samples.length === 0;
+            savePoints.disabled = samples.length < 3;
             cancel.hidden = !drawId;
         }
 
@@ -168,16 +190,21 @@
         function clearStroke() {
             if (pointerId !== null && board.hasPointerCapture(pointerId)) board.releasePointerCapture(pointerId);
             pointerId = null;
+            tap = null;
             samples = [];
             guidePolygon.removeAttribute('points');
+            guideLine.removeAttribute('points');
+            guideVertices.removeAttribute('d');
         }
 
-        function beginDrawing(id) {
+        function beginDrawing(id, mode) {
             drawId = id;
-            board.dataset.drawing = '';
+            board.dataset.drawing = mode;
+            board.querySelectorAll('button').forEach(button => { button.disabled = true; });
             imageChoice.disabled = true;
             controls.inert = true;
-            status.textContent = 'Dra runt området på bilden. När du släpper sluts konturen.';
+            status.textContent = isPointMode() ? pointInstructions :
+                'Dra runt området på bilden. När du släpper sluts konturen.';
             updateToolbar();
             cancel.focus({preventScroll:true});
         }
@@ -186,6 +213,7 @@
             clearStroke();
             drawId = null;
             delete board.dataset.drawing;
+            board.querySelectorAll('button').forEach(button => { button.disabled = false; });
             imageChoice.disabled = false;
             controls.inert = false;
             status.textContent = message;
@@ -208,7 +236,35 @@
             guidePolygon.setAttribute('points',samples.map(entry => entry.join(',')).join(' '));
         }
 
+        function showPoints() {
+            guideLine.setAttribute('points', samples.map(point => point.join(',')).join(' '));
+            guideVertices.setAttribute('d', samples.map(point => 'M' + point.join(',') + 'h.1').join(' '));
+            status.textContent = samples.length === 64 ? 'Max 64 punkter. Spara området eller ångra sista punkten.' : pointInstructions;
+            updateToolbar();
+        }
+
+        function storeArea(area, focusTarget) {
+            const index = item.areas.findIndex(entry => entry.id === area.id);
+            if (index < 0) item.areas.push(area);
+            else item.areas[index] = area;
+            current = area.id;
+            endDrawing('Området är ritat.');
+            sync();
+            showAreas();
+            showControls();
+            focusTarget.focus({preventScroll:true});
+        }
+
+        function movedPastTap(event) {
+            return Math.hypot(event.clientX-tap.x,event.clientY-tap.y) > 10;
+        }
+
         board.addEventListener('pointerdown', event => {
+            if (isPointMode()) {
+                tap = event.isPrimary && event.button === 0
+                    ? {id:event.pointerId, x:event.clientX, y:event.clientY} : null;
+                return;
+            }
             if (!drawId || pointerId !== null || event.button !== 0 || !event.isPrimary) return;
             event.preventDefault();
             pointerId = event.pointerId;
@@ -216,9 +272,21 @@
             trackPoint(event);
         });
         board.addEventListener('pointermove', event => {
+            if (tap?.id === event.pointerId && movedPastTap(event)) tap = null;
             if (event.pointerId === pointerId) trackPoint(event);
         });
         board.addEventListener('pointerup', event => {
+            if (isPointMode()) {
+                if (tap?.id === event.pointerId && !movedPastTap(event) && samples.length < 64) {
+                    const point = imagePoint(event);
+                    if (!samples.some(([x,y]) => x === point[0] && y === point[1])) {
+                        samples.push(point);
+                        showPoints();
+                    }
+                }
+                tap = null;
+                return;
+            }
             if (event.pointerId !== pointerId) return;
             trackPoint(event);
             const area = trailHotspotFreeform(drawId,samples);
@@ -227,20 +295,16 @@
                 status.textContent = 'Rita runt en yta i ett sammanhängande drag utan att korsa linjen.';
                 return;
             }
-            const index = item.areas.findIndex(entry => entry.id === drawId);
-            if (index < 0) item.areas.push(area);
-            else item.areas[index] = area;
-            current = area.id;
-            endDrawing('Området är ritat.');
-            sync();
-            showAreas();
-            showControls();
-            redraw.focus({preventScroll:true});
+            storeArea(area, redraw);
         });
         board.addEventListener('pointercancel', event => {
+            if (tap?.id === event.pointerId) tap = null;
             if (event.pointerId !== pointerId) return;
             clearStroke();
             status.textContent = 'Draget avbröts. Du kan rita igen.';
+        });
+        board.addEventListener('pointerleave', event => {
+            if (tap?.id === event.pointerId) tap = null;
         });
         parent.addEventListener('keydown', event => {
             if (drawId && event.key === 'Escape') cancel.click();

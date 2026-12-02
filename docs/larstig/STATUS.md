@@ -68,6 +68,8 @@ Textens bild följer också med när undervisningsstödet öppnas igen. Samvisni
 
 ## Peka ut på bilden
 
+**2026-12-02 · Punktläge i lärarredigeraren.** Läraren kan sätta ut punkter för ett nytt eller befintligt område, ångra sista punkten och sluta konturen med **Spara område**. Ett svep över bilden scrollar sidan och sätter ingen punkt. Befintliga områdes-ID:n och rätt svar bevaras vid omritning. Det syntetiska Chromium-provet i mobilstorlek verifierade tryck, scrollning, ångra, sparning och efterföljande rättning. Fysisk Android och driftsättning återstår.
+
 Läraren kan välja en uppladdad bild, rita och justera två till sex områden, välja ett rätt område och förhandsgranska elevfrågan. **Rita område** registrerar en fri kontur med finger eller mus och sluter den när läraren släpper. **Rita om valt område** behåller kopplingen till rätt svar. Rektanglar och ovaler finns också i redigeraren. Eleven kan ändra sitt val före Svara. Rättning, återkoppling, omförsök och slutrepetition använder lärstigens befintliga sparning.
 
 Lokalt Chromium-prov med syntetisk hävstång och karta omfattar frihandsritning med mus och emulerad touch, validering av korsande konturer, överlapp och delad gräns, förhandsgranskning, tangentbord samt sparat svar efter omladdning. Elevprovet kontrollerar att den ritade konturen styr träffen även för en form med en inbuktning. Fysisk iPad/Safari, skärmläsare och elevobservation återstår inför användning i undervisningen.
