@@ -40,7 +40,7 @@ if ($quiz && $student && $error==='') {
     exit;
 }
 ?>
-<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mina uppgifter</title><link rel="stylesheet" href="../assets/classroom.css"></head><body class="classroom"><main<?= $student?' class="pupil-home"':'' ?>>
+<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mina uppgifter</title><link rel="stylesheet" href="../assets/classroom.css?v=<?= filemtime(__DIR__.'/../assets/classroom.css') ?>"></head><body class="classroom"><main<?= $student?' class="pupil-home"':'' ?>>
 <?php if (!$student || ($quiz && $error!=='')): ?>
 <div class="login panel"><h1>Elevinloggning</h1><p><?php if ($quiz): ?>Logga in för att öppna <strong><?= classroomEscape($quiz['title']) ?></strong>.<?php elseif ($trailId!==''): ?>Logga in för att öppna lärstigen.<?php else: ?>Logga in för att se dina uppgifter.<?php endif; ?></p>
 <?php if ($error): ?><p class="notice error" role="alert"><?= classroomEscape($error) ?></p><?php endif; ?>
