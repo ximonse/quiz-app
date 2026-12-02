@@ -49,3 +49,5 @@ När text, bild och en fråga med hänvisning till texten följer på varandra i
 Lektionsmålen framhävs på startsidan i en blågrå ruta. Tänk på visas som en separat gul anteckning.
 
 Lärarvyn visar titel, målgrupp och lektionsmål direkt ovanför momentlistan.
+
+Lärstigar och Dina quiz delar nu en ljus blå–lila bakgrund, rundade paneler och kompakta kortrader i lärargränssnittet. Lärstigars lista visar målgrupp och färgad status. JSON-importen visas när läraren väljer Nytt utkast. Lokalt Chromium-prov omfattar listan, import, redigering, klassutdelning och förhandsgranskning. Fysisk iPad och drift återstår för designändringen.

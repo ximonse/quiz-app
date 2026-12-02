@@ -56,6 +56,7 @@ async function login(page, code, id = null) {
 }
 async function saveDraft(page, document) {
     const raw = page.locator('#trail-json');
+    if (!await raw.count()) await page.getByRole('link',{name:'Nytt utkast'}).click();
     if (!await raw.evaluate(details => details.open)) await raw.locator('summary').click();
     await page.getByLabel('Lärstig som JSON').fill(JSON.stringify(document));
     await advance(page, 'Spara utkast');
@@ -123,12 +124,36 @@ async function preview(page) {
     const badgeColors = await sortCard.locator('.workflow-badge').evaluateAll(badges =>
         badges.slice(0,2).map(badge=>getComputedStyle(badge).backgroundColor));
     assert.deepEqual(badgeColors,['rgb(238, 229, 255)','rgb(225, 233, 255)']);
+    const tagSummary = teacher.locator('.workflow-tag-panel > summary');
+    assert.equal(await libraryTag.isVisible(),true);
+    const createBox = await teacher.getByRole('link',{name:'Skapa quiz'}).boundingBox();
+    const sortBox = await teacher.getByRole('combobox',{name:'Sortera'}).boundingBox();
+    assert.ok(Math.abs(createBox.y - sortBox.y) < 6);
     await teacher.screenshot({path:shot('larstig-admin-library.png')});
+    const cardMenu = sortCard.locator('[data-more] > summary');
+    await cardMenu.click();
+    assert.equal(await sortCard.getByRole('link',{name:'Granska',exact:true}).isVisible(),true);
+    await cardMenu.click();
+    await teacher.setViewportSize({width:390,height:844});
+    assert.equal(await teacher.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true);
+    await teacher.screenshot({path:shot('larstig-admin-library-mobile.png')});
+    await teacher.setViewportSize({width:1280,height:720});
     await libraryTag.click();
     assert.equal(await libraryTag.getAttribute('aria-pressed'),'true');
     assert.equal(await sortQuizTitle.isVisible(),true);
     assert.equal(await factQuizTitle.isVisible(),false);
+    await tagSummary.press('Space');
+    assert.equal(await libraryTag.isVisible(),false);
+    assert.equal(await sortQuizTitle.isVisible(),true);
+    assert.equal(await factQuizTitle.isVisible(),false);
+    assert.equal(await tagSummary.innerText(),'Taggar · Ritning');
+    await teacher.screenshot({path:shot('larstig-admin-library-tags-collapsed.png')});
+    await tagSummary.click();
+    assert.equal(await libraryTag.isVisible(),true);
+    assert.equal(await libraryTag.getAttribute('aria-pressed'),'true');
+    await tagSummary.click();
     await teacher.reload();
+    assert.equal(await libraryTag.isVisible(),true);
     assert.equal(await libraryTag.getAttribute('aria-pressed'),'true');
     await libraryTag.click();
     await librarySearch.fill('ritningsprov');
@@ -148,6 +173,13 @@ async function preview(page) {
     await saveDraft(teacher, sample);
     const id = new URL(teacher.url()).searchParams.get('id');
     assert.match(id, /^[a-f0-9]{32}$/);
+    await teacher.getByRole('link',{name:'Alla lärstigar',exact:false}).click();
+    const trailCard = teacher.locator('.trail-list-row').filter({hasText:sample.title});
+    assert.equal(await trailCard.locator('.trail-badge').innerText(),'Utkast');
+    assert.equal(await trailCard.locator('.trail-state').innerText(),sample.audience);
+    assert.equal(await teacher.locator('#trail-json').count(),0);
+    await teacher.screenshot({path:shot('larstig-admin-list.png')});
+    await trailCard.click();
     const signedOut = await fetch(teacher.url(),{redirect:'manual'});
     assert.equal(signedOut.status,302);
     assert.equal(signedOut.headers.get('location'),'../index.php');
@@ -163,6 +195,7 @@ async function preview(page) {
     assert.deepEqual(rows(), {sessions: [], attempts: []});
     await advance(teacher, 'Publicera granskad version');
     await teacher.getByRole('link',{name:'Elevlänk'}).waitFor();
+    assert.equal(await teacher.locator('.trail-overview .trail-badge').innerText(),'Publicerad');
     const assignPanel = teacher.getByRole('region',{name:'Dela ut lärstigen'});
     const classChoice = assignPanel.getByLabel('Klass');
     assert.equal(await classChoice.getByRole('option',{name:'Testklass · 0 elever'}).isDisabled(), true);
