@@ -80,7 +80,7 @@ if ($row && $row['published'] && !$row['archived']) {
 <title>Lärstigar</title><link rel="stylesheet" href="../assets/teacher-shell.css">
 <link rel="stylesheet" href="../assets/larstig-editor.css?v=<?= filemtime(__DIR__.'/../assets/larstig-editor.css') ?>">
 <body class="trail-teacher-page"><main class="teacher-page">
-<?php teacherShell('innehall','Lärstigar'); ?>
+<?php teacherShell('larstigar','Lärstigar'); ?>
 <?php if ($error): ?><p class="trail-alert" role="alert"><?= $escape($error) ?></p><?php endif; ?>
 <?php if ($allowed): ?>
 <div class="trail-teacher">

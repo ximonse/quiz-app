@@ -97,7 +97,6 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
 <div class="teacher-page">
 
     <?php teacherShell('innehall','Innehåll'); ?>
-    <?php if (getenv('LARSTIG_DATA_DIR')): ?><p><a href="larstig.php">Lärstigar</a></p><?php endif; ?>
 
     <!-- Info-modal: hjälp för att komma igång -->
     <div id="info-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" onclick="if (event.target === this) toggleInfoModal()">

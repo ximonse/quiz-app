@@ -100,7 +100,10 @@ async function preview(page) {
     await teacher.fill('input[name=username]', 'fixture');
     await teacher.fill('input[name=password]', 'pw');
     await advance(teacher, 'Logga in');
-    await teacher.goto(fixture.base + '/admin/larstig.php');
+    const trailTab = teacher.getByRole('navigation',{name:'Huvudmeny'}).getByRole('link',{name:'Lärstigar',exact:true});
+    await trailTab.click();
+    assert.equal(new URL(teacher.url()).pathname,'/admin/larstig.php');
+    assert.equal(await trailTab.getAttribute('aria-current'),'page');
     await saveDraft(teacher, {...sample,schemaVersion:9});
     await teacher.getByRole('alert').getByText('Använd schemaVersion 1.').waitFor();
     const invalidIcon = structuredClone(sample);
