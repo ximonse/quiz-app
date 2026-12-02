@@ -1,0 +1,41 @@
+name: Enable Learning Trail in Quiz App
+on:
+  push:
+    branches: [codex/larstig-hosting-test]
+    paths: [.github/workflows/larstig-enable-production.yml]
+permissions:
+  contents: read
+jobs:
+  activate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: sudo apt-get update && sudo apt-get install -y lftp
+      - name: Enable the deployed application after checking its protection
+        env:
+          SFTP_HOST: ${{ secrets.SFTP_HOST }}
+          SFTP_USER: ${{ secrets.SFTP_USER }}
+          LFTP_PASSWORD: ${{ secrets.SFTP_PASS }}
+          SFTP_PORT: ${{ secrets.SFTP_PORT }}
+        run: |
+          set -euo pipefail
+          app=/customers/a/b/a/ximon.se/httpd.www/quiz-app
+          dir="$app/data/larstig-private"
+          base=https://ximon.se/quiz-app
+          sftp() {
+            lftp -c "set cmd:fail-exit yes; set net:max-retries 1; set net:timeout 15; set sftp:auto-confirm yes; open --env-password -u \"$SFTP_USER\" -p \"$SFTP_PORT\" \"sftp://$SFTP_HOST\"; $1"
+          }
+          sftp "get $dir/.htaccess -o storage.rules; get $app/config.php -o deployed.php"
+          test "$(tr -d '\r' < storage.rules)" = 'Require all denied'
+          grep -F 'larstig-private/.enabled' deployed.php >/dev/null
+          for name in .enabled larstig.sqlite3 larstig.sqlite3-wal larstig.sqlite3-shm larstig.sqlite3-journal; do
+            test "$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$base/data/larstig-private/$name")" = 403
+          done
+          if ! sftp "get $dir/.enabled -o already-enabled" >/dev/null 2>&1; then
+            touch marker
+            sftp "put marker -o $dir/.enabled"
+          fi
+          sftp "get $dir/.enabled -o confirmed"
+          test "$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$base/data/larstig-private/.enabled")" = 403
+          curl -fsS --max-time 20 "$base/" >/dev/null
+          echo 'PASS: existing storage rule preserved, activation marker installed, and Quiz App responds.'
