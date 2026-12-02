@@ -62,9 +62,9 @@ if ($dueCount): ?>
 // Default order works without JavaScript: unfinished first, newest first within each group.
 $cards=[];
 foreach ($data['assignments'] ?? [] as $id=>$a) {
-    if (!classroomAllowed($data,$student,$a) || !($content=classroomContent($a))) continue;
-    $state=classroomPupilState(classroomAttempts($data,$id,$student['id']),$a['kind']);
-    $cards[]=['id'=>$id,'a'=>$a,'s'=>$state,'type'=>['quiz'=>'Quiz','cards'=>'Flashcards','deck'=>'Flashcards','material'=>'PDF'][$a['kind']],
+    if (!classroomAllowed($data,$student,$a) || !($content=classroomContent($a,$student['id']))) continue;
+    $state=$a['kind']==='trail' ? classroomTrailPupilState($content) : classroomPupilState(classroomAttempts($data,$id,$student['id']),$a['kind']);
+    $cards[]=['id'=>$id,'a'=>$a,'s'=>$state,'type'=>['quiz'=>'Quiz','cards'=>'Flashcards','deck'=>'Flashcards','material'=>'PDF','trail'=>'Lärstig'][$a['kind']],
               'subject'=>trim((string)($content['subject'] ?? '')),'created'=>(string)($a['created'] ?? '')];
 }
 usort($cards,fn($x,$y)=>[!$x['s']['todo'],$y['created']]<=>[!$y['s']['todo'],$x['created']]);

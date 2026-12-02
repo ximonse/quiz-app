@@ -48,8 +48,8 @@ async function advance(page, name = 'Nästa') {
     }
     await Promise.all([page.waitForNavigation(), button.click()]);
 }
-async function login(page, code, id) {
-    await page.goto(fixture.base + '/play/larstig.php?id=' + id);
+async function login(page, code, id = null) {
+    await page.goto(fixture.base + (id ? '/play/larstig.php?id=' + id : '/student/'));
     await page.getByLabel('Dina tre ord').fill(code);
     await page.getByLabel('PIN, fyra siffror').fill('4321');
     await Promise.all([page.waitForNavigation(), page.getByRole('button', {name: 'Logga in'}).click()]);
@@ -82,9 +82,17 @@ async function preview(page) {
     const pinHash = php(['-r', 'echo password_hash("4321",PASSWORD_DEFAULT);']);
     const students = {};
     for (const [id, code, teacher] of [['one','Blå Ek Vind','t1'],['two','Röd Ek Vind','t1'],['other','Gul Ek Vind','t2']]) {
-        students[id] = {id, name: id, code, teacher_id: teacher, class_id: 'class', active: true, pin_hash: pinHash};
+        const classId = {one:'class',two:'parallel',other:'foreign'}[id];
+        students[id] = {id, name: id, code, teacher_id: teacher, class_id: classId, active: true, pin_hash: pinHash};
     }
-    fs.writeFileSync(path.join(fixture.dir,'data/classroom.json'), JSON.stringify({students}));
+    const classes = {
+        class:{id:'class',name:'Testklass',teacher_id:'t1'},
+        empty:{id:'empty',name:'Testklass',teacher_id:'t1'},
+        parallel:{id:'parallel',name:'Parallellklass',teacher_id:'t1'},
+        foreign:{id:'foreign',name:'Annan lärares klass',teacher_id:'t2'},
+    };
+    const classroomFile = path.join(fixture.dir,'data/classroom.json');
+    fs.writeFileSync(classroomFile, JSON.stringify({students,classes}));
     await fixture.ready();
     browser = await launch();
     const teacher = await browser.newPage();
@@ -102,15 +110,53 @@ async function preview(page) {
     await saveDraft(teacher, sample);
     const id = new URL(teacher.url()).searchParams.get('id');
     assert.match(id, /^[a-f0-9]{32}$/);
+    const signedOut = await fetch(teacher.url(),{redirect:'manual'});
+    assert.equal(signedOut.status,302);
+    assert.equal(signedOut.headers.get('location'),'../index.php');
+    assert.equal(await teacher.getByRole('region',{name:'Dela ut lärstigen'}).count(),0);
+    const draftCsrf = await teacher.locator('#trail-editor-form input[name="csrf_token"]').inputValue();
+    const draftAssignment = await teacher.request.post(teacher.url(),{
+        form:{action:'assign',class_id:'class',csrf_token:draftCsrf}, maxRedirects:0
+    });
+    assert.equal(draftAssignment.status(),422);
     await advance(teacher, 'Publicera granskad version');
     await teacher.getByRole('alert').waitFor();
     await preview(teacher);
     assert.deepEqual(rows(), {sessions: [], attempts: []});
     await advance(teacher, 'Publicera granskad version');
     await teacher.getByRole('link',{name:'Elevlänk'}).waitFor();
+    const assignPanel = teacher.getByRole('region',{name:'Dela ut lärstigen'});
+    const classChoice = assignPanel.getByLabel('Klass');
+    assert.equal(await classChoice.getByRole('option',{name:'Testklass · 0 elever'}).isDisabled(), true);
+    assert.equal(await classChoice.locator('option[value="foreign"]').count(), 0);
+    const csrf = await assignPanel.locator('input[name="csrf_token"]').inputValue();
+    const assign = (class_id, token = csrf) => teacher.request.post(teacher.url(), {
+        form:{action:'assign',class_id,csrf_token:token}, maxRedirects:0
+    });
+    assert.equal((await assign('foreign')).status(), 422);
+    assert.equal((await assign('empty')).status(), 422);
+    assert.equal((await assign('class','invalid')).status(), 403);
+    await classChoice.selectOption({label:'Testklass · 1 elev'});
+    const submit = assignPanel.getByRole('button',{name:'Dela ut',exact:true});
+    await Promise.all([teacher.waitForNavigation(),submit.click()]);
+    await assignPanel.getByRole('status').getByText('Utdelad till Testklass · 1 elev.',{exact:false}).waitFor();
+    await teacher.screenshot({path:shot('larstig-assign-to-class.png')});
+    const followup = await assignPanel.getByRole('link',{name:'Följ upp utdelningen'}).getAttribute('href');
+    assert.equal((await assign('class')).status(), 303);
+    const assignments = Object.values(JSON.parse(fs.readFileSync(classroomFile)).assignments);
+    assert.equal(assignments.length,1);
+    assert.equal(assignments[0].target_id,'class');
 
+    const outsider = await browser.newPage();
+    await login(outsider, 'Röd Ek Vind');
+    assert.equal(await outsider.getByRole('heading',{name:sample.title}).count(),0);
+    assert.equal((await outsider.request.get(fixture.base+'/student/open.php?assignment='+assignments[0].id)).status(),403);
+    await outsider.close();
     const first = await browser.newPage({viewport: {width: 390, height: 844}});
-    await login(first, 'Blå Ek Vind', id);
+    await login(first, 'Blå Ek Vind');
+    const card = first.locator('.assignment').filter({has:first.getByRole('heading',{name:sample.title})});
+    await card.getByRole('link',{name:'Börja',exact:true}).click();
+    assert.equal(new URL(first.url()).searchParams.get('id'),id);
     await advance(first);
     await advance(first);
     await first.getByRole('button',{name:'Den kortare'}).waitFor();
@@ -169,6 +215,12 @@ async function preview(page) {
     assert.notEqual(saved.sessions[0].version, saved.sessions[1].version);
     assert.equal(JSON.parse(saved.sessions[0].state).results.question, 'unresolved');
     assert.equal(JSON.parse(saved.sessions[1].state).position, 0);
+    await resumed.goto(fixture.base+'/student/');
+    await resumed.locator('.assignment').filter({hasText:sample.title}).getByText('Klart',{exact:true}).waitFor();
+    const followupPage = await teacher.context().newPage();
+    await followupPage.goto(new URL(followup,teacher.url()).href);
+    await followupPage.getByRole('row').filter({hasText:'one'}).getByText('Klart',{exact:true}).waitFor();
+    await followupPage.close();
 
     const other = await browser.newPage();
     await login(other, 'Gul Ek Vind', id);
@@ -547,7 +599,7 @@ async function preview(page) {
     assert.equal(load.attempts.filter(row=>row.student.startsWith('load_')).length,32);
     console.log('SQLite: 32 synthetic pupils, 8 processes, 32 attempts, 32 identical replays. p95 transaction sequence '
         + times[Math.ceil(times.length*0.95)-1].toFixed(1)+' ms.');
-    console.log('PASS: trail import, preview, publication, version pinning, two pupils, ownership, persisted checklist, media, practical work, end repetition, archive, scoped MCP, snapshots and five question types');
+    console.log('PASS: trail import, preview, publication, class assignment, version pinning, two pupils, ownership, persisted checklist, media, practical work, end repetition, archive, scoped MCP, snapshots and five question types');
 })().catch(error => {
     console.error(error);
     process.exitCode = 1;

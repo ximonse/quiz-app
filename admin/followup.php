@@ -62,6 +62,10 @@ if ($assignment) {
         foreach ($assignments as $aid=>$a) {
             if (!classroomAllowed($data,$s,$a)) continue;
             $reaches++;
+            if ($a['kind']==='trail') {
+                if (classroomTrailPupilState(classroomContent($a,$sid))['state']==='done') $done++;
+                continue;
+            }
             $attempts=classroomAttempts($data,$aid,$sid);
             if (classroomStatus($attempts,$a['kind'])==='Klart') $done++;
             foreach ($attempts as $attempt) if ($latest===null || strcmp($attempt['updated'],$latest)>0) $latest=$attempt['updated'];

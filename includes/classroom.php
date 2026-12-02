@@ -101,7 +101,17 @@ function classroomAllowed(array $data, array $student, array $assignment): bool 
     try { return isset(classroomRecipients($data,$assignment)[$student['id']]); }
     catch (DomainException $e) { return false; }
 }
-function classroomContent(array $assignment): ?array {
+function classroomContent(array $assignment, ?string $studentId=null): ?array {
+    if ($assignment['kind']==='trail') {
+        require_once __DIR__.'/larstig.php';
+        static $trailDatabase;
+        try {
+            $trailDatabase ??= trailDb();
+            return trailAssignmentContent($trailDatabase, $assignment['content_id'], $assignment['teacher_id'], $studentId);
+        } catch (QuizAiError | PDOException $e) {
+            return null;
+        }
+    }
     if ($assignment['kind']==='material') return ['title'=>$assignment['title']];
     $file=$assignment['kind']==='deck' ? DATA_DIR.'flashcards.json' : QUIZZES_FILE;
     $items=is_file($file) ? json_decode(file_get_contents($file),true) : [];
@@ -113,6 +123,13 @@ function classroomContent(array $assignment): ?array {
         if ($assignment['kind']==='cards' && empty($item['settings']['generate_flashcards'])) return null;
     }
     return $item;
+}
+function classroomTrailPupilState(?array $content): array {
+    return match ($content['progress'] ?? 'new') {
+        'started' => ['state'=>'started','label'=>'Påbörjat','action'=>'Fortsätt','todo'=>true],
+        'done' => ['state'=>'done','label'=>'Klart','action'=>'Öppna igen','todo'=>false],
+        default => ['state'=>'new','label'=>'Inte påbörjat','action'=>'Börja','todo'=>true],
+    };
 }
 function classroomAttempts(array $data, string $assignment, string $student): array {
     $rows=array_values(array_filter($data['attempts'] ?? [],fn($a)=>$a['assignment_id']===$assignment && $a['student_id']===$student));
@@ -150,6 +167,7 @@ function classroomRecord(array $student, array $input): void {
         $content=classroomContent($assignment);
         if (!classroomAllowed($data,$current,$assignment) || !$content) throw new DomainException('Uppgiften är inte tillgänglig.');
         if ($assignment['kind']==='material') throw new DomainException('Använd materiallänken.');
+        if ($assignment['kind']==='trail') throw new DomainException('Öppna lärstigen från Mina uppgifter.');
         $id=$input['attempt_id'] ?? '';
         if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/D',$id)) throw new DomainException('Ogiltigt försök.');
         $old=$data['attempts'][$id] ?? null;

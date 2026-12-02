@@ -40,6 +40,9 @@
 .trail-advanced summary { cursor: pointer; }
 .trail-management { margin-top: .9rem; }
 .trail-management .trail-advanced { margin: 0; }
+.trail-assignment { margin-bottom: 1rem; }
+.trail-assignment h2 { font-size: 1.08rem; margin: 0; }
+#trail-class { width: auto; max-width: 100%; }
 .trail-teacher [hidden] { display: none; }
 @media (max-width: 720px) {
     .trail-fields, .trail-plan-fields { grid-template-columns: minmax(0, 1fr); }

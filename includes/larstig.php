@@ -113,6 +113,19 @@ function trailGet(PDO $db, string $id, string $teacher): array {
     return $row;
 }
 
+// A started session remains visible even after unpublishing or archiving.
+function trailAssignmentContent(PDO $db, string $id, string $teacher, ?string $student): ?array {
+    $row = trailRow($db, 'SELECT v.document, s.state FROM trails t
+        LEFT JOIN trail_sessions s ON s.trail=t.id AND s.student=?
+        JOIN trail_versions v ON v.trail=t.id AND v.id=COALESCE(s.version, t.published)
+        WHERE t.id=? AND t.teacher=? AND (t.archived=0 OR s.version IS NOT NULL)',
+        [$student, $id, $teacher]);
+    if (!$row) return null;
+    $document = json_decode($row['document'], true, flags: JSON_THROW_ON_ERROR);
+    $state = $row['state'] === null ? null : json_decode($row['state'], true, flags: JSON_THROW_ON_ERROR);
+    return ['title'=>$document['title'], 'progress'=>$state === null ? 'new' : (!empty($state['finished']) ? 'done' : 'started')];
+}
+
 function trailSaveDraft(PDO $db, string $teacher, ?string $id, string $revision, array $document): string {
     $draft = json_encode($document, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
     $next = trailId();

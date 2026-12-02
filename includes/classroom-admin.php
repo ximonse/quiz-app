@@ -35,14 +35,17 @@ function classroomRemovePupil(array &$data, string $id): void {
     $data['students'][$id]['active']=false;
     foreach ($data['groups'] ?? [] as $gid=>$group) $data['groups'][$gid]['students']=array_values(array_diff($group['students'],[$id]));
 }
-// Dela ut ett quiz, flashcards eller en kortlek till en klass eller grupp.
+// Dela ut quiz, flashcards eller en kortlek till en klass eller grupp.
+// Learning trails can only be assigned to classes in the teacher view.
 // Samma regler för läraren i appen och för AI över MCP: ägarskap kontrolleras,
 // innehållet måste vara publicerat och tillgängligt för elever, och $source
 // skrivs på uppgiften så läraren ser vad en AI delat ut. Material (PDF) går
 // inte via den här vägen — uppladdningen hanteras bara i appen.
 function classroomAssign(array &$data, string $teacher, string $targetType, string $targetId, string $kind, string $contentId, string $source): array {
     if (!in_array($targetType,['classes','groups'],true)) throw new DomainException('Välj klass eller grupp.');
-    if (!in_array($kind,['quiz','cards','deck'],true)) throw new DomainException('Välj innehåll.');
+    if (!in_array($kind,['quiz','cards','deck'],true) && !($kind==='trail' && $targetType==='classes' && $source==='teacher')) {
+        throw new DomainException('Välj innehåll.');
+    }
     $target=classroomOwned($data,$targetType,$targetId,$teacher);
     $id='a_'.bin2hex(random_bytes(12));
     $assignment=['id'=>$id,'teacher_id'=>$teacher,'target_type'=>$targetType,'target_id'=>$targetId,
@@ -50,6 +53,14 @@ function classroomAssign(array &$data, string $teacher, string $targetType, stri
     $item=classroomContent($assignment);
     if (!$item) throw new DomainException('Innehållet måste vara publicerat och tillgängligt för elever.');
     $assignment['title']=$item['title'];
+    if ($kind==='trail') {
+        foreach ($data['assignments'] ?? [] as $existing) {
+            if ($existing['kind']==='trail' && $existing['teacher_id']===$teacher && $existing['content_id']===$contentId &&
+                $existing['target_type']===$targetType && $existing['target_id']===$targetId) {
+                return ['assignment'=>$existing,'target_name'=>$target['name'],'recipients'=>count(classroomRecipients($data,$existing))];
+            }
+        }
+    }
     if ($source!=='teacher') $assignment['source']=$source;
     $data['assignments'][$id]=$assignment;
     return ['assignment'=>$assignment,'target_name'=>$target['name'],'recipients'=>count(classroomRecipients($data,$assignment))];
