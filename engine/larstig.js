@@ -71,9 +71,12 @@ card.addEventListener('submit', async event => {
             (same || replacement.querySelector('[data-state="Aktuell"] input, button[value="next"]:enabled'))?.focus({preventScroll:true});
         }
         if (submitter.value === 'retry') {
-            const question = replacement.querySelector('#trail-sort, #trail-pictures, #trail-choice');
+            const question = replacement.querySelector('#trail-sort, #trail-pictures, #trail-choice, #trail-hotspot-prompt');
             question?.setAttribute('tabindex', '-1');
             question?.focus({preventScroll: true});
+        }
+        if (submitter.value === 'answer' && replacement.querySelector('#trail-hotspots')) {
+            replacement.querySelector('#trail-feedback')?.focus({preventScroll: true});
         }
     } catch {
         form.querySelector('[role="alert"]')?.remove();
@@ -133,6 +136,19 @@ function initTrailForm(trailForm) {
                     trailForm.elements.choice.value = JSON.stringify(moves);
                 });
             }
+        } else if (question.type === 'image_hotspot') {
+            const areas = document.getElementById('trail-hotspots');
+            const submit = document.getElementById('trail-answer');
+            function syncHotspotChoice() {
+                const selected = areas.querySelector('input:checked:not(:disabled)');
+                trailForm.elements.choice.value = selected?.value ?? '';
+                submit.disabled = !selected;
+            }
+            areas.addEventListener('change', syncHotspotChoice);
+            trailForm.addEventListener('submit', event => {
+                if (event.submitter === submit) syncHotspotChoice();
+            });
+            syncHotspotChoice();
         } else if (question.type === 'image_choice') {
             const root = document.getElementById('trail-pictures');
             const submit = document.getElementById('trail-answer');

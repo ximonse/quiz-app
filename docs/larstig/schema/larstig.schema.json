@@ -605,8 +605,54 @@
       ],
       "additionalProperties": false
     },
+    "image_hotspot": {
+      "type": "object",
+      "properties": {
+        "question": {"type": "string", "minLength": 1, "maxLength": 500},
+        "image": {
+          "type": "object",
+          "properties": {
+            "file": {"type": "string", "minLength": 1, "maxLength": 100},
+            "alt": {"type": "string", "minLength": 1, "maxLength": 500}
+          },
+          "required": ["file", "alt"],
+          "additionalProperties": false
+        },
+        "areas": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {"$ref": "#/$defs/id"},
+              "shape": {"enum": ["rectangle", "ellipse"]},
+              "x": {"type": "integer", "minimum": 0, "maximum": 999},
+              "y": {"type": "integer", "minimum": 0, "maximum": 999},
+              "width": {"type": "integer", "minimum": 1, "maximum": 1000},
+              "height": {"type": "integer", "minimum": 1, "maximum": 1000}
+            },
+            "required": ["id", "shape", "x", "y", "width", "height"],
+            "additionalProperties": false
+          }
+        },
+        "correctAreaId": {"$ref": "#/$defs/id"}
+      },
+      "required": ["question", "image", "areas", "correctAreaId"],
+      "additionalProperties": false
+    },
     "questionSource": {
       "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {"const": "inline"},
+            "quizType": {"const": "image_hotspot"},
+            "item": {"$ref": "#/$defs/image_hotspot"}
+          },
+          "required": ["kind", "quizType", "item"],
+          "additionalProperties": false
+        },
         {
           "type": "object",
           "properties": {

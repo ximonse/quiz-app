@@ -101,10 +101,11 @@ function trailImport(string $json, string $teacher): array {
 function trailImportQuestion(array $block, array $texts, string $teacher): array {
     $source = trailImportQuestionSource($block['source'] ?? null,$teacher);
     $type = $source['quizType'] ?? null;
-    if (($source['kind'] ?? null) !== 'inline' || !in_array($type,['fact','glossary','sort','order','image_choice'],true)) {
-        throw new QuizAiError('Använd en befintlig frågetyp som inbäddad fråga.');
+    if (($source['kind'] ?? null) !== 'inline' || !in_array($type,['fact','glossary','sort','order','image_choice','image_hotspot'],true)) {
+        throw new QuizAiError('Använd en frågetyp som stöds i Lärstig.');
     }
-    $item = aiValidateDocument(['title'=>'Lärstig','type'=>$type,'items'=>[$source['item'] ?? null]],$teacher)['items'][0];
+    $item = $type === 'image_hotspot' ? trailImportHotspot($source['item'] ?? null,$teacher) :
+        aiValidateDocument(['title'=>'Lärstig','type'=>$type,'items'=>[$source['item'] ?? null]],$teacher)['items'][0];
     if (in_array($type,['fact','glossary'],true) && !$item['wrong_options']) {
         throw new QuizAiError('Ange minst ett felsvar i flervalsfrågan.');
     }
@@ -119,6 +120,44 @@ function trailImportQuestion(array $block, array $texts, string $teacher): array
         if (array_key_exists($field,$block)) $block[$field] = aiText($block[$field],$field,500);
     }
     return $block;
+}
+
+function trailImportHotspot($value, string $teacher): array {
+    $item = trailObject($value,['question','image','areas','correctAreaId'],'Bildfrågan');
+    $item['question'] = aiText($item['question'] ?? null,'question',500);
+    $image = trailObject($item['image'] ?? null,['file','alt'],'Bilden');
+    $item['image'] = aiValidateImage($image,$teacher);
+    $ids = [];
+    $validated = [];
+    foreach (trailList($item['areas'] ?? null,2,6,'Områdena') as $area) {
+        $area = trailObject($area,['id','shape','x','y','width','height'],'Området');
+        trailUniqueId($area['id'] ?? null,$ids);
+        if (!in_array($area['shape'] ?? null,['rectangle','ellipse'],true)) {
+            throw new QuizAiError('Välj rektangel eller oval för området.');
+        }
+        foreach (['x','y','width','height'] as $key) {
+            if (!is_int($area[$key] ?? null) || $area[$key] < 0 || $area[$key] > 1000) {
+                throw new QuizAiError('Ange områdets läge och storlek inom bilden.');
+            }
+        }
+        $right = $area['x'] + $area['width'];
+        $bottom = $area['y'] + $area['height'];
+        if (!$area['width'] || !$area['height'] || $right > 1000 || $bottom > 1000) {
+            throw new QuizAiError('Hela området måste ligga inom bilden och ha en storlek.');
+        }
+        foreach ($validated as $other) {
+            if ($area['x'] < $other['x'] + $other['width'] && $right > $other['x'] &&
+                $area['y'] < $other['y'] + $other['height'] && $bottom > $other['y']) {
+                throw new QuizAiError('Flytta eller minska områdena så att deras ytterkanter får plats bredvid varandra.');
+            }
+        }
+        $validated[] = $area;
+    }
+    if (!is_string($item['correctAreaId'] ?? null) || !isset($ids[$item['correctAreaId']])) {
+        throw new QuizAiError('Välj vilket område som är rätt svar.');
+    }
+    $item['areas'] = $validated;
+    return $item;
 }
 
 function trailImportQuestionSource($value, string $teacher): array {
