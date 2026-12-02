@@ -537,7 +537,11 @@ return false;
           'Assignment follow-up counted practice from a different assignment')
     check(req(other,exact_path)[0]==404,'Another teacher could open the assignment follow-up')
     check('Glosquiz' in req(teacher,'/admin/class.php?id='+pc)[1],'Assignment from the dashboard never reached the class')
-    check('utdelad till 7D' in req(teacher,'/admin/dashboard.php')[1],'Dashboard row lost the receipt for where the quiz went')
+    updated_board=req(teacher,'/admin/dashboard.php')[1]
+    gloss_card=re.search(r'<article\b[^>]*data-title="Glosquiz"[^>]*>[\s\S]*?</article>',updated_board)
+    check(gloss_card is not None and 'Utdelat till</span>' in gloss_card.group(0) and
+          '<li>Klass <strong>7D</strong></li>' in gloss_card.group(0),
+          'Glosquiz card lost its assigned class')
     check(req(teacher,'/admin/dashboard.php',form={'action':'assign','content':'quiz:q_gloss','target':'classes:'+pc})[0]==403,'Assigning from the dashboard without CSRF was accepted')
     # Ett publicerat quiz med ogranskade ändringar har fortfarande en levande
     # version, så det ska gå att dela ut precis som i Klasser.
