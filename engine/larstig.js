@@ -1,4 +1,4 @@
-const readingSelector = 'h1, h2, h3, p, li, figcaption, .ls-media img[alt], .sort-field-head img[alt], .ls-support summary, #trail-materials label, #trail-choice button, .ls-feedback strong, .order-labels span';
+const readingSelector = 'h1, h2, h3, p, li, figcaption, .ls-media img[alt], .sort-field-head img[alt], .ls-support-open, .ls-support-close, #trail-materials label, #trail-choice button, .ls-feedback strong, .order-labels span';
 function markReadableText() {
     document.querySelectorAll(readingSelector).forEach(element => {
         if (element.closest('.ls-step') || (element.matches('li') && element.querySelector('label'))) return;
@@ -71,7 +71,6 @@ card.addEventListener('submit', async event => {
     const form = event.target;
     const data = new FormData(form, submitter);
     const extrasOpen = form.querySelector('.ls-extras')?.open;
-    const supportOpen = form.querySelector('.ls-support')?.open;
     const focused = document.activeElement;
     const focusedValue = focused.matches('input[type="checkbox"]') ? focused.value : null;
     saving = true;
@@ -85,10 +84,6 @@ card.addEventListener('submit', async event => {
         choiceRoot?.unmount();
         choiceRoot = undefined;
         if (extrasOpen && replacement.querySelector('.ls-extras')) replacement.querySelector('.ls-extras').open = true;
-        if (supportOpen && replacement.querySelector('.ls-support')) {
-            replacement.querySelector('.ls-support').open = true;
-            replacement.elements.support.value = '1';
-        }
         form.replaceWith(replacement);
         initTrailForm(replacement);
         if (focusedValue) {
@@ -120,23 +115,31 @@ card.addEventListener('submit', async event => {
     }
 });
 
-function initTrailForm(trailForm) {
-    trailForm.querySelector('.ls-support')?.addEventListener('toggle', async event => {
-        const details = event.currentTarget;
-        if (!details.open) return;
+function initTrailSupport(trailForm) {
+    const dialog = trailForm.querySelector('.ls-support');
+    if (!dialog) return;
+    const open = trailForm.querySelector('.ls-support-open');
+    open.addEventListener('click', async () => {
+        dialog.showModal();
         trailForm.elements.support.value = '1';
-        const request = details.dataset.supportRequest;
+        const request = dialog.dataset.supportRequest;
         if (!request) return;
         const data = new FormData(trailForm);
         data.set('action', 'support');
         data.set('request', request);
         try {
             const response = await fetch(location.href, {method: 'POST', body: data, keepalive: true});
-            if (response.status === 204) delete details.dataset.supportRequest;
+            if (response.status === 204) delete dialog.dataset.supportRequest;
         } catch {
             // The answer form still submits the support flag if this request fails.
         }
     });
+    dialog.querySelector('.ls-support-close').addEventListener('click', () => dialog.close());
+    dialog.addEventListener('close', () => open.focus({preventScroll: true}));
+}
+
+function initTrailForm(trailForm) {
+    initTrailSupport(trailForm);
     const trailQuestion = document.getElementById('trail-question');
     if (trailQuestion) {
         const question = JSON.parse(trailQuestion.textContent);

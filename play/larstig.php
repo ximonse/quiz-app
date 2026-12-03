@@ -385,12 +385,19 @@ foreach ($document['moments'] as $step=>$entry):
 <?php endif; ?>
 <?php if ($isQuestion): ?>
 <?php if ($support !== null): ?>
-<details class="ls-support"<?= !$preview && empty($state['supportSeen']) ? ' data-support-request="'.trailId().'"' : '' ?>>
-<summary>Visa undervisningstexten igen</summary>
-<?php if ($supportImage): ?>
-    <div class="ls-reading"><p><?= $prose($support) ?></p><?php $renderImage($supportImage); ?></div>
-<?php else: ?><p><?= $prose($support) ?></p><?php endif; ?>
-</details>
+<button type="button" class="ls-button ls-support-open" aria-haspopup="dialog" aria-controls="trail-support">Visa stödtext</button>
+<dialog class="ls-support" id="trail-support" aria-labelledby="trail-support-title"
+    <?= !$preview && empty($state['supportSeen']) ? 'data-support-request="'.trailId().'"' : '' ?>>
+    <h3 id="trail-support-title" tabindex="-1" autofocus>Stödtext</h3>
+    <div class="ls-support-content" tabindex="0">
+        <?php if ($supportImage): ?>
+        <div class="ls-reading"><p><?= $prose($support) ?></p><?php $renderImage($supportImage); ?></div>
+        <?php else: ?><p><?= $prose($support) ?></p><?php endif; ?>
+    </div>
+    <div class="ls-support-actions">
+        <button type="button" class="ls-button ls-button--primary ls-support-close">Tillbaka till frågan</button>
+    </div>
+</dialog>
 <?php endif; ?>
 <?php if (!$isHotspot && $question['image'] && $question['image']['file'] !== ($lessonImage['resource']['image']['file'] ?? null)): ?>
 <figure class="ls-media"><img src="../api/question-image.php?file=<?= rawurlencode($question['image']['file']) ?>"
