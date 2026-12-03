@@ -213,6 +213,14 @@ foreach ($document['moments'] as $step=>$entry):
                 (in_array($host,['youtube.com','www.youtube.com','m.youtube.com'],true) && $filmPath === '/watch' ? ($query['v'] ?? '') : '');
             if (is_string($videoId) && preg_match('/^[A-Za-z0-9_-]{11}$/D',$videoId)): ?>
                 <iframe title="<?= $escape($film['title']) ?>" src="https://www.youtube-nocookie.com/embed/<?= $videoId ?>" loading="lazy" referrerpolicy="origin" allowfullscreen></iframe>
+            <?php elseif ($host === 'drive.google.com' && preg_match('~^/file/d/([A-Za-z0-9_-]+)/(?:view|preview)/?$~D', $filmPath, $driveFile)):
+                $drivePreview = 'https://drive.google.com/file/d/' . $driveFile[1] . '/preview';
+                $resourceKey = $query['resourcekey'] ?? null;
+                if (is_string($resourceKey) && preg_match('/^[A-Za-z0-9_-]+$/D', $resourceKey)) {
+                    $drivePreview .= '?resourcekey=' . $resourceKey;
+                }
+                ?>
+                <iframe title="<?= $escape($film['title']) ?>" src="<?= $escape($drivePreview) ?>" loading="lazy" referrerpolicy="no-referrer" allowfullscreen></iframe>
             <?php endif; ?>
             <a href="<?= $escape($filmUrl) ?>" target="_blank" rel="noopener noreferrer">Öppna filmen i ny flik</a>
         <?php endif; ?>
