@@ -730,6 +730,50 @@ async function preview(page) {
     assert.equal(snapshot.kind,'inline');
     assert.equal(snapshot.item.concept,'Fotosyntes');
     await teacher.goto(fixture.base + '/play/larstig.php?id='+authored.id+'&preview=1');
+    const touchContext = await browser.newContext({
+        hasTouch: true,
+        viewport: {width: 390, height: 720},
+        storageState: await teacher.context().storageState()
+    });
+    await touchContext.addInitScript(() => {
+        window.spoken = [];
+        let inTouchRelease = false;
+        let speechAllowed = false;
+        document.addEventListener('touchend', event => {
+            inTouchRelease = event.isTrusted;
+            setTimeout(() => { inTouchRelease = false; }, 0);
+        }, {capture: true});
+        speechSynthesis.getVoices = () => [];
+        speechSynthesis.cancel = () => {};
+        speechSynthesis.speak = utterance => {
+            if (inTouchRelease) speechAllowed = true;
+            if (speechAllowed && utterance.text.trim()) window.spoken.push(utterance.text);
+        };
+    });
+    const touchPreview = await touchContext.newPage();
+    await touchPreview.goto(teacher.url());
+    const touchInput = await touchContext.newCDPSession(touchPreview);
+    async function holdWithFinger(locator, release = true) {
+        await locator.scrollIntoViewIfNeeded();
+        const {x, y, width, height} = await locator.boundingBox();
+        await touchInput.send('Input.dispatchTouchEvent', {
+            type: 'touchStart', touchPoints: [{x: x + width / 2, y: y + height / 2}]
+        });
+        await touchPreview.waitForTimeout(1100);
+        if (release) await touchInput.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
+    }
+    const learningGoal = touchPreview.locator('.ls-goals li').first();
+    const openingNote = touchPreview.locator('.ls-opening-note p');
+    const goalText = await learningGoal.textContent();
+    const noteText = await openingNote.textContent();
+    await holdWithFinger(learningGoal);
+    await touchPreview.waitForFunction(() => window.spoken.length > 0);
+    assert.deepEqual(await touchPreview.evaluate(() => window.spoken), [goalText]);
+    await holdWithFinger(openingNote, false);
+    await touchPreview.waitForFunction(() => window.spoken.length > 1);
+    assert.deepEqual(await touchPreview.evaluate(() => window.spoken), [goalText, noteText]);
+    await touchInput.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
+    await touchContext.close();
     await advance(teacher);
     await advance(teacher,'Växter gör socker av ljus');
     await advance(teacher);

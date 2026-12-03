@@ -74,7 +74,10 @@ function DragBoard({root, containerSelector, onSpeak = () => {}, onChange = () =
         const el = e.target.closest('[data-flip]');
         if (!el || !root.contains(el) || e.button > 0) return;
         const state = {el, x: e.clientX, y: e.clientY, moved: false, spoke: false};
-        state.timer = setTimeout(() => { state.spoke = true; onSpeak(el); }, HOLD_SPEAK_MS);
+        state.timer = setTimeout(() => {
+            state.spoke = true;
+            speakOnHold(e.pointerType, () => onSpeak(el));
+        }, HOLD_SPEAK_MS);
         const move = ev => {
             if (!state.moved && Math.hypot(ev.clientX - state.x, ev.clientY - state.y) > DRAG_THRESHOLD) {
                 state.moved = true; clearTimeout(state.timer);

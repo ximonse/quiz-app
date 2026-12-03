@@ -432,9 +432,9 @@ Du kan välja ett föremål med Enter eller mellanslag och sedan välja plats.</
 <?php else: ?><a href="../student/">Mina uppgifter</a><?php endif; ?>
 </section></main>
 <script src="../engine/tts.js"></script>
-<script src="../engine/hold-speak.js"></script>
+<script src="../engine/hold-speak.js?v=<?= filemtime(__DIR__.'/../engine/hold-speak.js') ?>"></script>
 <?php if ($usesBoard && !$revisiting): ?>
-<script src="../engine/drag-board.js"></script>
+<script src="../engine/drag-board.js?v=<?= filemtime(__DIR__.'/../engine/drag-board.js') ?>"></script>
 <script src="../engine/sort-board.js?v=<?= filemtime(__DIR__.'/../engine/sort-board.js') ?>"></script>
 <?php elseif ($isPicture && !$revisiting): ?>
 <script src="../engine/picture-choice.js"></script>
