@@ -75,6 +75,11 @@ function trailHotspotFreeform(id, samples) {
     let points = trailHotspotSimplify(samples,tolerance);
     while (points.length > 64) points = trailHotspotSimplify(samples,tolerance *= 1.5);
     if (points.length > 1 && points[0].join() === points.at(-1).join()) points.pop();
+    return trailHotspotPolygon(id, points);
+}
+
+function trailHotspotPolygon(id, points) {
+    if (points.length < 3 || points.length > 64) return null;
     const xs = points.map(([x]) => x);
     const ys = points.map(([,y]) => y);
     const x = Math.min(...xs), y = Math.min(...ys);
@@ -83,7 +88,7 @@ function trailHotspotFreeform(id, samples) {
         const [nextX,nextY] = points[(index+1)%points.length];
         return sum + px*nextY-py*nextX;
     },0);
-    if (points.length < 3 || width < 15 || height < 15 || Math.abs(signedArea) < 225) return null;
+    if (width < 15 || height < 15 || Math.abs(signedArea) < 225) return null;
     const localPoints = points.map(([px,py]) => [Math.round((px-x)*1000/width),Math.round((py-y)*1000/height)]);
     if (!trailHotspotSimpleContour(localPoints)) return null;
     return {id,shape:'polygon',x,y,width,height,points:localPoints};

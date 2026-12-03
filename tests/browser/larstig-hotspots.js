@@ -86,7 +86,7 @@ let browser;
     assert.match(validate(shapes),/korsar sig själv/);
     await fixture.ready();
 
-    const teacher = await browser.newPage({hasTouch:true,viewport:{width:1280,height:900}});
+    const teacher = await browser.newPage({hasTouch:true,isMobile:true,viewport:{width:1280,height:900}});
     await teacher.goto(fixture.base + '/index.php');
     await teacher.fill('input[name=username]','fixture');
     await teacher.fill('input[name=password]','pw');
@@ -147,6 +147,56 @@ let browser;
     assert.equal(updatedMap.correctAreaId,'south');
     assert.equal(updatedMap.areas[2].shape,'polygon');
     await teacher.screenshot({path:shot('larstig-fri-form-larare.png'),fullPage:true});
+
+    await teacher.setViewportSize({width:390,height:760});
+    const guideLine = teacher.locator('.trail-hotspot-guide polyline');
+    const activeMap = async () => JSON.parse(await teacher.locator('#document').inputValue()).moments[2].blocks[0].source.item;
+    const tapMap = async points => {
+        await editorImage.scrollIntoViewIfNeeded();
+        for (const point of await imagePoints(teacher,'.trail-hotspot-board img',points)) {
+            await teacher.touchscreen.tap(point.x,point.y);
+        }
+    };
+    const saveArea = teacher.getByRole('button',{name:'Spara område',exact:true});
+    await click(teacher,'Sätt ut punkter');
+    await teacher.locator('.trail-hotspot-board[data-drawing="points"]').waitFor();
+    assert.equal(await saveArea.isDisabled(),true);
+    await tapMap([[.08,.32]]);
+    const firstPoint = await guideLine.getAttribute('points');
+    assert.match(firstPoint,/^\d+,\d+$/);
+    const [swipeStart] = await imagePoints(teacher,'.trail-hotspot-board img',[[.5,.75]]);
+    const beforeSwipe = await teacher.evaluate(() => window.scrollY);
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[swipeStart]});
+    for (const distance of [20,45,75,105]) {
+        await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:swipeStart.x,y:swipeStart.y-distance}]});
+    }
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    await teacher.waitForFunction(scroll => window.scrollY > scroll + 30,beforeSwipe);
+    assert.equal(await guideLine.getAttribute('points'),firstPoint);
+    await tapMap([[.27,.32],[.22,.55],[.08,.53]]);
+    assert.equal((await guideLine.getAttribute('points')).split(' ').length,4);
+    await click(teacher,'Ångra sista punkten');
+    assert.equal((await guideLine.getAttribute('points')).split(' ').length,3);
+    await tapMap([[.08,.54]]);
+    assert.equal((await activeMap()).areas.length,3);
+    await teacher.screenshot({path:shot('larstig-punkter-mobil.png')});
+    await saveArea.click();
+    const withNewArea = await activeMap();
+    assert.equal(withNewArea.areas.length,4);
+    assert.equal(withNewArea.areas[3].shape,'polygon');
+    assert.equal(withNewArea.areas[3].points.length,4);
+    assert.equal(withNewArea.correctAreaId,'south');
+
+    await teacher.getByLabel('Område att redigera').selectOption('south');
+    await click(teacher,'Rita om med punkter');
+    await tapMap([[.39,.68],[.49,.68],[.49,.82],[.59,.82],[.59,.96],[.39,.96]]);
+    await saveArea.click();
+    const redrawnMap = await activeMap();
+    assert.equal(redrawnMap.correctAreaId,'south');
+    assert.equal(redrawnMap.areas.length,4);
+    assert.equal(redrawnMap.areas[2].id,'south');
+    assert.equal(redrawnMap.areas[2].points.length,6);
+    await teacher.setViewportSize({width:1024,height:768});
     await click(teacher,'Spara utkast');
     await teacher.getByRole('link',{name:'Förhandsgranska utkast'}).click();
     await click(teacher,'Nästa');
@@ -218,7 +268,7 @@ let browser;
     await player.screenshot({path:shot('larstig-pekytor-karta.png'),fullPage:true});
     await click(player,'Nästa');
     await click(player,'Slutför');
-    console.log('PASS: hotspots with mouse and touch drawing, polygon validation and hit testing, preview, keyboard, grading and repetition');
+    console.log('PASS: hotspot freehand and point drawing, touch scrolling, polygon validation and hit testing, preview, grading and repetition');
 })().catch(error => {
     console.error(error);
     process.exitCode = 1;

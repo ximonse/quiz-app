@@ -16,5 +16,6 @@ Datum för v0.0 · 2026-12-01.
 
 | D10 · Peka ut på bilden i Lärstig | Beställt av Simon 2026-12-02 | En ägd bild, ett stabilt områdes-ID per svar och koordinater relativt hela bilden. Servern rättar mot frågans sparade version. En stöttad avstämning kan visas tillsammans med undervisningstexten. |
 | D11 · Rita fria former | Beställt av Simon 2026-12-02 | Läraren ritar en kontur direkt på bilden. En sluten polygon lagras i områdets omslutande rektangel, så att flytt, storlek och befintligt rätt svar kan bevaras vid redigering. |
+| D12 · Sätt ut punkter på pekskärm | Beställt av Simon 2026-12-02 | Korta tryck markerar hörnen och svep scrollar även över bilden. Läraren stänger konturen med Spara område. Båda sätten att rita sparar samma typ av polygon. |
 
 [Granskning](ARCHITECTURE_REVIEW.md) · [Tekniska konsekvenser](ARCHITECTURE.md) · [Krav](larstig/V1_SPEC.md)
