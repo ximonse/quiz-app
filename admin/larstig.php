@@ -8,6 +8,8 @@ if (!isLoggedInAsTeacher()) { header('Location: ../index.php'); exit; }
 header('Cache-Control: no-store');
 $teacher = getCurrentTeacherID();
 $id = is_string($_GET['id'] ?? null) ? $_GET['id'] : null;
+$listParams = array_filter(array_intersect_key($_GET, array_flip(['q', 'status', 'sort'])), 'is_string');
+$listQuery = $listParams ? '?'.http_build_query($listParams) : '';
 $creatingDraft = $id === null && (($_GET['new'] ?? null) === '1' || $_SERVER['REQUEST_METHOD'] === 'POST');
 $error = '';
 $row = null;
@@ -47,10 +49,13 @@ try {
         } else {
             throw new QuizAiError('Okänd handling.');
         }
-        header('Location: larstig.php?id='.rawurlencode($id),true,303);
+        header('Location: larstig.php?'.http_build_query(['id'=>$id] + $listParams),true,303);
         exit;
     }
-    $trails = trailQuery($db,'SELECT id,draft,published,draft_revision,archived FROM trails WHERE teacher=? ORDER BY rowid DESC',[$teacher])->fetchAll(PDO::FETCH_ASSOC);
+    if ($id === null) {
+        $trails = trailQuery($db, 'SELECT id,draft,published,draft_revision,archived,created_at,updated_at
+            FROM trails WHERE teacher=? ORDER BY rowid DESC', [$teacher])->fetchAll(PDO::FETCH_ASSOC);
+    }
 } catch (QuizAiError | DomainException $e) {
     http_response_code($e instanceof QuizAiError ? $e->status : 422);
     $error = $e->getMessage();
@@ -62,6 +67,20 @@ function trailAdminStatus(array $trail, string $draftLabel): array {
     if (!$trail['published']) return ['draft', $draftLabel];
     if ($trail['published'] !== $trail['draft_revision']) return ['changed', 'Publicerad med nytt utkast'];
     return ['published', 'Publicerad'];
+}
+function trailAdminDate(int $timestamp): DateTimeImmutable {
+    return (new DateTimeImmutable('@'.$timestamp))->setTimezone(new DateTimeZone('Europe/Stockholm'));
+}
+$assignedTo = [];
+if (!empty($trails)) {
+    $classroom = classroomRead();
+    foreach ($classroom['assignments'] ?? [] as $assignmentId => $assignment) {
+        if ($assignment['teacher_id'] !== $teacher || $assignment['kind'] !== 'trail' || $assignment['target_type'] !== 'classes') continue;
+        $class = $classroom['classes'][$assignment['target_id']] ?? null;
+        if (($class['teacher_id'] ?? null) === $teacher) {
+            $assignedTo[$assignment['content_id']][$assignmentId] = $class['name'];
+        }
+    }
 }
 $showEditor = empty($row['archived']) && (http_response_code() !== 409 || ($_POST['action'] ?? null) !== 'save');
 $document = $row ? json_decode($row['draft'],true) : null;
@@ -90,7 +109,7 @@ if ($row && $row['published'] && !$row['archived']) {
 <?php if ($allowed): ?>
 <div class="trail-teacher">
 <?php if ($row): ?>
-    <a class="trail-button trail-back" href="larstig.php">‹ Alla lärstigar</a>
+    <a class="trail-button trail-back" href="larstig.php<?= $escape($listQuery) ?>">‹ Alla lärstigar</a>
     <div class="trail-top trail-panel trail-overview">
         <div>
             <h1 id="trail-title"><?= $escape($document['title']) ?></h1>
@@ -105,7 +124,7 @@ if ($row && $row['published'] && !$row['archived']) {
     </div>
     <p id="trail-editor-status" class="trail-state" role="status" hidden></p>
     <?php if ($row['published'] && !$row['archived']): ?>
-    <section class="trail-panel trail-assignment" aria-labelledby="trail-assignment-heading">
+    <section id="trail-assignment" class="trail-panel trail-assignment" aria-labelledby="trail-assignment-heading">
         <h2 id="trail-assignment-heading">Dela ut lärstigen</h2>
         <?php if ($assignmentReceipt): ?>
             <p role="status">Utdelad till <?= $escape($assignmentReceipt['target_name']) ?> · <?= (int)$assignmentReceipt['recipients'] ?> <?= $assignmentReceipt['recipients']===1 ? 'elev' : 'elever' ?>.
@@ -127,23 +146,87 @@ if ($row && $row['published'] && !$row['archived']) {
     </section>
     <?php endif; ?>
 <?php else: ?>
-    <nav class="trail-list trail-panel" aria-label="Lärstigar">
-        <div class="trail-top"><h1>Dina lärstigar</h1><a class="trail-button trail-primary" href="larstig.php?new=1#trail-editor-form">Nytt utkast</a></div>
+    <section class="trail-list trail-panel" aria-labelledby="trail-list-heading">
+        <div class="trail-top"><h1 id="trail-list-heading">Dina lärstigar</h1><a class="trail-button trail-primary" data-trail-detail href="larstig.php?new=1#trail-editor-form">Nytt utkast</a></div>
         <?php if (empty($trails)): ?><p>Här visas dina lärstigar när du har sparat ett utkast.</p><?php endif; ?>
+        <?php if (!empty($trails)): ?>
+        <div class="trail-list-controls" id="trail-list-controls" hidden>
+            <div><label for="trail-list-search">Sök</label><input id="trail-list-search" type="search" placeholder="Titel, tema eller målgrupp"></div>
+            <div><label for="trail-list-status">Status</label><select id="trail-list-status">
+                <option value="">Alla statusar</option>
+                <option value="draft">Utkast</option>
+                <option value="published">Publicerade</option>
+                <option value="changed">Publicerade med nytt utkast</option>
+                <option value="archived">Arkiverade</option>
+            </select></div>
+            <div><label for="trail-list-sort">Sortera</label><select id="trail-list-sort">
+                <option value="">Nyast först</option>
+                <option value="created-asc">Äldst först</option>
+                <option value="updated-desc">Senast ändrade först</option>
+                <option value="title-asc">Titel A–Ö</option>
+                <option value="title-desc">Titel Ö–A</option>
+                <option value="theme">Tema</option>
+            </select></div>
+        </div>
+        <div id="trail-list-items">
         <?php foreach ($trails ?? [] as $trail):
             $entry = json_decode($trail['draft'], true);
             [$state, $status] = trailAdminStatus($trail, 'Utkast');
+            $created = $trail['created_at'] === null ? null : trailAdminDate((int)$trail['created_at']);
+            $updated = $trail['updated_at'] === null ? null : trailAdminDate((int)$trail['updated_at']);
+            $detailUrl = 'larstig.php?'.http_build_query(['id'=>$trail['id']] + $listParams);
+            $playUrl = '../play/larstig.php?id='.rawurlencode($trail['id']);
+            $recipients = $assignedTo[$trail['id']] ?? [];
         ?>
-            <a class="trail-list-row" href="?id=<?= $escape($trail['id']) ?>">
+            <article class="trail-list-row" data-state="<?= $state ?>" data-created="<?= $escape((string)$trail['created_at']) ?>"
+                     data-updated="<?= $escape((string)$trail['updated_at']) ?>" data-title="<?= $escape($entry['title']) ?>"
+                     data-theme="<?= $escape($entry['theme'] ?? '') ?>" data-audience="<?= $escape($entry['audience'] ?? '') ?>">
                 <div>
-                    <strong><?= $escape($entry['title']) ?></strong>
+                    <a class="trail-list-title" data-trail-detail href="<?= $escape($detailUrl) ?>"><?= $escape($entry['title']) ?></a>
                     <span class="trail-badge" data-state="<?= $state ?>"><?= $status ?></span>
-                    <?php if (!empty($entry['audience'])): ?><div class="trail-state"><?= $escape($entry['audience']) ?></div><?php endif; ?>
+                    <p class="trail-state trail-list-meta">
+                        <?php if (!empty($entry['theme'])): ?><span><?= $escape($entry['theme']) ?></span><?php endif; ?>
+                        <?php if (!empty($entry['audience'])): ?><span><?= $escape($entry['audience']) ?></span><?php endif; ?>
+                        <?php $momentCount = count($entry['moments']); ?>
+                        <span><?= $momentCount ?> moment</span>
+                        <?php if ($created): ?>
+                            <span>Skapad <time datetime="<?= $created->format(DATE_ATOM) ?>"><?= $created->format('Y-m-d') ?></time></span>
+                        <?php else: ?><span>Skapandedatum saknas</span><?php endif; ?>
+                        <?php if ($updated): ?>
+                            <span>Ändrad <time datetime="<?= $updated->format(DATE_ATOM) ?>"><?= $updated->format('Y-m-d') ?></time></span>
+                        <?php endif; ?>
+                    </p>
+                    <?php if ($recipients || $trail['published']): ?>
+                        <p class="trail-state trail-list-meta">
+                        <?php if ($recipients): ?>
+                            <span>Utdelad till</span>
+                            <?php foreach ($recipients as $assignmentId => $name): ?>
+                                <a href="followup.php?assignment=<?= rawurlencode($assignmentId) ?>" aria-label="<?= $escape('Följ upp '.$name) ?>"><?= $escape($name) ?></a>
+                            <?php endforeach; ?>
+                        <?php else: ?><span>Inte utdelad</span><?php endif; ?>
+                        </p>
+                    <?php endif; ?>
                 </div>
-                <span class="trail-list-open" aria-hidden="true">Öppna ›</span>
-            </a>
+                <div class="trail-actions">
+                    <?php if ($state === 'archived'): ?>
+                        <a class="trail-button" data-trail-detail href="<?= $escape($detailUrl) ?>">Öppna</a>
+                    <?php else: ?>
+                        <a class="trail-button" data-trail-detail href="<?= $escape($detailUrl) ?>">Redigera</a>
+                        <a class="trail-button" href="<?= $escape($playUrl) ?>&amp;preview=1">Förhandsgranska utkast</a>
+                        <?php if ($trail['published']): ?>
+                            <a class="trail-button trail-primary" data-trail-detail href="<?= $escape($detailUrl) ?>#trail-assignment">Dela ut</a>
+                            <a class="trail-list-pupil-link" href="<?= $escape($playUrl) ?>">Elevlänk</a>
+                            <button type="button" class="trail-button" data-trail-copy="<?= $escape($playUrl) ?>" hidden>Kopiera elevlänk</button>
+                        <?php endif; ?>
+                    <?php endif; ?>
+                </div>
+            </article>
         <?php endforeach; ?>
-    </nav>
+        </div>
+        <p id="trail-list-empty" class="trail-state" hidden>Inga lärstigar matchar dina filter.</p>
+        <p id="trail-list-feedback" class="trail-state" role="status"></p>
+        <?php endif; ?>
+    </section>
 <?php endif; ?>
 <?php if (!empty($row['archived'])): ?>
     <form method="post"><?= csrfField() ?><button class="trail-button" name="action" value="restore">Återställ som utkast</button></form>
@@ -180,4 +263,5 @@ if ($row && $row['published'] && !$row['archived']) {
 <?php endif; ?>
 </main>
 <script src="../engine/larstig-hotspots.js?v=<?= filemtime(__DIR__.'/../engine/larstig-hotspots.js') ?>" defer></script>
+<?php if (!empty($trails)): ?><script src="../engine/larstig-list.js?v=<?= filemtime(__DIR__.'/../engine/larstig-list.js') ?>" defer></script><?php endif; ?>
 <script src="../engine/larstig-editor.js?v=<?= filemtime(__DIR__.'/../engine/larstig-editor.js') ?>" defer></script></body></html>

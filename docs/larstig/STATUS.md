@@ -1,5 +1,11 @@
 # Lärstig · status
 
+**2026-12-03 · Lärstigslistan lokalt.** Listan visar datum, tema, målgrupp, antal moment och mottagarklasser. Den har fritextsökning, statusfilter, sortering samt länkar till redigering, förhandsgranskning, utdelning och klassuppföljning. Elevlänken kan kopieras från listan. Skapandedatum saknas för äldre poster.
+
+Verifierat med syntetiska data i Chromium på dator- och mobilbredd, inklusive filter som bevaras vid återgång till listan, äldre poster, datum efter innehållsändring och kopiering av elevlänk. Hela lärstigsprovet samt rättnings- och AI-tjänstproven passerade. Driftverifiering återstår.
+
+**2026-12-03 · Videolager och tydligare huvudmeny.** Filmknappen öppnar spelaren över det aktuella momentet, med en mörk och lätt suddig bakgrund. Google Drive-länkar är fortsatt filmens källa. På stående telefonskärmar får Drive-spelaren en bredare och högre visningsyta som skalas in i lagret. Huvudmenyn har större tryckytor och en tydligare aktiv flik i Lärstigs färger. Uppspelning i drift på fysisk Android-telefon och iPad återstår före produktionskontroll.
+
 **2026-12-03 · Fri bläddring i lärarens förhandsgranskning.** Läraren kan öppna ett moment från stegraden, gå vidare utan att svara eller bocka av och registrera granskningen av aktuellt utkast med Slutför vid avslutet. Syntetiska Chromium-prov verifierar bläddring, fortsatt möjlighet att prova frågor och arbetssteg, granskning av rätt version, publicering och elevens ordinarie progression.
 
 **2026-12-03 · Google Drive i filmblock.** Vanliga Drive-delningslänkar visar den inbäddade spelaren. Eventuell resursnyckel följer med och originalets delningslänk finns kvar för öppning i ny flik. Det syntetiska Chromium-provet verifierade inbäddningen i förhandsgranskning och elevläge, länken i ny flik och att filmen finns kvar vid nästa arbetssteg. Uppspelning från Drive i drift på fysisk elev-iPad återstår.

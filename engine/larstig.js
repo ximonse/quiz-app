@@ -25,6 +25,29 @@ if (activeStep && activeStep.offsetLeft + activeStep.offsetWidth > steps.clientW
     steps.scrollLeft = activeStep.offsetLeft + activeStep.offsetWidth - steps.clientWidth;
 }
 
+const filmDialog = document.getElementById('trail-film-dialog');
+if (filmDialog) {
+    const filmOpen = document.getElementById('trail-film-open');
+    const embeddedFilm = filmDialog.querySelector('iframe');
+    const directFilm = filmDialog.querySelector('video');
+    filmOpen.addEventListener('click', () => {
+        filmDialog.showModal();
+        if (embeddedFilm) embeddedFilm.src = embeddedFilm.dataset.src;
+    });
+    filmDialog.addEventListener('close', () => {
+        if (filmDialog.open) return;
+        if (embeddedFilm) embeddedFilm.removeAttribute('src');
+        directFilm?.pause();
+        filmOpen.focus({preventScroll: true});
+    });
+    filmDialog.addEventListener('click', event => {
+        if (event.target !== filmDialog) return;
+        const bounds = filmDialog.getBoundingClientRect();
+        if (event.clientX < bounds.left || event.clientX > bounds.right ||
+            event.clientY < bounds.top || event.clientY > bounds.bottom) filmDialog.close();
+    });
+}
+
 let choiceRoot;
 let saving = false;
 const card = document.querySelector('.ls-card');
@@ -36,6 +59,7 @@ card.addEventListener('change', event => {
     }
 });
 card.addEventListener('submit', async event => {
+    if (event.target.id !== 'trail-form') return;
     const submitter = event.submitter;
     if (!submitter || !['checklist', 'answer', 'retry'].includes(submitter.value)) {
         if (saving) event.preventDefault();

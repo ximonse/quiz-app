@@ -216,26 +216,46 @@ foreach ($document['moments'] as $step=>$entry):
     <?php if ($film['resource']['kind'] === 'link'):
         $filmUrl = $film['resource']['url'];
         $filmPath = parse_url($filmUrl, PHP_URL_PATH) ?? '';
-        if (preg_match('/\.(mp4|webm|ogv)$/iD',$filmPath)): ?>
-            <video controls playsinline preload="metadata" src="<?= $escape($filmUrl) ?>"></video>
-        <?php else:
+        $directVideo = preg_match('/\.(mp4|webm|ogv)$/iD',$filmPath);
+        $embedUrl = null;
+        $embedPolicy = 'no-referrer';
+        $drivePlayer = false;
+        if (!$directVideo) {
             $host = strtolower(parse_url($filmUrl, PHP_URL_HOST) ?? '');
             parse_str(parse_url($filmUrl, PHP_URL_QUERY) ?? '',$query);
             $videoId = $host === 'youtu.be' ? ltrim($filmPath,'/') :
                 (in_array($host,['youtube.com','www.youtube.com','m.youtube.com'],true) && $filmPath === '/watch' ? ($query['v'] ?? '') : '');
-            if (is_string($videoId) && preg_match('/^[A-Za-z0-9_-]{11}$/D',$videoId)): ?>
-                <iframe title="<?= $escape($film['title']) ?>" src="https://www.youtube-nocookie.com/embed/<?= $videoId ?>" loading="lazy" referrerpolicy="origin" allowfullscreen></iframe>
-            <?php elseif ($host === 'drive.google.com' && preg_match('~^/file/d/([A-Za-z0-9_-]+)/(?:view|preview)/?$~D', $filmPath, $driveFile)):
-                $drivePreview = 'https://drive.google.com/file/d/' . $driveFile[1] . '/preview';
+            if (is_string($videoId) && preg_match('/^[A-Za-z0-9_-]{11}$/D',$videoId)) {
+                $embedUrl = 'https://www.youtube-nocookie.com/embed/' . $videoId;
+                $embedPolicy = 'origin';
+            } elseif ($host === 'drive.google.com' && preg_match('~^/file/d/([A-Za-z0-9_-]+)/(?:view|preview)/?$~D', $filmPath, $driveFile)) {
+                $embedUrl = 'https://drive.google.com/file/d/' . $driveFile[1] . '/preview';
+                $drivePlayer = true;
                 $resourceKey = $query['resourcekey'] ?? null;
                 if (is_string($resourceKey) && preg_match('/^[A-Za-z0-9_-]+$/D', $resourceKey)) {
-                    $drivePreview .= '?resourcekey=' . $resourceKey;
+                    $embedUrl .= '?resourcekey=' . $resourceKey;
                 }
-                ?>
-                <iframe title="<?= $escape($film['title']) ?>" src="<?= $escape($drivePreview) ?>" loading="lazy" referrerpolicy="no-referrer" allowfullscreen></iframe>
-            <?php endif; ?>
-            <a href="<?= $escape($filmUrl) ?>" target="_blank" rel="noopener noreferrer">Öppna filmen i ny flik</a>
+            }
+        }
+        if ($directVideo || $embedUrl): ?>
+            <button type="button" class="ls-film-open" id="trail-film-open" aria-haspopup="dialog">
+                <span aria-hidden="true">▶</span> Visa filmen
+            </button>
+            <dialog class="ls-film-dialog" id="trail-film-dialog" aria-labelledby="trail-film-title">
+                <header class="ls-film-dialog-header">
+                    <h2 id="trail-film-title"><?= $escape($film['title']) ?></h2>
+                    <form method="dialog"><button type="submit" class="ls-film-close" autofocus>Stäng<span aria-hidden="true"> ×</span></button></form>
+                </header>
+                <?php if ($directVideo): ?>
+                    <video controls playsinline preload="none" src="<?= $escape($filmUrl) ?>"></video>
+                <?php else: ?>
+                    <?php if ($drivePlayer): ?><div class="ls-film-drive"><?php endif; ?>
+                    <iframe title="<?= $escape($film['title']) ?>" data-src="<?= $escape($embedUrl) ?>" referrerpolicy="<?= $embedPolicy ?>" allowfullscreen></iframe>
+                    <?php if ($drivePlayer): ?></div><?php endif; ?>
+                <?php endif; ?>
+            </dialog>
         <?php endif; ?>
+        <a href="<?= $escape($filmUrl) ?>" target="_blank" rel="noopener noreferrer">Öppna filmen i ny flik</a>
     <?php else: ?><p><?= $escape($film['resource']['note']) ?></p><?php endif; ?>
     </div>
 <?php endif; ?>

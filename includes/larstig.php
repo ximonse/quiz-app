@@ -82,6 +82,16 @@ function trailDb(): PDO {
     if ((int)$db->query('PRAGMA user_version')->fetchColumn() !== 3) {
         throw new QuizAiError('Lärstigs databasversion stöds inte.', 503);
     }
+    // Keep the additive list metadata compatible with older builds during rollback.
+    $hasDraftDates = static fn() => (bool)$db->query("SELECT 1 FROM pragma_table_info('trails') WHERE name='created_at'")->fetchColumn();
+    if (!$hasDraftDates()) {
+        trailTransaction($db, static function () use ($db, $hasDraftDates) {
+            if (!$hasDraftDates()) {
+                $db->exec('ALTER TABLE trails ADD COLUMN created_at INTEGER;
+                    ALTER TABLE trails ADD COLUMN updated_at INTEGER');
+            }
+        });
+    }
     return $db;
 }
 
@@ -131,12 +141,14 @@ function trailSaveDraft(PDO $db, string $teacher, ?string $id, string $revision,
     $next = trailId();
     if ($id === null) {
         $id = trailId();
-        trailQuery($db, 'INSERT INTO trails (id,teacher,draft,draft_revision) VALUES (?,?,?,?)', [$id,$teacher,$draft,$next]);
+        trailQuery($db, 'INSERT INTO trails (id,teacher,draft,draft_revision,created_at) VALUES (?,?,?,?,?)',
+            [$id,$teacher,$draft,$next,time()]);
         return $id;
     }
     trailGet($db,$id,$teacher);
-    $updated = trailQuery($db, 'UPDATE trails SET draft=?, draft_revision=? WHERE id=? AND teacher=? AND draft_revision=? AND archived=0',
-        [$draft,$next,$id,$teacher,$revision]);
+    $updated = trailQuery($db, 'UPDATE trails SET updated_at=CASE WHEN draft<>? THEN ? ELSE updated_at END,
+        draft=?, draft_revision=? WHERE id=? AND teacher=? AND draft_revision=? AND archived=0',
+        [$draft,time(),$draft,$next,$id,$teacher,$revision]);
     if (!$updated->rowCount()) throw new QuizAiError('Utkastet har ändrats. Ladda om och granska igen.',409);
     return $id;
 }
