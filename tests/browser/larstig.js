@@ -233,6 +233,8 @@ async function preview(page) {
     const back = await first.getByRole('link',{name:'Tillbaka'}).boundingBox();
     const next = await first.getByRole('button',{name:'Nästa',exact:true}).boundingBox();
     assert.ok(back.x < next.x && Math.abs(back.y + back.height/2 - next.y - next.height/2) < 1);
+    assert.equal(await first.getByRole('link',{name:'Avsluta',exact:true}).count(),0);
+    assert.equal(await first.getByRole('link',{name:'Nästa utan att svara'}).count(),0);
     await first.screenshot({path:shot('larstig-ipad-landscape.png'),fullPage:true});
     await first.setViewportSize({width:390,height:844});
     const oldForm = await first.locator('#trail-form').evaluate(form => Object.fromEntries(new FormData(form)));
@@ -250,7 +252,19 @@ async function preview(page) {
     await first.close();
 
     await saveDraft(teacher, {...sample,title:'Hävarm – ny version'});
-    await preview(teacher);
+    await advance(teacher, 'Publicera granskad version');
+    await teacher.getByRole('alert').getByText('Genomför förhandsgranskningen av aktuellt utkast före publicering.').waitFor();
+    await teacher.getByRole('link',{name:'Förhandsgranska utkast'}).click();
+    const moments = teacher.getByRole('list',{name:'Arbetsmoment'});
+    await moments.getByRole('link',{name:'Avsluta',exact:true}).click();
+    await teacher.getByRole('button',{name:'Slutför'}).waitFor();
+    await teacher.getByRole('link',{name:'Tillbaka'}).click();
+    await teacher.getByRole('button',{name:'Den kortare'}).waitFor();
+    await teacher.screenshot({path:shot('larstig-teacher-browse.png'),fullPage:true});
+    await teacher.getByRole('link',{name:'Nästa utan att svara'}).click();
+    await advance(teacher, 'Slutför');
+    await teacher.getByText('Förhandsgranskningen är genomförd.', {exact: false}).waitFor();
+    await teacher.getByRole('link',{name:'Till utkastet'}).click();
     assert.equal(rows().attempts.length, 1);
     await advance(teacher, 'Publicera granskad version');
     const second = await browser.newPage();
@@ -352,10 +366,15 @@ async function preview(page) {
     extended.moments[1].blocks.push({id:'draw',type:'practical',instruction:'Rita en hävarm.',criteria:['Markera stödpunkten.']});
 
     async function runActivities(page, saveImage = false) {
+        const previewing = new URL(page.url()).searchParams.has('preview');
         await page.context().route('https://drive.google.com/file/d/synthetic-film_1/**', route =>
             route.fulfill({contentType:'text/html',body:'<p>Synthetic Drive film</p>'}));
+        const expectPendingChecklist = async () => {
+            if (previewing) await page.getByRole('link',{name:'Nästa utan att bocka av'}).waitFor();
+            else assert.equal(await page.getByRole('button',{name:'Nästa',exact:true}).isDisabled(),true);
+        };
         await advance(page);
-        assert.equal(await page.getByRole('button',{name:'Nästa',exact:true}).isDisabled(),true);
+        await expectPendingChecklist();
         const pen = page.getByRole('checkbox',{name:'Penna'});
         await saveInPlace(page, pen, () => pen.check());
         await page.reload();
@@ -386,7 +405,7 @@ async function preview(page) {
         if (saveImage) await page.screenshot({path:shot('larstig-worklist.png'),fullPage:true});
         await saveInPlace(page, middle, () => middle.check());
         assert.equal(await work.getByRole('checkbox').count(),3);
-        assert.equal(await page.getByRole('button',{name:'Nästa',exact:true}).isDisabled(),true);
+        await expectPendingChecklist();
         const last=work.getByRole('checkbox',{name:/Markera toppen/});
         await saveInPlace(page, last, () => last.check());
         await page.reload();
@@ -410,7 +429,8 @@ async function preview(page) {
             await page.setViewportSize(viewport);
         }
         await page.getByRole('link',{name:'Tillbaka'}).click();
-        await page.getByRole('link',{name:'Nästa',exact:true}).click();
+        if (previewing) await advance(page);
+        else await page.getByRole('link',{name:'Nästa',exact:true}).click();
         await page.locator('.ls-reading').getByText(sample.moments[1].blocks[0].body).waitFor();
         await page.locator('.ls-reading').getByRole('img',{name:'Illustration av en hävarm'}).waitFor();
         assert.equal(await page.locator('.ls-reading + #trail-form').count(),1);
@@ -426,10 +446,10 @@ async function preview(page) {
         await popup.close();
         await page.reload();
         await page.getByRole('heading',{name:'Kraftarmen'}).waitFor();
-        await advance(page,'Jag har tittat klart');
+        await advance(page,previewing ? 'Nästa' : 'Jag har tittat klart');
         await page.getByText('Markera stödpunkten.').waitFor();
         assert.equal(await drivePlayer.getAttribute('src'), drivePreview);
-        await advance(page,'Jag är klar med uppgiften');
+        await advance(page,previewing ? 'Nästa' : 'Jag är klar med uppgiften');
         await page.getByRole('heading',{name:'Repetition',exact:true}).waitFor();
         assert.equal(await page.locator('[aria-current=step]').textContent().then(x=>x.includes('Repetera')),true);
         const support = page.locator('.ls-support');
@@ -455,6 +475,12 @@ async function preview(page) {
     await saveDraft(teacher,extended);
     const extendedId = new URL(teacher.url()).searchParams.get('id');
     await teacher.getByRole('link',{name:'Förhandsgranska utkast'}).click();
+    await advance(teacher);
+    await teacher.getByRole('link',{name:'Nästa utan att bocka av'}).click();
+    await teacher.getByText('Rita basen', {exact:true}).waitFor();
+    await teacher.getByRole('link',{name:'Nästa utan att bocka av'}).click();
+    await teacher.getByRole('button',{name:'Den kortare'}).waitFor();
+    await teacher.getByRole('link',{name:'Förbered dig',exact:true}).click();
     await runActivities(teacher);
     await teacher.getByRole('link',{name:'Till utkastet'}).click();
     await advance(teacher,'Publicera granskad version');
@@ -620,7 +646,7 @@ async function preview(page) {
     await advance(teacher);
     await advance(teacher,'Växter gör socker av ljus');
     await advance(teacher);
-    await advance(teacher,'Jag har tittat klart');
+    await advance(teacher);
     const movie = await teacher.locator('.ls-film video').elementHandle();
     assert.equal(await teacher.locator('#trail-form').evaluate(form =>
         Boolean(form.previousElementSibling.querySelector('video'))),true);

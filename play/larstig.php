@@ -30,6 +30,16 @@ try {
         }
         $revision = $previewState['revision'];
         $state = $previewState['state'];
+        $lastPosition = count(trailBlocks($document))-1;
+        $browse = filter_var($_GET['browse'] ?? '',FILTER_VALIDATE_INT,
+            ['options'=>['min_range'=>0,'max_range'=>$lastPosition]]);
+        // Browsing selects a page without recording progress. Only a POST saves preview state.
+        if ($browse !== false && ($browse !== $state['position'] || $state['finished'] ||
+            ($browse === $lastPosition && !empty($state['queue'])))) {
+            $state = array_replace($state,[
+                'position'=>$browse, 'finished'=>false, 'feedback'=>null, 'attempts'=>0, 'queue'=>[]
+            ]);
+        }
     } else {
         $session = trailSession($db,$id,$student);
         $document = json_decode($session['document'],true,flags:JSON_THROW_ON_ERROR);
@@ -79,7 +89,8 @@ $labels = ['prepare'=>'Material','read'=>'Läs','watch'=>'Titta','do'=>'Gör','p
 $blocks = trailBlocks($document);
 $frontier = $state['position'];
 $completed = $state['finished'];
-$stepUrl = static fn(int $target): string => $url.($target < $frontier && trailLessonPage($document,$target)[1] < $frontier ? '&review='.$target : '');
+$stepUrl = static fn(int $target): string => $url.($preview ? '&browse='.$target :
+    ($target < $frontier && trailLessonPage($document,$target)[1] < $frontier ? '&review='.$target : ''));
 $revisit = filter_var($_GET['review'] ?? '',FILTER_VALIDATE_INT,['options'=>['min_range'=>0]]);
 $revisiting = $revisit !== false && $revisit < $frontier && trailLessonPage($document,$revisit)[1] < $frontier;
 if ($revisiting) $state['position'] = $revisit;
@@ -113,10 +124,11 @@ if (!$lessonText && isset($block['supportTextBlockId'])) {
 }
 $canRetry = trailMayRetry($document,$state);
 $showNext = trailMayAdvance($document,$block,$state,$repeating);
+$browseNext = $preview && (!$showNext || $repeating);
 $nextLabel = match ($block['type']) {
     'conclusion' => 'Slutför',
-    'video' => 'Jag har tittat klart',
-    'practical' => 'Jag är klar med uppgiften',
+    'video' => $preview ? 'Nästa' : 'Jag har tittat klart',
+    'practical' => $preview ? 'Nästa' : 'Jag är klar med uppgiften',
     default => $feedback && !$feedback['correct'] ? 'Fortsätt med frågan olöst' : 'Nästa'
 };
 $request = trailId();
@@ -170,25 +182,25 @@ $renderImage = static function (array $image) use ($escape): void { ?>
 <header class="ls-header"><h1><?= $escape($document['title']) ?></h1>
 <button type="button" class="ls-listen" id="trail-read" aria-label="Uppläsning" aria-pressed="true"><?= $icon('<path d="M3 9v6h4l5 4V5L7 9z"/><path class="ls-sound-on" d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/><path class="ls-sound-off" d="m16 9 6 6m0-6-6 6"/>') ?></button>
 <?php if ($preview): ?><a href="../admin/larstig.php?id=<?= $id ?>">Till utkastet</a><?php endif; ?></header>
-<?php if ($preview): ?><p role="status">Förhandsgranskning</p><?php endif; ?>
+<?php if ($preview): ?><p>Förhandsgranskning. Du kan hoppa mellan moment och slutföra granskningen vid avslutet.</p><?php endif; ?>
 <ol class="ls-steps" aria-label="Arbetsmoment">
 <?php $start = 0;
 foreach ($document['moments'] as $step=>$entry):
     $end = $start + count($entry['blocks']);
-    $done = $completed || $end <= $frontier;
+    $done = !$preview && ($completed || $end <= $frontier);
     $current = $step === $index && !$atEnd && !$repeating; ?>
     <?php if ($repeating && $step === $index): ?>
         <li class="ls-step" aria-current="step"><span class="ls-step-icon" aria-hidden="true"><?= $icon($icons['practice']) ?></span>
             <span>Repetera</span></li>
     <?php endif; ?>
     <li class="ls-step" <?= $current ? 'aria-current="step"' : '' ?> data-state="<?= $done ? 'done' : 'pending' ?>">
-        <?php if ($start <= $frontier): ?>
+        <?php if ($preview || $start <= $frontier): ?>
         <a class="ls-step-link" href="<?= $escape($stepUrl($start)) ?>" aria-label="<?= $escape($entry['title']) ?>">
         <?php endif; ?>
         <span class="ls-step-icon" aria-hidden="true"><?= $icon($workIcons[$entry['workIcon'] ?? ''] ?? $icons[$entry['label']]) ?></span>
         <span><?= $escape($labels[$entry['label']]) ?></span>
         <?php if ($done): ?><span class="ls-step-state" aria-label="Klart">✓</span><?php endif; ?>
-        <?php if ($start <= $frontier): ?></a><?php endif; ?>
+        <?php if ($preview || $start <= $frontier): ?></a><?php endif; ?>
     </li>
 <?php $start = $end; endforeach; ?>
 </ol>
@@ -383,9 +395,17 @@ Du kan välja ett föremål med Enter eller mellanslag och sedan välja plats.</
 <?php endif; ?>
 <?php endif; ?>
 <div class="ls-nav">
-<?php if ($pageStart>0): ?><a class="ls-button ls-back" href="<?= $escape($url.'&review='.($pageStart-1)) ?>">Tillbaka</a><?php endif; ?>
+<?php if ($pageStart>0): ?><a class="ls-button ls-back" href="<?= $escape($url.($preview ? '&browse=' : '&review=').($pageStart-1)) ?>">Tillbaka</a><?php endif; ?>
 <?php if ($canRetry): ?><button name="action" value="retry" class="ls-button ls-button--secondary">Försök igen</button><?php endif; ?>
+<?php if ($browseNext): ?>
+<a class="ls-button <?= $showNext ? 'ls-button--secondary' : 'ls-button--primary' ?>"
+    href="<?= $escape($stepUrl($repeating ? $frontier : $pageEnd+1)) ?>">
+    <?= $repeating ? 'Gå till avslutet' : ($isQuestion ? 'Nästa utan att svara' : 'Nästa utan att bocka av') ?>
+</a>
+<?php endif; ?>
+<?php if ($showNext || !$preview): ?>
 <button name="action" value="next" class="ls-button ls-button--primary" <?= $showNext ? '' : 'disabled' ?>><?= $showNext ? $nextLabel : 'Nästa' ?></button>
+<?php endif; ?>
 </div>
 </form>
 <?php elseif ($preview): ?><p role="status">Förhandsgranskningen är genomförd. Du kan publicera utkastet.</p>

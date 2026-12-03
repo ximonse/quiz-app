@@ -17,5 +17,6 @@ Datum för v0.0 · 2026-12-01.
 | D11 · Rita fria former | Beställt av Simon 2026-12-02 | Läraren ritar en kontur direkt på bilden. En sluten polygon lagras i områdets omslutande rektangel, så att flytt, storlek och befintligt rätt svar kan bevaras vid redigering. |
 | D12 · Sätt ut punkter på pekskärm | Beställt av Simon 2026-12-02 | Korta tryck markerar hörnen och svep scrollar även över bilden. Läraren stänger konturen med Spara område. Båda sätten att rita sparar samma typ av polygon. |
 | D13 · Använd Google Drive för filmer i Lärstigar | Beställt av Simon 2026-12-03 | En vanlig Drive-delningslänk bäddas in i elevspelaren. Originalets delningslänk finns kvar om uppspelning i ny flik behövs. |
+| D14 · Fri bläddring i lärarens förhandsgranskning | Beställt av Simon 2026-12-03 | Läraren kan hoppa direkt till ett moment eller fortsätta förbi obesvarade frågor och uppgifter. Slutför vid avslutet registrerar granskning av aktuell version före publicering. |
 
 [Granskning](ARCHITECTURE_REVIEW.md) · [Tekniska konsekvenser](ARCHITECTURE.md) · [Krav](larstig/V1_SPEC.md)
