@@ -14,6 +14,10 @@
 
 **Svårtolkat upplägg.** Två ritningar ändrar lastens vikt, stödpunkt och handens placering samtidigt. Frågan ”Vilken är lättast?” lämnar oklart vilken aspekt eleven använder. En tvåminutersfilm utan riktad instruktion och en ensam ”Klar”-knapp ger heller inget tydligt kriterium för vad eleven ska ha gjort.
 
+## Film från Google Drive
+
+Använd Google Drive för färdiga MP4-filmer, även filmer från NotebookLM. Ge eleverna läsbehörighet. Välj **Alla med länken → Läsbehörig** om filmen får visas för alla som får länken och eleverna ska slippa Google-inloggning. Använd den vanliga delningslänken (`https://drive.google.com/file/d/FIL-ID/view`) i filmblockets `resource.url` med `resource.kind` satt till `link`. Behåll eventuell resursnyckel i länken. Spelaren bäddar in Drive-filmen och visar en reservlänk för ny flik. Kontrollera båda vägarna på en elev-iPad med samma åtkomst som eleverna har.
+
 ## Validering utöver schemat
 
 Version 1 accepteras uttryckligen. Okända versioner och blocktyper avvisas med sökväg till felet. Välj ett totalmått för inkommande byte och djup i etapp 2. Schema-defaults är dokumentation. Servicen fyller i dem innan den lagrar dokumentet.

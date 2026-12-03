@@ -345,11 +345,15 @@ async function preview(page) {
     ]});
     extended.moments[1].blocks.splice(1,0,{id:'chart',type:'image',alt:'Illustration av en hävarm',
         resource:{kind:'asset',image:{file:image,alt:'Illustration av en hävarm'}}});
+    const driveFilm = 'https://drive.google.com/file/d/synthetic-film_1/view?resourcekey=0-test&usp=sharing';
+    const drivePreview = 'https://drive.google.com/file/d/synthetic-film_1/preview?resourcekey=0-test';
     extended.moments[1].blocks.push({id:'movie',type:'video',title:'Kraftarmen',instruction:'Titta på var handen tar i.',
-        resource:{kind:'link',url:'https://example.invalid/synthetic-movie'}});
+        resource:{kind:'link',url:driveFilm}});
     extended.moments[1].blocks.push({id:'draw',type:'practical',instruction:'Rita en hävarm.',criteria:['Markera stödpunkten.']});
 
     async function runActivities(page, saveImage = false) {
+        await page.context().route('https://drive.google.com/file/d/synthetic-film_1/**', route =>
+            route.fulfill({contentType:'text/html',body:'<p>Synthetic Drive film</p>'}));
         await advance(page);
         assert.equal(await page.getByRole('button',{name:'Nästa',exact:true}).isDisabled(),true);
         const pen = page.getByRole('checkbox',{name:'Penna'});
@@ -413,13 +417,18 @@ async function preview(page) {
         await page.locator('input[name=support][value="1"]').waitFor({state:'attached'});
         await advance(page,'Den kortare');
         await advance(page,'Fortsätt med frågan olöst');
-        await page.context().route('https://example.invalid/synthetic-movie',route=>route.fulfill({body:'Synthetic film'}));
-        const [popup] = await Promise.all([page.waitForEvent('popup'),page.getByRole('link',{name:'Öppna filmen i ny flik'}).click()]);
+        const drivePlayer = page.locator('.ls-film iframe[title="Kraftarmen"]');
+        assert.equal(await drivePlayer.getAttribute('src'), drivePreview);
+        await drivePlayer.contentFrame().getByText('Synthetic Drive film').waitFor();
+        const fallback = page.getByRole('link',{name:'Öppna filmen i ny flik'});
+        assert.equal(await fallback.getAttribute('href'), driveFilm);
+        const [popup] = await Promise.all([page.waitForEvent('popup'),fallback.click()]);
         await popup.close();
         await page.reload();
         await page.getByRole('heading',{name:'Kraftarmen'}).waitFor();
         await advance(page,'Jag har tittat klart');
         await page.getByText('Markera stödpunkten.').waitFor();
+        assert.equal(await drivePlayer.getAttribute('src'), drivePreview);
         await advance(page,'Jag är klar med uppgiften');
         await page.getByRole('heading',{name:'Repetition',exact:true}).waitFor();
         assert.equal(await page.locator('[aria-current=step]').textContent().then(x=>x.includes('Repetera')),true);

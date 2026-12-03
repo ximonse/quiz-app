@@ -13,9 +13,9 @@ Datum för v0.0 · 2026-12-01.
 | D7 · Tillåt den dedikerade webbspärrade SQLite-katalogen | Beslutat av Simon | På Apache får Lärstig använda appens data/larstig-private med en spärr för hela katalogen. Verifiera webbspärr och återläsning i avsedd driftmiljö före aktivering. |
 | D8 · Dela ut publicerade lärstigar från lärarvyn till en klass | Beställt av Simon 2026-12-02 | Återanvänd klassens tilldelningar för mottagare och Mina uppgifter. Lärstigens SQLite-session fortsätter vara källan för progression. Samma klass och lärstig ger en utdelning. Befintliga elevlänkar fungerar som tidigare för lärarens elever. |
 | D9 · Separat lärarbehörighet för MCP | Byggd lokalt | Behåll Quiz- och Lärstig-nycklarnas behörigheter. En särskild lärarnyckel ger tillgång till klasshantering, uppföljning och Lärstigs publicering. Publicering kräver registrerad elevförhandsgranskning. Nya PIN-koder visas i den godkännande lärarens webbsession. |
-
 | D10 · Peka ut på bilden i Lärstig | Beställt av Simon 2026-12-02 | En ägd bild, ett stabilt områdes-ID per svar och koordinater relativt hela bilden. Servern rättar mot frågans sparade version. En stöttad avstämning kan visas tillsammans med undervisningstexten. |
 | D11 · Rita fria former | Beställt av Simon 2026-12-02 | Läraren ritar en kontur direkt på bilden. En sluten polygon lagras i områdets omslutande rektangel, så att flytt, storlek och befintligt rätt svar kan bevaras vid redigering. |
 | D12 · Sätt ut punkter på pekskärm | Beställt av Simon 2026-12-02 | Korta tryck markerar hörnen och svep scrollar även över bilden. Läraren stänger konturen med Spara område. Båda sätten att rita sparar samma typ av polygon. |
+| D13 · Använd Google Drive för filmer i Lärstigar | Beställt av Simon 2026-12-03 | En vanlig Drive-delningslänk bäddas in i elevspelaren. Originalets delningslänk finns kvar om uppspelning i ny flik behövs. |
 
 [Granskning](ARCHITECTURE_REVIEW.md) · [Tekniska konsekvenser](ARCHITECTURE.md) · [Krav](larstig/V1_SPEC.md)
