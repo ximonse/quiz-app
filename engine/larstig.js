@@ -121,8 +121,21 @@ card.addEventListener('submit', async event => {
 });
 
 function initTrailForm(trailForm) {
-    document.querySelector('.ls-support')?.addEventListener('toggle', event => {
-        if (event.currentTarget.open) trailForm.elements.support.value = '1';
+    trailForm.querySelector('.ls-support')?.addEventListener('toggle', async event => {
+        const details = event.currentTarget;
+        if (!details.open) return;
+        trailForm.elements.support.value = '1';
+        const request = details.dataset.supportRequest;
+        if (!request) return;
+        const data = new FormData(trailForm);
+        data.set('action', 'support');
+        data.set('request', request);
+        try {
+            const response = await fetch(location.href, {method: 'POST', body: data, keepalive: true});
+            if (response.status === 204) delete details.dataset.supportRequest;
+        } catch {
+            // The answer form still submits the support flag if this request fails.
+        }
     });
     const trailQuestion = document.getElementById('trail-question');
     if (trailQuestion) {

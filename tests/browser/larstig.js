@@ -320,6 +320,12 @@ async function preview(page) {
     await teacher.getByRole('alert').waitFor();
     await preview(teacher);
     assert.deepEqual(rows(), {sessions: [], attempts: []});
+    const revisionField = teacher.locator('#trail-editor-form input[name=revision]');
+    const reviewedRevision = await revisionField.inputValue();
+    await advance(teacher, 'Spara utkast');
+    assert.equal(await revisionField.inputValue(), reviewedRevision);
+    await saveDraft(teacher, Object.fromEntries(Object.entries(sample).reverse()));
+    assert.equal(await revisionField.inputValue(), reviewedRevision);
     await advance(teacher, 'Publicera granskad version');
     await teacher.getByRole('link',{name:'Elevlänk'}).waitFor();
     assert.equal(await teacher.locator('.studio-trail-head [data-state]').innerText(),'Publicerad');
@@ -470,6 +476,18 @@ async function preview(page) {
     await advance(teacher, 'Publicera granskad version');
     await teacher.getByRole('alert').getByText('Genomför förhandsgranskningen av aktuellt utkast före publicering.').waitFor();
     await teacher.getByRole('link',{name:'Förhandsgranska utkast'}).click();
+    const otherPreview = await teacher.context().newPage();
+    await otherPreview.goto(teacher.url());
+    await otherPreview.getByRole('link',{name:'Avsluta',exact:true}).click();
+    await otherPreview.getByRole('button',{name:'Slutför'}).waitFor();
+    await advance(teacher);
+    await teacher.getByRole('heading',{name:'Längre kraftarm',exact:true}).waitFor();
+    await Promise.all([
+        otherPreview.waitForNavigation(),
+        otherPreview.getByRole('button',{name:'Slutför'}).click()
+    ]);
+    await otherPreview.getByRole('alert').getByText('Utkastet eller förhandsgranskningen har ändrats.').waitFor();
+    await otherPreview.close();
     const moments = teacher.getByRole('list',{name:'Arbetsmoment'});
     await moments.getByRole('link',{name:'Avsluta',exact:true}).click();
     await teacher.getByRole('button',{name:'Slutför'}).waitFor();
@@ -699,10 +717,19 @@ async function preview(page) {
         assert.equal(await page.locator('[aria-current=step]').textContent().then(x=>x.includes('Repetera')),true);
         const support = page.locator('.ls-support');
         assert.equal(await support.getByRole('img').isVisible(),false);
+        assert.equal(await page.locator('input[name=support]').inputValue(),'0');
+        const supportSaved = !previewing && page.waitForResponse(response =>
+            response.status() === 204 && response.url().includes('/play/larstig.php'));
         await support.getByText('Visa undervisningstexten igen').click();
         await support.getByRole('img',{name:'Illustration av en hävarm'}).waitFor();
         await page.locator('input[name=support][value="1"]').waitFor({state:'attached'});
         await support.getByText('Visa undervisningstexten igen').click();
+        if (supportSaved) {
+            await supportSaved;
+            await page.reload();
+            await page.locator('input[name=support][value="1"]').waitFor({state:'attached'});
+            assert.equal(await support.getByRole('img').isVisible(),false);
+        }
         await advance(page,'Den kortare');
         assert.equal(await page.getByRole('button',{name:'Fortsätt med frågan olöst'}).count(),0);
         for (let retry=0;retry<3;retry++) {
@@ -742,9 +769,9 @@ async function preview(page) {
     assert.deepEqual(JSON.parse(attempts),[
         {number:1,phase:'work',support:1},
         {number:2,phase:'review',support:1},
-        {number:3,phase:'review',support:0},
-        {number:4,phase:'review',support:0},
-        {number:5,phase:'review',support:0}
+        {number:3,phase:'review',support:1},
+        {number:4,phase:'review',support:1},
+        {number:5,phase:'review',support:1}
     ]);
     const legacyPupil = await browser.newPage({viewport:{width:390,height:844}});
     await login(legacyPupil, 'Grön Ek Vind', extendedId);
