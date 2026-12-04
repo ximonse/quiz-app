@@ -494,7 +494,7 @@ return false;
     check('Gäst via QR' in all_free and 'Tre plus tre?' in all_free,'Unfiltered statistics lost the guest result')
     check('Resultat per elev i 7D' in class_free and 'Elin Test' in class_free and 'Två plus två?' in class_free and 'Gäst via QR' not in class_free and 'Tre plus tre?' not in class_free,'Class selection did not filter both pupil results and question errors')
     check('Inga sparade resultat för klassen.' in req(teacher,'/admin/stats.php?id=q_free&class='+c2)[1],'Result appeared in another class')
-    check('data-quiz-qr="../student/?quiz=q_free"' in req(teacher,'/admin/dashboard.php')[1],'Published quiz did not offer a QR login link')
+    check('data-qr="../student/?quiz=q_free"' in req(teacher,'/admin/dashboard.php')[1],'Published quiz did not offer a QR login link')
     # Undermenyn hör till fliken: elevkorten i Klasser, importen i Innehåll.
     shell_library=req(teacher,'/admin/dashboard.php')[1]
     shell_classes=req(teacher,'/admin/classes.php')[1]
@@ -520,8 +520,8 @@ return false;
     check('stats.php?id=q_fixture' in class_view,'Class view lost the link to the quiz statistics')
     # Dela ut direkt från innehållslistan, samma handling som i Klasser.
     board=req(teacher,'/admin/dashboard.php')[1]
-    check('data-assign-panel' in board and 'Dela ut' in board,'Dashboard lost the assign control')
-    check('Publicera quizet' in board,'Dashboard did not say why an unpublished quiz cannot be assigned')
+    check('data-assign-panel' in board and 'data-share' in board,'Dashboard lost the assign control')
+    check('aria-label="Publicera"' in board,'Dashboard did not expose publication before assignment')
     view_query='?q=Glosquiz&sort=title-asc'
     status, receipt, receipt_url=req(teacher,'/admin/dashboard.php'+view_query,form={
         'csrf_token':teacher_csrf,'action':'assign','content':'quiz:q_gloss','target':'classes:'+pc,
@@ -539,20 +539,19 @@ return false;
     check('Glosquiz' in req(teacher,'/admin/class.php?id='+pc)[1],'Assignment from the dashboard never reached the class')
     updated_board=req(teacher,'/admin/dashboard.php')[1]
     gloss_card=re.search(r'<article\b[^>]*data-title="Glosquiz"[^>]*>[\s\S]*?</article>',updated_board)
-    check(gloss_card is not None and 'Utdelat till</span>' in gloss_card.group(0) and
-          '<li>Klass <strong>7D</strong></li>' in gloss_card.group(0),
+    check(gloss_card is not None and followup_link.group(1) in gloss_card.group(0) and
+          'aria-label="Följ upp Klass 7D">7D</a>' in gloss_card.group(0),
           'Glosquiz card lost its assigned class')
     check(req(teacher,'/admin/dashboard.php',form={'action':'assign','content':'quiz:q_gloss','target':'classes:'+pc})[0]==403,'Assigning from the dashboard without CSRF was accepted')
     # Ett publicerat quiz med ogranskade ändringar har fortfarande en levande
     # version, så det ska gå att dela ut precis som i Klasser.
-    blocked='Publicera quizet för att kunna dela ut det till en klass.'
-    before_blocked=req(teacher,'/admin/dashboard.php')[1].count(blocked)
     staged=json.loads((fixture/'data/quizzes.json').read_text('utf-8'))
     staged['q_sort']['pending_document']={'title':'Sorteringsquiz, ny version'}
     (fixture/'data/quizzes.json').write_text(json.dumps(staged,ensure_ascii=False),encoding='utf-8')
     pending_board=req(teacher,'/admin/dashboard.php')[1]
-    check('Ändringar att granska' in pending_board,'Dashboard lost the pending-changes marker')
-    check(pending_board.count(blocked)==before_blocked,'A quiz with pending changes was wrongly blocked from being assigned')
+    pending_card=re.search(r'<article\b[^>]*data-title="Sorteringsquiz, ny version"[^>]*>[\s\S]*?</article>',pending_board)
+    check(pending_card is not None and 'data-share' in pending_card.group(0),'A quiz with pending changes was wrongly blocked from being assigned')
+    check('data-state="changed"' in pending_card.group(0) and '>Publicerat + utkast<' in pending_card.group(0),'Dashboard lost the pending-changes marker')
     restored=json.loads((fixture/'data/quizzes.json').read_text('utf-8'))
     del restored['q_sort']['pending_document']
     (fixture/'data/quizzes.json').write_text(json.dumps(restored,ensure_ascii=False),encoding='utf-8')

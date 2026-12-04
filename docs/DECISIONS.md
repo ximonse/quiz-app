@@ -23,4 +23,6 @@ Datum för v0.0 · 2026-12-01.
 
 | Quizredigerarnas frågelista | Beställt av Simon 2026-12-04 | Faktaquiz och glosquiz visar en fråga i taget med en numrerad lista till vänster. Frågor kan ordnas innan de sparas för granskning. Vid omordning följer bild och övriga frågefält med utan att publicerad version ändras. Äldre frågestatistik bygger på dåvarande placering. |
 
+| Visuellt lärarflöde för Lärstig och innehåll | Beställt av Simon 2026-12-04 | Momentets etikett styr radfärgen. Egna ikoner sparas i det versionerade dokumentet. Publicering behåller granskningskravet, därefter kan läraren dela till klass eller enskilda elever. QR-länkar går via elevinloggningen. |
+
 [Granskning](ARCHITECTURE_REVIEW.md) · [Tekniska konsekvenser](ARCHITECTURE.md) · [Krav](larstig/V1_SPEC.md)

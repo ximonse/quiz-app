@@ -26,7 +26,7 @@ if ($student) {
     }
     uasort($quizResults, fn($a,$b)=>strcmp($b['latest']['timestamp'] ?? '',$a['latest']['timestamp'] ?? ''));
     foreach (classroomPupilAssignments($data,$student) as $aid=>$a) {
-        $target=$data[$a['target_type']][$a['target_id']]['name'] ?? ($a['target_type']==='classes'?'Borttagen klass':'Borttagen grupp');
+        $target=$data[$a['target_type']][$a['target_id']]['name'] ?? (['classes'=>'Borttagen klass','groups'=>'Borttagen grupp','students'=>'Borttagen elev'][$a['target_type']] ?? 'Borttagen mottagare');
         $resultLink=$a['kind']==='quiz' && isset($quizResults[$a['content_id']])
             ? ' <a href="#quiz-'.classroomEscape($a['content_id']).'">Quizresultat</a>' : '';
         $rows[]=classroomPracticeRow($data,$aid,$student['id'],$a['kind'])

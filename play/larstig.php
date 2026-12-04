@@ -8,9 +8,10 @@ header('Referrer-Policy: no-referrer');
 $id = $_GET['id'] ?? '';
 if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/D',$id)) { http_response_code(404); exit('Lärstigen finns inte.'); }
 $preview = isset($_GET['preview']);
+$shareAfterPreview = $preview && ($_GET['share'] ?? '')==='1';
 $teacher = getCurrentTeacherID();
 $student = $preview ? null : classroomStudent();
-$url = 'larstig.php?id='.$id.($preview ? '&preview=1' : '');
+$url = 'larstig.php?id='.$id.($preview ? '&preview=1' : '').($shareAfterPreview ? '&share=1' : '');
 $escape = 'classroomEscape';
 try {
     if ($preview && !$teacher) throw new QuizAiError('Förhandsgranskning kräver lärarinloggning.',403);
@@ -147,9 +148,10 @@ $icons = [
     'read'=>'<path d="M12 5v15M3 4c4-1 7 0 9 2 2-2 5-3 9-2v15c-4-1-7 0-9 2-2-2-5-3-9-2z"/>',
     'watch'=>'<rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 8 6 4-6 4z"/>',
     'do'=>'<path d="m4 20 4-1L20 7l-4-4L4 15zM13 6l4 4"/>',
-    'practice'=>'<path d="M20 7a9 9 0 1 0 1 8M20 2v5h-5"/>',
+    'practice'=>'<path d="M8 12h8M2 12h2m16 0h2"/><rect x="4" y="7" width="4" height="10" rx="1"/><rect x="16" y="7" width="4" height="10" rx="1"/>',
     'finish'=>'<path d="M5 22V3h14l-3 5 3 5H5"/>',
 ];
+require_once __DIR__.'/../includes/larstig-icons.php';
 $workIcons = [
     'pencil'=>$icons['do'],
     'tools'=>'<path d="m3 20 9-9m-6-6 3-3 4 4-3 3zm9 7 6 6-3 3-6-6m1-6 4-4 4 4-4 4"/>',
@@ -181,7 +183,8 @@ $renderImage = static function (array $image) use ($escape): void { ?>
 <body class="larstig"><main class="ls-shell">
 <header class="ls-header"><h1><?= $escape($document['title']) ?></h1>
 <button type="button" class="ls-listen" id="trail-read" aria-label="Uppläsning" aria-pressed="true"><?= $icon('<path d="M3 9v6h4l5 4V5L7 9z"/><path class="ls-sound-on" d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/><path class="ls-sound-off" d="m16 9 6 6m0-6-6 6"/>') ?></button>
-<?php if ($preview): ?><a href="../admin/larstig.php?id=<?= $id ?>">Till utkastet</a><?php endif; ?></header>
+<?php if ($preview): ?><a class="ls-draft-link" href="../admin/larstig.php?id=<?= $id ?><?= $shareAfterPreview ? '&amp;library=1&amp;share=1#trail-publication' : '' ?>">Till utkastet</a>
+<?php else: ?><a class="ls-home" href="../student/"><?= $icon('<path d="m3 10 9-7 9 7M5 9v12h14V9M10 21v-7h4v7"/>') ?>Hem</a><?php endif; ?></header>
 <?php if ($preview): ?><p>Förhandsgranskning. Du kan hoppa mellan moment och slutföra granskningen vid avslutet.</p><?php endif; ?>
 <ol class="ls-steps" aria-label="Arbetsmoment">
 <?php $start = 0;
@@ -197,7 +200,7 @@ foreach ($document['moments'] as $step=>$entry):
         <?php if ($preview || $start <= $frontier): ?>
         <a class="ls-step-link" href="<?= $escape($stepUrl($start)) ?>" aria-label="<?= $escape($entry['title']) ?>">
         <?php endif; ?>
-        <span class="ls-step-icon" aria-hidden="true"><?= $icon($workIcons[$entry['workIcon'] ?? ''] ?? $icons[$entry['label']]) ?></span>
+        <span class="ls-step-icon" aria-hidden="true"><?= trailCustomIcon($entry['icon'] ?? [],$icon) ?? $icon($workIcons[$entry['workIcon'] ?? ''] ?? $icons[$entry['label']]) ?></span>
         <span><?= $escape($labels[$entry['label']]) ?></span>
         <?php if ($done): ?><span class="ls-step-state" aria-label="Klart">✓</span><?php endif; ?>
         <?php if ($preview || $start <= $frontier): ?></a><?php endif; ?>

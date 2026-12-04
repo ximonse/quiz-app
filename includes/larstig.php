@@ -107,6 +107,20 @@ function trailTransaction(PDO $db, callable $work): mixed {
     }
 }
 
+function trailTeacherList(PDO $db, string $teacher): array {
+    return trailQuery($db, 'SELECT id,draft,published,draft_revision,archived,created_at,updated_at
+        FROM trails WHERE teacher=? ORDER BY rowid DESC', [$teacher])->fetchAll(PDO::FETCH_ASSOC);
+}
+
+function trailPublicationState(array $trail): string {
+    return match (true) {
+        (bool)$trail['archived'] => 'archived',
+        !$trail['published'] => 'draft',
+        $trail['published'] !== $trail['draft_revision'] => 'changed',
+        default => 'published',
+    };
+}
+
 function trailQuery(PDO $db, string $sql, array $params = []): PDOStatement {
     $query = $db->prepare($sql);
     $query->execute($params);

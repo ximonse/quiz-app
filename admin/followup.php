@@ -32,6 +32,9 @@ if ($kind==='classes' && isset($classes[$targetId])) {
 } elseif ($kind==='groups' && isset($groups[$targetId])) {
     $targetName=$groups[$targetId]['name'];
     $members=array_filter($data['students'] ?? [],fn($s)=>$s['teacher_id']===$teacher && !empty($s['active']) && in_array($s['id'],$groups[$targetId]['students'],true));
+} elseif ($kind==='students' && $assignment) {
+    $pupil=$data['students'][$targetId] ?? null;
+    if (($pupil['teacher_id'] ?? null)===$teacher) $targetName=$pupil['name'];
 }
 uasort($members,fn($a,$b)=>strcmp($a['name'],$b['name']));
 
@@ -80,7 +83,7 @@ if ($assignment) {
 <section class="workflow-panel">
     <div class="workflow-heading">
         <div>
-            <p class="workflow-muted"><?= $assignment['target_type']==='groups'?'Grupp':'Klass' ?> · <?= classroomEscape($targetName!=='' ? $targetName : 'Borttagen mottagare') ?></p>
+            <p class="workflow-muted"><?= (['groups'=>'Grupp','classes'=>'Klass','students'=>'Elev'][$assignment['target_type']] ?? '') ?> · <?= classroomEscape($targetName!=='' ? $targetName : 'Borttagen mottagare') ?></p>
             <h2><?= classroomEscape($assignment['title']) ?></h2>
         </div>
         <a class="workflow-link" href="followup.php?target=<?= rawurlencode($selected) ?>">Till översikten</a>

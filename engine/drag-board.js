@@ -74,10 +74,12 @@ function DragBoard({root, containerSelector, onSpeak = () => {}, onChange = () =
         const el = e.target.closest('[data-flip]');
         if (!el || !root.contains(el) || e.button > 0) return;
         const state = {el, x: e.clientX, y: e.clientY, moved: false, spoke: false};
+        const isTrail = Boolean(root.closest('.larstig'));
         state.timer = setTimeout(() => {
             state.spoke = true;
-            speakOnHold(e.pointerType, () => onSpeak(el));
-        }, HOLD_SPEAK_MS);
+            if (isTrail) onSpeak(el, e.pointerType === 'touch');
+            else speakOnHold(e.pointerType, () => onSpeak(el));
+        }, isTrail ? TRAIL_HOLD_SPEAK_MS : HOLD_SPEAK_MS);
         const move = ev => {
             if (!state.moved && Math.hypot(ev.clientX - state.x, ev.clientY - state.y) > DRAG_THRESHOLD) {
                 state.moved = true; clearTimeout(state.timer);

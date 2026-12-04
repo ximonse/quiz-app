@@ -1,7 +1,7 @@
 <?php
 // admin/edit.php — Edit existing quiz
 require_once __DIR__ . '/../config.php';
-require_once __DIR__ . '/../includes/teacher-shell.php';
+require_once __DIR__ . '/../includes/teacher-studio.php';
 if (!isLoggedInAsTeacher()) { header('Location: ../index.php'); exit; }
 
 $quizId = $_GET['id'] ?? '';
@@ -142,24 +142,42 @@ $s = $quiz['settings'];
     <link rel="stylesheet" href="../engine/themes.css">
     <link rel="stylesheet" href="../assets/teacher-shell.css">
     <link rel="stylesheet" href="../assets/quiz-author.css">
+    <link rel="stylesheet" href="../assets/teacher-studio.css?v=<?= filemtime(__DIR__.'/../assets/teacher-studio.css') ?>">
+    <link rel="stylesheet" href="../assets/studio-quiz-layout.css?v=<?= filemtime(__DIR__.'/../assets/studio-quiz-layout.css') ?>">
 </head>
-<body class="quiz-author-page min-h-screen">
-<div class="teacher-page">
-    <?php teacherShell('innehall',$quiz['title'],'Redigera frågorna'); ?>
-    <p class="-mt-4 mb-6 text-sm">
-        <a href="images.php?id=<?= urlencode($quizId) ?>" class="text-blue-700 underline">Infobild till frågan</a>
-        &middot; <a href="review.php?id=<?= urlencode($quizId) ?>" class="text-blue-700 underline">Granska och publicera</a>
-    </p>
+<body class="quiz-author-page studio-view min-h-screen">
+<div class="studio-frame">
+    <?php studioBar('edit'); ?>
 
     <?php if ($error): ?>
         <div class="mb-4 p-3 bg-red-100 text-red-700 rounded-lg text-sm"><?= htmlspecialchars($error) ?></div>
     <?php endif; ?>
 
-    <form method="POST" onsubmit="return prepareSubmit();" class="quiz-author-panel space-y-4">
+    <form method="POST" onsubmit="return prepareSubmit();" class="studio-quiz-form studio-quiz-card bg-white rounded-2xl border border-sand-200 shadow-sm overflow-visible">
+        <header class="studio-workbench-head studio-quiz-head">
+    <div class="flex items-start sm:items-center gap-3 min-w-0">
+        <a class="studio-btn studio-btn-back" href="dashboard.php"><?= studioIcon('back') ?> Innehåll</a>
+        <div class="hidden sm:block h-6 w-px bg-sand-200" aria-hidden="true"></div>
+        <div class="min-w-0">
+            <div class="flex items-center gap-2.5 flex-wrap">
+                <h1 id="studio-quiz-name"><?= htmlspecialchars($quiz['title']) ?></h1>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-pine-50 text-pine-700 border border-pine-100">Quiz</span>
+            </div>
+        </div>
+    </div>
+    <div class="studio-actions mt-3">
+        <button type="button" class="studio-btn" data-quiz-settings-toggle aria-controls="studio-quiz-settings" aria-expanded="false"><?= studioIcon('settings') ?> Inställningar</button>
+        <button type="submit" class="studio-btn "><?= studioIcon('save') ?> Spara för granskning</button>
+        <a class="studio-btn studio-btn-muted" href="review.php?id=<?= urlencode($quizId) ?>"><?= studioIcon('publish') ?> Granska &amp; publicera</a>
+        <a class="studio-btn studio-btn-accent" href="../play/<?= quizTypeRoute($quiz['type'])['player'] ?>?id=<?= urlencode($quizId) ?>&amp;name=F%C3%B6rhandsvisning&amp;preview=1"><?= studioIcon('preview') ?> Förhandsgranska</a>
+    </div>
+</header>
         <?= csrfField() ?>
         <input type="hidden" name="edit_revision" value="<?= htmlspecialchars($editRevision) ?>">
         <input type="hidden" name="item_images" id="item_images" value="[]">
 
+        <div id="studio-quiz-settings" class="studio-quiz-settings space-y-3" hidden>
+        <p><a class="underline" href="images.php?id=<?= urlencode($quizId) ?>">Infobild till frågan</a></p>
         <div>
             <label class="block text-sm font-medium mb-1" style="color: var(--text-primary)">Titel</label>
             <input type="text" name="title" value="<?= htmlspecialchars($quiz['title']) ?>" required class="w-full px-3 py-2 border rounded-lg" style="background: var(--card-bg); color: var(--text-primary); border-color: var(--border)">
@@ -275,7 +293,8 @@ $s = $quiz['settings'];
 
         </details>
 
-        <details class="quiz-author-tools quiz-author-import">
+        </div>
+        <details id="studio-quiz-import" class="quiz-author-tools quiz-author-import studio-quiz-import" hidden>
                 <summary>Importera frågor från CSV</summary>
                 <div id="bulk-replace-box">
                     <input type="file" id="bulk-csv-file" accept=".txt,.csv" onchange="loadBulkCsvFile(this)" class="w-full text-xs mb-2" style="color: var(--text-primary)">
@@ -287,15 +306,15 @@ $s = $quiz['settings'];
             <button type="button" class="quiz-author-secondary" onclick="importQuizRows()">Visa i frågelistan</button>
         </details>
 
-        <section class="quiz-question-workspace" aria-labelledby="quiz-question-heading">
-            <aside class="quiz-question-sidebar" aria-labelledby="quiz-question-heading">
-                <h2 id="quiz-question-heading">Frågor <span id="quiz-question-count"></span></h2>
-                <button type="button" class="quiz-author-primary" onclick="addItemRow()">+ Lägg till <?= $quiz['type'] === 'glossary' ? 'glosa' : 'fråga' ?></button>
+        <section class="quiz-question-workspace grid grid-cols-1 md:grid-cols-[280px_minmax(0,1fr)] lg:grid-cols-[305px_minmax(0,1fr)]" aria-labelledby="quiz-question-heading">
+            <aside class="quiz-question-sidebar bg-sand-50/90 border-b md:border-b-0 md:border-r border-sand-200 p-4 flex flex-col gap-3.5 md:rounded-bl-2xl" aria-labelledby="quiz-question-heading">
+                <h2 id="quiz-question-heading">Frågor <span id="quiz-question-count" class="text-xs font-medium text-stone-500 bg-sand-200/70 px-2 py-0.5 rounded-full"></span></h2>
+                <div class="flex flex-wrap items-center gap-2"><button type="button" class="quiz-author-primary" onclick="addItemRow()">+ Lägg till <?= $quiz['type'] === 'glossary' ? 'glosa' : 'fråga' ?></button><button type="button" data-quiz-import-toggle aria-label="Importera frågor från CSV" aria-controls="studio-quiz-import" aria-expanded="false" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium text-stone-700 bg-white border border-sand-300 hover:bg-sand-100">Importera CSV</button></div>
                 <ol id="quiz-question-list" aria-labelledby="quiz-question-heading"></ol>
                 <p id="quiz-question-move-help" class="quiz-visually-hidden">Dra i handtaget eller använd pil upp och ned för att ändra ordningen.</p>
                 <p id="quiz-question-status" class="quiz-visually-hidden" role="status"></p>
             </aside>
-            <div id="items-editor">
+            <div id="items-editor" class="p-5 sm:p-7 lg:p-8 min-w-0 bg-white md:rounded-br-2xl">
                 <?php foreach ($quiz['items'] as $itemIndex => $item): ?>
                     <?php if ($quiz['type'] === 'glossary'): ?>
                     <div data-original-index="<?= $itemIndex ?>" class="item-row border rounded-lg p-3" style="border-color: var(--border)">
@@ -342,7 +361,6 @@ $s = $quiz['settings'];
         </section>
         <input type="hidden" name="csv_data" id="csv_data_hidden">
 
-        <button type="submit" class="quiz-author-primary">Spara för granskning</button>
     </form>
 </div>
 

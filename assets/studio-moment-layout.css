@@ -1,0 +1,55 @@
+/* Drag and menu styling from the approved Lärarstudio HTML. */
+/* Dra-och-släpp visuell indikator i sidofältet */
+    .trail-order li {
+      position: relative;
+    }
+    .trail-order li[data-dragging] {
+      opacity: 0.55;
+      transform: scale(0.99);
+    }
+    .trail-order li[data-drop]::after {
+      content: "";
+      position: absolute;
+      inset-inline: 8px;
+      height: 3px;
+      border-radius: 999px;
+      background: #1D5B4E;
+      pointer-events: none;
+      z-index: 10;
+    }
+    .trail-order li[data-drop="before"]::after { top: -5px; }
+    .trail-order li[data-drop="after"]::after { bottom: -5px; }
+
+    /* Custom dropdown styling */
+    .dropdown summary { list-style: none; }
+    .dropdown summary::-webkit-details-marker { display: none; }
+    .dropdown[open] summary .chevron { transform: rotate(180deg); }
+
+/* Connect the legacy editor controls to the approved workspace. */
+.studio-view .trail-teacher { margin:0; font:inherit; color:inherit; }
+.studio-view .studio-trail-grid { gap:0; align-items:stretch; }
+.studio-view .studio-trail-grid .trail-sidebar { min-width:0; }
+.studio-view .studio-trail-grid .trail-sidebar ol { display:flex; flex-direction:column; gap:8px; padding:0; margin:0; max-height:27rem; overflow:auto; }
+.studio-view .studio-trail-grid .trail-sidebar li { border-color:#e7e2d6; border-radius:12px; }
+.studio-view .studio-trail-grid .trail-sidebar li:has([aria-current]) { border-color:#1d5b4e80; box-shadow:0 0 0 1px #1d5b4e33; }
+.studio-view .trail-sidebar li button[data-moment-id] { padding:10px 12px; gap:10px; align-items:flex-start; font-size:14px; }
+.studio-view .trail-sidebar li button[data-moment-id] small { margin-top:3px; font-size:11px; }
+.studio-view .trail-sidebar li button.trail-grip { color:#78746d; }
+.studio-view .trail-sidebar h2 { margin:0; font-size:14px; }
+.studio-view .trail-moment-setup { padding:20px; border-radius:16px; }
+.studio-view .trail-fields label { font-size:14px; }
+.studio-view .trail-fields label > span { font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.025em; color:#57534e; }
+.studio-view .trail-teacher :is(input:not([type="checkbox"]):not([type="hidden"]),textarea,select) { border:1px solid #d5cec0; border-radius:12px; padding:9px 13px; font:14px/1.5 Inter,system-ui,sans-serif; }
+.studio-view .trail-block-editor { margin-top:24px; }
+.studio-view #trail-json { padding:0; margin:0 16px 12px; border:0; box-shadow:none; color:#67625b; font-size:12px; }
+.studio-view #trail-assignment { margin-top:12px; }
+@media (min-width:768px) { .studio-view .studio-trail-grid { grid-template-columns:280px minmax(0,1fr); } }
+@media (min-width:1024px) { .studio-view .studio-trail-grid { grid-template-columns:305px minmax(0,1fr); } }
+@media (max-width:767px) { .studio-view .studio-trail-grid { grid-template-columns:minmax(0,1fr); } .studio-view .studio-trail-grid .trail-sidebar ol { max-height:14rem; } }
+
+.studio-view .trail-teacher :is(a,button).studio-btn { display:inline-flex; }
+.studio-view .trail-teacher button.studio-btn { padding:5px 12px; font-size:13.5px; }
+.studio-view .trail-teacher .studio-btn-back { border-color:transparent; }
+
+.studio-view .trail-add-menu > summary { min-height:36px; border-radius:12px; }
+.studio-view .trail-add-menu[open] .chevron { transform:rotate(180deg); }

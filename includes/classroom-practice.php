@@ -27,6 +27,7 @@ function classroomClassAssignments(array $data, string $classId, string $teacher
         if ($a['teacher_id']!==$teacher) continue;
         $via=null;
         if ($a['target_type']==='classes' && $a['target_id']===$classId) $via='';
+        elseif ($a['target_type']==='students' && isset($members[$a['target_id']])) $via='';
         elseif ($a['target_type']==='groups') {
             $group=$data['groups'][$a['target_id']] ?? null;
             if (!$group || $group['teacher_id']!==$teacher) continue;

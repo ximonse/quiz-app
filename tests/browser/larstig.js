@@ -64,6 +64,7 @@ async function saveDraft(page, document) {
 async function preview(page) {
     await page.getByRole('link',{name:'Förhandsgranska utkast'}).click();
     await page.getByRole('heading',{name:'Lektionsmål',level:2}).waitFor();
+    assert.equal(await page.getByRole('link',{name:'Hem',exact:true}).count(),0);
     await page.getByRole('heading',{name:'Tänk på',level:3}).waitFor();
     assert.equal(await page.locator('.ls-goals').textContent(),sample.learningGoals[0]);
     assert.equal(await page.locator('.ls-opening-note p').textContent(),sample.moments[0].blocks[0].body);
@@ -114,20 +115,25 @@ async function preview(page) {
     await teacher.fill('input[name=password]', 'pw');
     await advance(teacher, 'Logga in');
     const libraryTags = teacher.getByRole('combobox',{name:'Tagg',exact:true});
-    const librarySearch = teacher.getByRole('searchbox',{name:'Sök quiz'});
+    const librarySearch = teacher.getByRole('searchbox',{name:'Sök innehåll'});
     const sortQuizTitle = teacher.getByRole('heading',{name:'Rikena',exact:true});
     const factQuizTitle = teacher.getByRole('heading',{name:'Faktaquiz',exact:true});
     const sortCard = teacher.locator('#quiz-list article').filter({has:sortQuizTitle});
-    const recipients = sortCard.getByRole('list',{name:'Utdelat till'});
-    assert.deepEqual(await recipients.getByRole('listitem').allTextContents(),['Klass Testklass','Grupp Mattestöd']);
-    assert.deepEqual(await recipients.locator('strong').allTextContents(),['Testklass','Mattestöd']);
-    const badgeColors = await sortCard.locator('.workflow-badge').evaluateAll(badges =>
-        badges.slice(0,2).map(badge=>getComputedStyle(badge).backgroundColor));
-    assert.deepEqual(badgeColors,['rgb(238, 229, 255)','rgb(225, 233, 255)']);
+    const recipients = sortCard.locator('.library-recipients');
+    assert.deepEqual(await recipients.getByRole('link').allTextContents(),['Testklass','Mattestöd']);
+    assert.equal(await recipients.getByRole('link',{name:'Följ upp Klass Testklass'}).count(),1);
+    assert.equal(await recipients.getByRole('link',{name:'Följ upp Grupp Mattestöd'}).count(),1);
+    assert.equal(await sortQuizTitle.evaluate(el => getComputedStyle(el).fontWeight),'700');
+    const shareButton = sortCard.getByRole('button',{name:'Dela igen',exact:true});
+    await shareButton.click();
+    const quizShare = teacher.getByRole('dialog',{name:'Rikena'});
+    await quizShare.getByRole('searchbox',{name:'Sök mottagare'}).fill('Mattestöd');
+    assert.equal(await quizShare.locator('.library-targets label:visible').count(),1);
+    assert.equal(await quizShare.locator('.library-targets label:visible').getByText('Redan utdelad').isVisible(),true);
+    await quizShare.getByRole('button',{name:'Avbryt',exact:true}).click();
+    assert.equal(await shareButton.evaluate(el => document.activeElement === el),true);
     const tags = sortCard.locator('.workflow-item-tag');
-    assert.deepEqual(await tags.allTextContents(), ['Ritning', 'Fysik', 'Enkla maskiner']);
-    const tagColors = await tags.evaluateAll(items => items.map(item => getComputedStyle(item).backgroundColor));
-    assert.notEqual(tagColors[0], tagColors[1]);
+    assert.deepEqual(await tags.allTextContents(), ['#Ritning', '#Fysik', '#Enkla maskiner']);
     assert.equal(await libraryTags.getByRole('option',{name:'Ritning (1)',exact:true}).count(),1);
     await teacher.screenshot({path:shot('larstig-admin-library.png')});
     await teacher.setViewportSize({width:390,height:844});
@@ -145,6 +151,7 @@ async function preview(page) {
     assert.equal(await factQuizTitle.isVisible(),true);
     assert.equal(await sortQuizTitle.isVisible(),false);
     await librarySearch.fill('');
+    await teacher.locator('.studio-nav summary').click();
     const trailTab = teacher.getByRole('navigation',{name:'Huvudmeny'}).getByRole('link',{name:'Lärstigar',exact:true});
     await trailTab.click();
     assert.equal(new URL(teacher.url()).pathname,'/admin/larstig.php');
@@ -222,7 +229,7 @@ async function preview(page) {
     assert.deepEqual(rows(), {sessions: [], attempts: []});
     await advance(teacher, 'Publicera granskad version');
     await teacher.getByRole('link',{name:'Elevlänk'}).waitFor();
-    assert.equal(await teacher.locator('.trail-overview .trail-badge').innerText(),'Publicerad');
+    assert.equal(await teacher.locator('.studio-trail-head [data-state]').innerText(),'Publicerad');
     const assignPanel = teacher.getByRole('region',{name:'Dela ut lärstigen'});
     const classChoice = assignPanel.getByLabel('Klass');
     assert.equal(await classChoice.getByRole('option',{name:'Testklass · 0 elever'}).isDisabled(), true);
@@ -245,6 +252,28 @@ async function preview(page) {
     assert.equal(assignments.length,1);
     assert.equal(assignments[0].target_id,'class');
 
+    const mixedLibrary = await teacher.context().newPage();
+    await mixedLibrary.setViewportSize({width:1024,height:768});
+    await mixedLibrary.goto(fixture.base+'/admin/dashboard.php');
+    const library = mixedLibrary.getByRole('region',{name:'Ditt innehåll'});
+    const trailTitle = library.getByRole('heading',{name:sample.title,exact:true});
+    assert.equal(await trailTitle.isVisible(),false);
+    await library.getByRole('button',{name:'Alla',exact:true}).click();
+    await trailTitle.waitFor();
+    assert.equal(await trailTitle.evaluate(el => getComputedStyle(el).fontWeight),'700');
+    await library.getByRole('heading',{name:'Rikena',exact:true}).waitFor();
+    await mixedLibrary.screenshot({path:shot('admin-unified-library-ipad.png')});
+    await library.getByRole('button',{name:'Lärstigar',exact:true}).click();
+    assert.equal(await library.getByRole('heading',{name:'Rikena',exact:true}).isVisible(),false);
+    await library.getByRole('searchbox').fill('hävarm');
+    const trailRow = library.locator('article').filter({hasText:sample.title});
+    await trailRow.getByRole('link',{name:'Följ upp Klass Testklass'}).waitFor();
+    await trailRow.getByRole('link',{name:'Redigera'}).click();
+    await mixedLibrary.getByRole('link',{name:'Innehåll',exact:true}).click();
+    assert.equal(await library.getByRole('searchbox').inputValue(),'hävarm');
+    assert.equal(await library.getByRole('button',{name:'Lärstigar',exact:true}).getAttribute('aria-pressed'),'true');
+    await mixedLibrary.close();
+
     const outsider = await browser.newPage();
     await login(outsider, 'Röd Ek Vind');
     assert.equal(await outsider.getByRole('heading',{name:sample.title}).count(),0);
@@ -257,6 +286,26 @@ async function preview(page) {
     assert.equal(new URL(first.url()).searchParams.get('id'),id);
     await advance(first);
     await advance(first);
+    await first.getByRole('button',{name:'Den kortare'}).waitFor();
+    const home = first.getByRole('link',{name:'Hem',exact:true});
+    const homeTarget = await home.boundingBox();
+    const listenTarget = await first.getByRole('button',{name:'Uppläsning'}).boundingBox();
+    assert.ok(homeTarget.x >= listenTarget.x + listenTarget.width && homeTarget.y === listenTarget.y);
+    assert.ok(homeTarget.width >= 44 && homeTarget.height >= 44);
+    await home.focus();
+    await first.keyboard.press('Enter');
+    await first.getByRole('heading',{name:'Mina uppgifter',exact:true}).waitFor();
+    const resumeLink = card.getByRole('link',{name:'Fortsätt',exact:true});
+    await resumeLink.waitFor();
+    assert.ok(await resumeLink.evaluate(link => {
+        const {left, top, width, height} = link.getBoundingClientRect();
+        return height <= 34 && document.elementFromPoint(left + width / 2, top - 5) === link;
+    }));
+    await first.screenshot({path:shot('pupil-home-mobile.png'),fullPage:true});
+    await first.setViewportSize({width:1280,height:800});
+    await first.screenshot({path:shot('pupil-home-desktop.png'),fullPage:true});
+    await first.setViewportSize({width:390,height:844});
+    await card.getByRole('link',{name:'Fortsätt',exact:true}).click();
     await first.getByRole('button',{name:'Den kortare'}).waitFor();
     assert.equal(await first.getByRole('button',{name:'Nästa',exact:true}).isDisabled(),true);
     const steps = first.getByRole('list',{name:'Arbetsmoment'});
@@ -750,43 +799,46 @@ async function preview(page) {
     });
     await touchContext.addInitScript(() => {
         window.spoken = [];
-        let inTouchRelease = false;
         let speechAllowed = false;
-        document.addEventListener('touchend', event => {
-            inTouchRelease = event.isTrusted;
-            setTimeout(() => { inTouchRelease = false; }, 0);
-        }, {capture: true});
+        let fingerDown = false;
+        document.addEventListener('touchstart', () => { fingerDown = true; }, {capture: true});
+        document.addEventListener('touchend', () => { fingerDown = false; }, {capture: true});
         speechSynthesis.getVoices = () => [];
         speechSynthesis.cancel = () => {};
         speechSynthesis.speak = utterance => {
-            if (inTouchRelease && utterance.text.trim()) speechAllowed = true;
-            if (speechAllowed && utterance.text.trim()) window.spoken.push(utterance.text);
+            if (utterance.volume === 0 && navigator.userActivation.isActive) speechAllowed = true;
+            if (speechAllowed && fingerDown && utterance.text.trim()) window.spoken.push(utterance.text);
         };
     });
     const touchPreview = await touchContext.newPage();
     await touchPreview.goto(teacher.url());
     const touchInput = await touchContext.newCDPSession(touchPreview);
-    async function holdWithFinger(locator, release = true) {
+    async function holdWithFinger(locator, duration) {
         await locator.scrollIntoViewIfNeeded();
         const {x, y, width, height} = await locator.boundingBox();
         await touchInput.send('Input.dispatchTouchEvent', {
             type: 'touchStart', touchPoints: [{x: x + width / 2, y: y + height / 2}]
         });
-        await touchPreview.waitForTimeout(1100);
-        if (release) await touchInput.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
+        await touchPreview.waitForTimeout(duration);
     }
     const learningGoal = touchPreview.locator('.ls-goals li').first();
     const openingNote = touchPreview.locator('.ls-opening-note p');
     const goalText = await learningGoal.textContent();
     const noteText = await openingNote.textContent();
-    await holdWithFinger(learningGoal);
-    await touchPreview.waitForFunction(() => window.spoken.length > 0);
+    const touchReadToggle = touchPreview.getByRole('button',{name:'Uppläsning',exact:true});
+    await touchReadToggle.tap();
+    await touchReadToggle.tap();
+    const releaseFinger = () => touchInput.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
+    await holdWithFinger(learningGoal, 400);
+    await releaseFinger();
+    assert.deepEqual(await touchPreview.evaluate(() => window.spoken), []);
+    await holdWithFinger(learningGoal, 900);
     assert.deepEqual(await touchPreview.evaluate(() => window.spoken), [goalText]);
-    await holdWithFinger(openingNote, false);
-    await touchPreview.waitForFunction(() => window.spoken.length > 1);
+    await releaseFinger();
+    await holdWithFinger(openingNote, 900);
     assert.deepEqual(await touchPreview.evaluate(() => window.spoken), [goalText, noteText]);
-    await touchInput.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
-    await touchPreview.getByRole('button',{name:'Uppläsning',exact:true}).tap();
+    await releaseFinger();
+    await touchReadToggle.tap();
     assert.equal(await openingNote.evaluate(el => getComputedStyle(el).userSelect), 'text');
     await touchContext.close();
     await advance(teacher);
@@ -877,6 +929,7 @@ async function preview(page) {
     await teacher.getByRole('region',{name:'Redigera utkast'}).waitFor();
     assert.equal(await teacher.getByLabel('Lärstig som JSON').isVisible(),false);
     const editor = teacher.locator('#trail-fields');
+    await teacher.getByRole('button',{name:'Inställningar',exact:true}).click();
     const plan = editor.getByRole('region',{name:'Lärstigens planering'});
     const goal = plan.getByLabel('Lektionsmål, ett per rad');
     await goal.fill('Följ kraften genom hävarmen.');
@@ -901,22 +954,25 @@ async function preview(page) {
     const images = editor.getByRole('group',{name:/Svarsalternativ/});
     await images.nth(1).getByLabel('Rätt alternativ').check();
     await images.nth(0).getByLabel('Rätt alternativ').uncheck();
-    await editor.getByRole('button',{name:'Lägg till moment'}).click();
+    await editor.getByText('+ Lägg till',{exact:true}).click();
+    await editor.getByRole('button',{name:'Moment: Läs',exact:true}).click();
     const added = editor.getByRole('region',{name:'Redigera utkast'});
     await added.getByLabel('Momentets titel').fill('Extra övning');
     await added.getByLabel('Text',{exact:true}).fill('Läs en gång till.');
-    await added.getByLabel('Frågetyp').selectOption('image_choice');
-    await added.getByRole('button',{name:'Lägg till fråga'}).click();
+    await editor.getByText('+ Lägg till',{exact:true}).click();
+    await editor.getByRole('button',{name:'Bildfråga',exact:true}).click();
     await added.getByLabel('Fråga',{exact:true}).fill('Vilken bild visar stödpunkten?');
     const addedPictures = added.getByRole('group',{name:/Svarsalternativ/});
     await addedPictures.nth(0).getByLabel('Välj bild').selectOption(image);
     await addedPictures.nth(0).getByLabel('Alternativtext').fill('Stödpunkt');
     await addedPictures.nth(1).getByLabel('Välj bild').selectOption(secondImage);
     await addedPictures.nth(1).getByLabel('Alternativtext').fill('Handtag');
-    await added.getByRole('button',{name:'Lägg till fråga'}).click();
+    await editor.getByText('+ Lägg till',{exact:true}).click();
+    await editor.getByRole('button',{name:'Bildfråga',exact:true}).click();
     teacher.once('dialog', dialog => dialog.accept());
     await added.getByRole('button',{name:'Ta bort fråga'}).last().click();
-    await editor.getByRole('button',{name:'Lägg till moment'}).click();
+    await editor.getByText('+ Lägg till',{exact:true}).click();
+    await editor.getByRole('button',{name:'Moment: Läs',exact:true}).click();
     const removable = editor.getByRole('region',{name:'Redigera utkast'});
     await removable.getByLabel('Momentets titel').fill('Ta bort detta moment');
     teacher.once('dialog', dialog => dialog.accept());

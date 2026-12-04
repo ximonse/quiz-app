@@ -16,6 +16,19 @@ function quizQuestionCsvRows(csv, isGlossary) {
     const questionIcon = '<svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.3 9a2.7 2.7 0 1 1 4.7 1.8c-1.6 1-2 1.5-2 2.7M12 16.8h.01"/></svg>';
     const gripIcon = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg>';
     const cards = () => Array.from(editor.children);
+    const nameField = document.querySelector('[name="title"]');
+    nameField?.addEventListener('input', () => { document.getElementById('studio-quiz-name').textContent = nameField.value || 'Nytt quiz'; });
+    for (const toggle of document.querySelectorAll('[data-quiz-settings-toggle],[data-quiz-import-toggle]')) {
+        const target = document.getElementById(toggle.getAttribute('aria-controls'));
+        if (!target) continue;
+        toggle.setAttribute('aria-expanded', String(!target.hidden));
+        toggle.addEventListener('click', () => {
+            target.hidden = !target.hidden;
+            if (!target.hidden && target.tagName === 'DETAILS') target.open = true;
+            if (!target.hidden && target.tagName === 'DETAILS') target.querySelector('[type="file"],textarea')?.focus();
+            toggle.setAttribute('aria-expanded', String(!target.hidden));
+        });
+    }
     const title = card => card.querySelector('[data-field="begrepp"],[data-field="ord"]').value.trim() || 'Ny fråga';
 
     let selected;
@@ -41,6 +54,10 @@ function quizQuestionCsvRows(csv, isGlossary) {
 
     function render() {
         const rows = cards();
+        rows.forEach((card,index) => {
+            if (!card.querySelector('.studio-question-step')) arrangeCard(card);
+            card.querySelector('.studio-question-step').textContent = 'Fråga ' + (index + 1) + ' av ' + rows.length;
+        });
         list.replaceChildren(...rows.map((card, index) => {
             const row = document.createElement('li');
             const link = button('quiz-question-link');
@@ -86,9 +103,66 @@ function quizQuestionCsvRows(csv, isGlossary) {
             row.append(link, grip);
             return row;
         }));
-        count.textContent = rows.length;
+        count.textContent = rows.length + ' st';
         empty.hidden = rows.length > 0;
         select(rows.includes(selected) ? selected : rows[0]);
+    }
+
+    function arrangeCard(card) {
+        const header = document.createElement('header');
+        header.className = 'flex flex-wrap items-center justify-between gap-3 pb-5 mb-6 border-b border-sand-200';
+        const step = document.createElement('span');
+        step.className = 'studio-question-step px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-sand-100 text-stone-700 border border-sand-200';
+        header.append(step);
+        const remove=card.querySelector('[data-remove-question]');
+        if (remove) { remove.textContent='Ta bort fråga'; remove.className='text-xs font-medium text-rose-700 px-3 py-1.5 rounded-lg hover:bg-rose-50'; header.append(remove); }
+        const question=document.createElement('div');
+        question.className = 'p-5 rounded-2xl bg-emerald-50/50 border border-emerald-200/80 space-y-4';
+        const correct=card.querySelector('.quiz-answer-field');
+        const panels=document.createElement('div');
+        panels.className='space-y-6';
+        let answerPanel;
+        if (correct) {
+            answerPanel=document.createElement('div');
+            answerPanel.className='p-5 rounded-2xl bg-emerald-50/50 border border-emerald-200/80 space-y-3';
+            const answerTitle = document.createElement('div');
+            answerTitle.className='flex items-center gap-2 text-emerald-900 text-xs font-bold uppercase tracking-wider';
+            answerTitle.textContent=correct.querySelector('.quiz-answer-label').textContent;
+            correct.querySelector('.quiz-answer-label').textContent='Svarstext';
+            answerPanel.append(answerTitle,correct);
+        }
+        const optionPanels=[...card.querySelectorAll('.quiz-wrong-options')];
+        for (const item of optionPanels) {
+            item.className='studio-false-options p-5 rounded-2xl bg-white border border-sand-200 space-y-4';
+            const label=item.querySelector('span');
+            const titleRow=document.createElement('div');
+            titleRow.className='flex items-center justify-between';
+            label.className='text-xs font-bold uppercase tracking-wider text-stone-600';
+            titleRow.append(label);
+            const lines=document.createElement('div');
+            lines.className='space-y-3';
+            [...item.querySelectorAll('input')].forEach((input,index)=>{
+                const field=document.createElement('label');
+                field.className='block space-y-1.5';
+                const caption=document.createElement('span');
+                caption.className='block text-xs font-semibold uppercase tracking-wide text-stone-600';
+                caption.textContent='Alternativ '+(index+1);
+                field.append(caption,input);
+                lines.append(field);
+            });
+            item.replaceChildren(titleRow,lines);
+        }
+        const fields=[...card.querySelectorAll('[data-field="begrepp"],[data-field="mening"],[data-field="ord"]')];
+        for (const input of fields) {
+            const label=document.createElement('label');
+            const caption=document.createElement('span');
+            caption.className='block mb-1.5 text-xs font-semibold uppercase tracking-wide text-stone-600';
+            caption.textContent=input.getAttribute('aria-label') || 'Fråga';
+            label.append(caption,input);
+            question.append(label);
+        }
+        panels.append(question, ...(answerPanel ? [answerPanel] : []), ...optionPanels);
+        card.replaceChildren(header,panels);
     }
 
     function targetAt(y) {

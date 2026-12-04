@@ -3,7 +3,7 @@
 // ett bibliotek att överblicka i stället för en sida att scrolla förbi.
 // Vid fel renderas formuläret om med allt ifyllt; old*() nedan håller utkastet.
 require_once __DIR__ . '/../config.php';
-require_once __DIR__ . '/../includes/teacher-shell.php';
+require_once __DIR__ . '/../includes/teacher-studio.php';
 require_once __DIR__ . '/../ai/quiz-service.php';
 if (!isLoggedInAsTeacher()) { header('Location: ../index.php'); exit; }
 
@@ -136,10 +136,12 @@ function parseCSV($csvText, $type) {
     <link rel="stylesheet" href="../engine/themes.css">
     <link rel="stylesheet" href="../assets/teacher-shell.css">
     <link rel="stylesheet" href="../assets/quiz-author.css">
+    <link rel="stylesheet" href="../assets/teacher-studio.css?v=<?= filemtime(__DIR__.'/../assets/teacher-studio.css') ?>">
+    <link rel="stylesheet" href="../assets/studio-quiz-layout.css?v=<?= filemtime(__DIR__.'/../assets/studio-quiz-layout.css') ?>">
 </head>
-<body class="quiz-author-page min-h-screen">
-<div class="teacher-page">
-    <?php teacherShell('innehall','Skapa quiz','Välj typ, ge quizet en titel och fyll på med frågor.'); ?>
+<body class="quiz-author-page studio-view min-h-screen">
+<div class="studio-frame">
+    <?php studioBar('create'); ?>
 
     <?php if ($error): ?>
         <div class="mb-4 p-3 bg-red-100 text-red-700 rounded-lg text-sm"><?= htmlspecialchars($error) ?></div>
@@ -149,11 +151,28 @@ function parseCSV($csvText, $type) {
     <?php endif; ?>
 
     <!-- ═══════════ SKAPA QUIZ ═══════════ -->
-    <div class="quiz-author-panel">
-        <form id="create-quiz-form" method="POST" class="space-y-4" onsubmit="return prepareCreateSubmit();">
+    <div class="studio-quiz-card bg-white rounded-2xl border border-sand-200 shadow-sm overflow-visible">
+        <form id="create-quiz-form" method="POST" class="studio-quiz-form" onsubmit="return prepareCreateSubmit();">
+            <header class="studio-workbench-head studio-quiz-head">
+    <div class="flex items-start sm:items-center gap-3 min-w-0">
+        <a class="studio-btn studio-btn-back" href="dashboard.php"><?= studioIcon('back') ?> Innehåll</a>
+        <div class="hidden sm:block h-6 w-px bg-sand-200" aria-hidden="true"></div>
+        <div class="min-w-0">
+            <div class="flex items-center gap-2.5 flex-wrap">
+                <h1 id="studio-quiz-name"><?= old('title','Nytt quiz') ?></h1>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-pine-50 text-pine-700 border border-pine-100">Nytt quiz</span>
+            </div>
+        </div>
+    </div>
+    <div class="studio-actions mt-3">
+        <button type="button" class="studio-btn" data-quiz-settings-toggle aria-controls="studio-quiz-settings" aria-expanded="true"><?= studioIcon('settings') ?> Inställningar</button>
+        <button type="submit" class="studio-btn studio-btn-accent"><?= studioIcon('save') ?> Skapa quiz</button>
+    </div>
+</header>
             <?= csrfField() ?>
             <input type="hidden" name="action" value="create">
 
+            <div id="studio-quiz-settings" class="studio-quiz-settings space-y-3">
             <!-- Typ (knappar) -->
             <input type="hidden" name="type" id="type-input" value="<?= old('type', 'glossary') ?>">
             <div class="quiz-author-typebar">
@@ -303,8 +322,9 @@ function parseCSV($csvText, $type) {
 
             </details>
 
+            </div>
             <!-- CSV Data -->
-            <details class="quiz-author-tools quiz-author-import"<?= old('csv_data') !== '' ? ' open' : '' ?>>
+            <details id="studio-quiz-import" class="quiz-author-tools quiz-author-import studio-quiz-import"<?= old('csv_data') !== '' ? ' open' : ' hidden' ?>>
                 <summary>Importera frågor från CSV</summary>
                 <label class="block text-sm font-medium text-gray-700 mb-1">CSV-data (semikolon-separerad)</label>
                 <div id="csv-hint-glossary" class="text-xs text-gray-700 mb-1">Format: mening;ord;översättning;fel1;fel2;fel3;omvänt_fel1;omvänt_fel2;omvänt_fel3</div>
@@ -412,18 +432,17 @@ Nu, invänta mitt material.</pre>
                 <button id="import-quiz-rows" type="button" class="quiz-author-secondary" onclick="importQuizRows()">Lägg till i frågelistan</button>
             </details>
 
-            <section class="quiz-question-workspace" aria-labelledby="quiz-question-heading">
-            <aside class="quiz-question-sidebar" aria-labelledby="quiz-question-heading">
-                <h2 id="quiz-question-heading"><span id="manual-builder-label">Frågor</span> <span id="quiz-question-count"></span></h2>
-                <button type="button" class="quiz-author-primary" onclick="addItemRow()">+ Lägg till <span id="add-row-label">fråga</span></button>
+            <section class="quiz-question-workspace grid grid-cols-1 md:grid-cols-[280px_minmax(0,1fr)] lg:grid-cols-[305px_minmax(0,1fr)]" aria-labelledby="quiz-question-heading">
+            <aside class="quiz-question-sidebar bg-sand-50/90 border-b md:border-b-0 md:border-r border-sand-200 p-4 flex flex-col gap-3.5 md:rounded-bl-2xl" aria-labelledby="quiz-question-heading">
+                <h2 id="quiz-question-heading"><span id="manual-builder-label">Frågor</span> <span id="quiz-question-count" class="text-xs font-medium text-stone-500 bg-sand-200/70 px-2 py-0.5 rounded-full"></span></h2>
+                <div class="flex flex-wrap items-center gap-2"><button type="button" class="quiz-author-primary" onclick="addItemRow()">+ Lägg till <span id="add-row-label">fråga</span></button><button type="button" data-quiz-import-toggle aria-label="Importera frågor från CSV" aria-controls="studio-quiz-import" aria-expanded="false" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium text-stone-700 bg-white border border-sand-300 hover:bg-sand-100">Importera CSV</button></div>
                 <ol id="quiz-question-list" aria-labelledby="quiz-question-heading"></ol>
                 <p id="quiz-question-move-help" class="quiz-visually-hidden">Dra i handtaget eller använd pil upp och ned för att ändra ordningen.</p>
                 <p id="quiz-question-status" class="quiz-visually-hidden" role="status"></p>
             </aside>
-                <div id="items-editor"></div>
+                <div id="items-editor" class="p-5 sm:p-7 lg:p-8 min-w-0 bg-white md:rounded-br-2xl"></div>
                 <p id="quiz-question-empty" class="quiz-question-empty">Lägg till en fråga eller importera frågor från CSV.</p>
             </section>
-            <button type="submit" class="quiz-author-primary">Skapa quiz</button>
         </form>
     </div>
 </div>

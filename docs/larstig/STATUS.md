@@ -1,5 +1,16 @@
 # Lärstig · status
 
+**2026-12-04 · Uppläsning vid långtryck.** Lärstig skickar texten till talsyntesen efter 800 ms medan fingret är kvar. Ett vanligt tryck eller klick aktiverar talsyntesen i webbläsaren. På iPad kan ett sådant tryck behövas innan första uppläsningen på en ny sida. Verifierat i Chromium med simulerad talsyntes. Hörbart ljud på fysisk iPad återstår att verifiera.
+
+**2026-12-04 · Arbetsytorna utgår från de godkända HTML-utkasten.** Innehållslistans kolumnmått, radknappar, hovertexter och dialogregler kommer från den godkända HTML-filen. Momentvyn och quizredigerarna använder utkastens Tailwind-klasser för arbetsyta, redigeringsfält och sidolista. Inter och Plus Jakarta Sans laddas lokalt. Appens ägarskap, granskning och sparande styr fortfarande handlingarna.
+
+Verifierat lokalt med npm test och Chromium för innehållslistan, QR och delning, quizskapande och quizredigering samt lärstigens arbetsflöde. Skärmbilder tagna vid iPad-bredd. Produktion och fysisk iPad återstår.
+
+
+**2026-12-04 · Samlad visuell release lokalt.** Mina uppgifter, innehållslistan och momentvyn är samlade på samma gren. Moment kan ordnas och få egna beskurna ikoner. Publicering behåller granskningssteget. Delningsdialogen kan tilldela lärstigar till klasser eller enskilda elever. QR-kod med elevinloggning kan kopieras som PNG.
+
+Verifierat lokalt i Chromium med syntetiska mottagare, inklusive avvisad mottagare från annan lärare, samlad delning, bevarad text vid byte av momenttyp, kvadratisk beskärning, QR-inloggning och deduplicering i Mina uppgifter. Webbläsarens bildmeny vid långtryck och visning på fysisk iPad återstår att prova.
+
 **2026-12-04 · Frågelista i Quiz.** Skapa och redigera faktaquiz och glosquiz med samma tvådelade arbetsyta som i lärstigens momentvy. Verifierat i Chromium med syntetiska data, inklusive mus, tangentbord, simulerad surfplattetouch, CSV och bildkopplingar vid sparad omordning. Produktionsverifiering återstår.
 
 **2026-12-03 · Lärstigslistan lokalt.** Listan visar datum, tema, målgrupp, antal moment och mottagarklasser. Den har fritextsökning, statusfilter, sortering samt länkar till redigering, förhandsgranskning, utdelning och klassuppföljning. Elevlänken kan kopieras från listan. Skapandedatum saknas för äldre poster.
@@ -71,6 +82,14 @@ Lektionsmålen framhävs på startsidan i en blågrå ruta. Tänk på visas som 
 Lärarvyn visar titel, målgrupp och lektionsmål direkt ovanför momentlistan.
 
 Lärstigar och Dina quiz delar nu en ljus blå–lila bakgrund, rundade paneler och kompakta kortrader i lärargränssnittet. Lärstigars lista visar målgrupp och färgad status. JSON-importen visas när läraren väljer Nytt utkast. Lokalt Chromium-prov omfattar listan, import, redigering, klassutdelning och förhandsgranskning. Fysisk iPad och drift återstår för designändringen.
+
+## Gemensam innehållslista
+
+Quiz och lärstigar visas i Innehåll med gemensam sökning, status, mottagare och datum. Lärstigens tidigare list-URL fungerar fortfarande. Utdelning, granskning och redigering använder befintliga flöden. Det syntetiska webbläsarprovet kontrollerar bland annat typfilter, klassuppföljning och återgång från redigeraren med samma sökning och typfilter. Driftverifiering återstår.
+
+## Hem och Mina uppgifter
+
+**2026-12-04.** Elevvyn har en diskret Hem-länk uppe till höger. Mina uppgifter använder Lärstigens grafiska profil för uppgiftskort, knappar och filter. Uppgiftskorten har något mindre lodrätt mellanrum runt textraderna. Knapparnas synliga yta är kompakt och träffytan går utanför kanten. Pågående uppgifter har blå ton, klara grönt och repetition varmt beige. Ett syntetiskt Chromium-prov kontrollerar tangentbordsnavigation till Mina uppgifter, återupptagning från sparad position och filtrering. Layouten har granskats i mobil- och datorstorlek. Fysisk enhet och drift återstår att verifiera.
 
 ## Uppläsning vid långtryck
 
