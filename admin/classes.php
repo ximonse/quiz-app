@@ -40,7 +40,7 @@ function panelStart(string $id, string $title, bool $force=false): void { echo '
 function panelEnd(): void { echo '</div></details>'; }
 function classOptions(array $classes, string $selected=''): void { foreach ($classes as $id=>$c) echo '<option value="'.classroomEscape($id).'" '.($id===$selected?'selected':'').'>'.classroomEscape($c['name']).'</option>'; }
 ?>
-<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin</title><link rel="stylesheet" href="../assets/classroom.css"><link rel="stylesheet" href="../assets/teacher-shell.css"></head><body class="classroom"><main class="teacher-main-workspace">
+<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin</title><link rel="stylesheet" href="../assets/classroom.css"><?= teacherShellStylesheet() ?></head><body class="classroom"><main class="teacher-main-workspace">
 <?php teacherShell('klasser','Admin','Klasser, elever, grupper och det du delat ut.'); ?>
 <?php if ($message): ?><p class="notice" role="status"><?= classroomEscape($message) ?> <?php if (isset($_GET['cards'])): ?><a href="cards.php?new=1">Visa och skriv ut nya inloggningskort</a> · PIN visas i 15 minuter.<?php endif; ?></p><?php endif; ?>
 <?php if ($error): ?><p class="notice error" role="alert"><?= classroomEscape($error) ?></p><?php endif; ?>

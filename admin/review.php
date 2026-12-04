@@ -19,7 +19,7 @@ function reviewImage(array $image): void {
     ?><img src="../api/question-image.php?file=<?= rawurlencode($image['file']) ?>" alt="<?= reviewEscape($image['alt']) ?>" style="<?= reviewEscape($style) ?>"><?php
 }
 ?>
-<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Granska quiz</title><link rel="stylesheet" href="../engine/image-choice.css?v=<?= filemtime(__DIR__ . '/../engine/image-choice.css') ?>"><link rel="stylesheet" href="../assets/teacher-shell.css"></head>
+<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Granska quiz</title><link rel="stylesheet" href="../engine/image-choice.css?v=<?= filemtime(__DIR__ . '/../engine/image-choice.css') ?>"><?= teacherShellStylesheet() ?></head>
 <body><main class="review-main teacher-page"><?php teacherShell('innehall',$quiz['title'],'Granska · justera · publicera'); ?><header>
 <p><?= $view['publication']==='draft'?'Inte publicerat. Elever kan inte nå quizet ännu.':($view['publication']==='pending'?'Du granskar nya ändringar. Eleverna ser fortfarande den publicerade versionen.':'Quizet är publicerat.') ?></p>
 <nav><a class="button secondary" href="<?= reviewEscape($view['edit_url']) ?>">Redigera frågor</a><a class="button secondary" href="images.php?id=<?= urlencode($id) ?>">Infobilder</a>

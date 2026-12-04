@@ -9,6 +9,15 @@
 
 function teacherShellEscape($value): string { return htmlspecialchars((string)$value,ENT_QUOTES,'UTF-8'); }
 
+// En enda väg in till den gemensamma stilmallen. Sidorna laddade den tidigare
+// var för sig, och bara två av dem hade ?v=filemtime: efter en driftsättning kunde
+// därför vissa lärarvyer visa gammal cachad CSS och ett sidhuvud som såg ut som förr.
+function teacherShellStylesheet(string $prefix='../'): string {
+    $file=__DIR__.'/../assets/teacher-shell.css';
+    $version=is_file($file) ? filemtime($file) : 0;
+    return '<link rel="stylesheet" href="'.teacherShellEscape($prefix).'assets/teacher-shell.css?v='.$version.'">';
+}
+
 // Andra raden hör till fliken man står i, inte till appen som helhet: att visa
 // elevkort i quizbiblioteket och importfunktionen i klassvyn gör bara raden
 // längre utan att hjälpa. Logga ut finns överallt.

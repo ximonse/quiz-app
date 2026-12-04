@@ -30,7 +30,7 @@ function aiEscape($value) { return htmlspecialchars((string)$value,ENT_QUOTES,'U
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ai-api – Quiz App</title>
-<link rel="stylesheet" href="../engine/themes.css"><link rel="stylesheet" href="../assets/teacher-shell.css">
+<link rel="stylesheet" href="../engine/themes.css"><?= teacherShellStylesheet() ?>
 <style>
 body{font:16px/1.55 system-ui;background:#f5f7fb;color:#172033;margin:0}
 main{max-width:760px;margin:auto;padding:24px}

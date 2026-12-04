@@ -116,7 +116,7 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
     <title>Innehåll</title>
     <link rel="stylesheet" href="../assets/vendor/tailwind-3.4.19.css">
     <script src="../assets/vendor/qrcode-1.0.0.min.js"></script>
-    <link rel="stylesheet" href="../assets/teacher-shell.css?v=<?= filemtime(__DIR__ . '/../assets/teacher-shell.css') ?>">
+    <?= teacherShellStylesheet() ?>
     <link rel="stylesheet" href="../assets/teacher-studio.css?v=<?= filemtime(__DIR__ . '/../assets/teacher-studio.css') ?>">
     <link rel="stylesheet" href="../assets/studio-library-layout.css?v=<?= filemtime(__DIR__ . '/../assets/studio-library-layout.css') ?>">
 </head>

@@ -77,7 +77,7 @@ if ($assignment) {
     }
 }
 ?>
-<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Uppföljning</title><link rel="stylesheet" href="../assets/classroom.css"><link rel="stylesheet" href="../assets/teacher-shell.css"></head><body class="classroom teacher-workflow"><main class="teacher-main-workspace teacher-page">
+<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Uppföljning</title><link rel="stylesheet" href="../assets/classroom.css"><?= teacherShellStylesheet() ?></head><body class="classroom teacher-workflow"><main class="teacher-main-workspace teacher-page">
 <?php teacherShell('uppfoljning','Uppföljning'); ?>
 <?php if ($assignment): ?>
 <section class="workflow-panel">
