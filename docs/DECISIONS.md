@@ -29,4 +29,8 @@ Datum för v0.0 · 2026-12-01.
 
 | Gemensam huvudmeny för lärare | Beställt av Simon 2026-12-04 | Alla, Quiz och Lärstig är tre lägen i innehållsbiblioteket. Admin leder till klasshantering, Uppföljning till lägesvyn och Skapa till quiz- eller lärstigsutkast. Sortering sker via kolumnrubriker. Innehåll har större text för surfplatta. |
 
+| Ett sidhuvud och en rubrikskala för lärarvyerna | Beställt av Simon 2026-12-04 | teacher-shell.css äger menyns och rubrikernas utseende för varje vy med huvudmenyn: 15px meny, 26px sidrubrik, 20px h2, 16px h3, underrubrik 13px, och en bredd oavsett vilket omslag vyn använder. @font-face för Inter och Plus Jakarta Sans ligger där, inte i studiostilmallarna, så alla vyer får samma typsnitt. Vyspecifika stilmallar ska inte sätta egna storlekar på dessa; studiovyernas versala 14px-etikett är undantaget. Den aktiva menyposten reserverar plats för sin fetstil så att raden inte flyttar sig. Stilmallen laddas via teacherShellStylesheet() med ?v=filemtime. Elevvyer saknar huvudmenyn och berörs inte. |
+
+| Superadmin i den sandfärgade profilen | Beställt av Simon 2026-12-04 | Endast färger, former och typsnitt ändrades; struktur, ordning och innehåll är oförändrade. Reglerna ligger i assets/super-admin.css och är scopade till super-admin-view, eftersom body-klassen admin-profile delas med fem äldre rotvyer som inte skulle ändras. Rött är reserverat för Radera. |
+
 [Granskning](ARCHITECTURE_REVIEW.md) · [Tekniska konsekvenser](ARCHITECTURE.md) · [Krav](larstig/V1_SPEC.md)
