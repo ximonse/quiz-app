@@ -17,3 +17,5 @@
 
 /data/larstig-private/*
 !/data/larstig-private/.htaccess
+/data/sessions/*
+!/data/sessions/.htaccess

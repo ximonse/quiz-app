@@ -26,6 +26,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             unset($_SESSION['pupil']);
             $_SESSION['teacher_id'] = $tid;
             $_SESSION['teacher_name'] = $teacher['name'];
+            // session_regenerate_id() ovan återutfärdade kakan utan livslängd.
+            rememberTeacherSession();
             header('Location: admin/dashboard.php');
             exit;
         }
@@ -36,6 +38,15 @@ $error = "Felaktigt användarnamn eller lösenord";
 
 // Hantera utloggning
 if (isset($_GET['logout'])) {
+    $_SESSION = [];
+    // Den långlivade lärarkakan måste tas bort aktivt, annars ligger ett dött
+    // sessions-id kvar i webbläsaren i 30 dagar.
+    if (!headers_sent()) {
+        $expired = sessionCookieOptions();
+        unset($expired['lifetime']);
+        $expired['expires'] = time() - 3600;
+        setcookie(session_name(), '', $expired);
+    }
     session_destroy();
     header('Location: index.php');
     exit;
