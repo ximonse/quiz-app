@@ -30,7 +30,7 @@ async function pupil(browser,code,url) {
     await page.goto(url);
     await page.getByLabel('Dina tre ord').fill(code);
     await page.getByLabel('PIN, fyra siffror').fill('4321');
-    await submit(page,'Logga in');
+    await submit(page,'Logga in som elev');
     return page;
 }
 
@@ -56,7 +56,7 @@ async function pupil(browser,code,url) {
         await page.goto(fixture.base+'/index.php');
         await page.fill('input[name=username]','fixture');
         await page.fill('input[name=password]','pw');
-        await submit(page,'Logga in');
+        await submit(page,'Logga in som lärare');
         const quiz=page.locator('[data-content="quiz:visual_draft"]');
         await quiz.getByRole('link',{name:'Publicera',exact:true}).click();
         await submit(page,'Publicera quizet och välj mottagare');

@@ -1,0 +1,112 @@
+.larstig.login-page {
+    display: grid;
+    place-items: start center;
+    padding: clamp(24px, 12vh, 112px) 16px 32px;
+}
+
+.login-shell {
+    --login-teacher: #166044;
+    --login-teacher-light: #edf5f0;
+    width: min(100%, 440px);
+}
+
+.login-shell .login-brand {
+    margin-bottom: 12px;
+    font-weight: 650;
+}
+
+.login-shell .login-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding: 6px;
+    background: var(--ls-subtle);
+    border: 1px solid var(--border);
+    border-bottom: 0;
+    border-radius: 10px 10px 0 0;
+}
+
+.login-shell .login-tab {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 12px;
+    font-weight: 650;
+    text-decoration: none;
+}
+
+.login-shell .login-tab--teacher {
+    color: var(--login-teacher);
+    background: var(--login-teacher-light);
+}
+
+.login-shell .login-tab[aria-current="page"] {
+    color: #fff;
+    background: var(--ls-accent);
+    border-color: var(--ls-accent);
+}
+
+.login-shell .login-tab--teacher[aria-current="page"],
+.login-shell .login-submit--teacher {
+    background: var(--login-teacher);
+    border-color: var(--login-teacher);
+}
+
+.login-shell .login-tab:not([aria-current]):hover {
+    border-color: currentColor;
+}
+
+.login-shell .login-panel {
+    border-radius: 0 0 10px 10px;
+    box-shadow: 0 8px 18px -10px #25343e30;
+}
+
+.login-shell h1 {
+    font-size: clamp(1.5rem, 3.5vw, 2rem);
+}
+
+.login-form {
+    display: grid;
+    gap: 12px;
+}
+
+.login-field {
+    display: grid;
+    gap: 4px;
+    font-weight: 600;
+}
+
+.login-field input {
+    width: 100%;
+    min-height: 44px;
+    padding: 6px 10px;
+    border: 1px solid #7e919d;
+    border-radius: 6px;
+    background: var(--ls-surface);
+    color: inherit;
+    font: inherit;
+    font-weight: 400;
+}
+
+.login-field input:focus-visible {
+    outline: 3px solid #315d82;
+    outline-offset: 3px;
+}
+
+.login-shell .login-submit {
+    margin-top: 4px;
+    padding-block: 6px;
+    font-weight: 650;
+}
+
+.login-shell .login-submit:hover {
+    filter: brightness(.9);
+}
+
+.login-shell .login-error {
+    padding: 8px 12px;
+    border-radius: 6px;
+    background: var(--ls-warning-bg);
+    color: var(--ls-warning);
+}

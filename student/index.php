@@ -42,18 +42,35 @@ if ($quiz && $student && $error==='') {
     exit;
 }
 ?>
-<?php $stylesheet = $showHome ? 'larstig.css' : 'classroom.css'; ?>
 <!doctype html>
-<html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mina uppgifter</title>
-<link rel="stylesheet" href="../assets/<?= $stylesheet ?>?v=<?= filemtime(__DIR__.'/../assets/'.$stylesheet) ?>"></head>
-<body class="<?= $showHome ? 'larstig' : 'classroom' ?>"><main<?= $showHome ? ' class="ls-shell pupil-home"' : '' ?>>
+<html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><?= $showHome ? 'Mina uppgifter' : 'Elevinloggning · Quiz App' ?></title>
+<link rel="stylesheet" href="../assets/larstig.css?v=<?= filemtime(__DIR__.'/../assets/larstig.css') ?>">
+<?php if (!$showHome): ?><link rel="stylesheet" href="../assets/login.css?v=<?= filemtime(__DIR__.'/../assets/login.css') ?>"><?php endif; ?>
+</head>
+<body class="<?= $showHome ? 'larstig' : 'larstig login-page' ?>"><main class="<?= $showHome ? 'ls-shell pupil-home' : 'login-shell' ?>">
 <?php if (!$showHome): ?>
-<div class="login panel"><h1>Elevinloggning</h1><p><?php if ($quiz): ?>Logga in för att öppna <strong><?= classroomEscape($quiz['title']) ?></strong>.<?php elseif ($trailId!==''): ?>Logga in för att öppna lärstigen.<?php else: ?>Logga in för att se dina uppgifter.<?php endif; ?></p>
-<?php if ($error): ?><p class="notice error" role="alert"><?= classroomEscape($error) ?></p><?php endif; ?>
-<form method="post"><?= csrfField() ?><input type="hidden" name="qr" value="<?= classroomEscape($qr) ?>">
-<?php if (!$qr): ?><label for="code">Dina tre ord</label><input id="code" name="code" placeholder="Blå Björk Hagel" autocomplete="username" autocapitalize="none" required autofocus><?php else: ?><p>QR-koden är skannad. Skriv din PIN.</p><?php endif; ?>
-<label for="pin">PIN, fyra siffror</label><input id="pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" required <?= $qr?'autofocus':'' ?>>
-<p><button>Logga in</button></p></form><a href="../index.php">Lärarinloggning</a></div>
+<p class="login-brand">Quiz App</p>
+<?php $isPupilLogin = true; require __DIR__.'/../includes/login-tabs.php'; ?>
+<section class="ls-card login-panel" aria-labelledby="login-heading">
+    <h1 id="login-heading">Elevinloggning</h1>
+    <?php if ($quiz): ?><p>Logga in för att öppna <strong><?= classroomEscape($quiz['title']) ?></strong>.</p>
+    <?php elseif ($trailId !== ''): ?><p>Logga in för att öppna lärstigen.</p><?php endif; ?>
+    <?php if ($error): ?><p class="login-error" role="alert"><?= classroomEscape($error) ?></p><?php endif; ?>
+    <?php if ($qr): ?><p>QR-koden är skannad. Skriv din PIN.</p><?php endif; ?>
+    <form method="post" class="login-form">
+        <?= csrfField() ?>
+        <input type="hidden" name="qr" value="<?= classroomEscape($qr) ?>">
+        <?php if (!$qr): ?>
+            <label class="login-field" for="code">Dina tre ord
+                <input id="code" name="code" placeholder="Blå Björk Hagel" autocomplete="username" autocapitalize="none" required>
+            </label>
+        <?php endif; ?>
+        <label class="login-field" for="pin">PIN, fyra siffror
+            <input id="pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" required <?= $qr ? 'autofocus' : '' ?>>
+        </label>
+        <button type="submit" class="ls-button ls-button--primary login-submit">Logga in som elev</button>
+    </form>
+</section>
 <?php else: ?>
 <header class="ls-header"><div><p class="ls-muted">Hej <?= classroomEscape($student['name']) ?></p><h1>Mina uppgifter</h1></div><form method="post"><?= csrfField() ?><button name="action" value="logout" class="ls-button">Logga ut / byt elev</button></form></header>
 <?php

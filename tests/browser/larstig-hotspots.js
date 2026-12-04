@@ -90,7 +90,7 @@ let browser;
     await teacher.goto(fixture.base + '/index.php');
     await teacher.fill('input[name=username]','fixture');
     await teacher.fill('input[name=password]','pw');
-    await click(teacher,'Logga in');
+    await click(teacher,'Logga in som lärare');
     await teacher.goto(fixture.base + '/admin/larstig.php?new=1');
     const raw = teacher.locator('#trail-json');
     if (!await raw.evaluate(details => details.open)) await raw.locator('summary').click();
@@ -227,7 +227,7 @@ let browser;
     await player.goto(fixture.base + '/play/larstig.php?id=' + id);
     await player.getByLabel('Dina tre ord').fill(pupil.code);
     await player.getByLabel('PIN, fyra siffror').fill('4321');
-    await click(player,'Logga in');
+    await click(player,'Logga in som elev');
     await click(player,'Nästa');
     const target = letter => player.locator('label[data-speak="Område ' + letter + '"]');
     for (const viewport of [{width:1024,height:768},{width:768,height:1024},{width:390,height:844}]) {
