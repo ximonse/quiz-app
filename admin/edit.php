@@ -141,8 +141,9 @@ $s = $quiz['settings'];
     <link rel="stylesheet" href="../assets/vendor/tailwind-3.4.19.css">
     <link rel="stylesheet" href="../engine/themes.css">
     <link rel="stylesheet" href="../assets/teacher-shell.css">
+    <link rel="stylesheet" href="../assets/quiz-author.css">
 </head>
-<body class="min-h-screen bg-gradient-to-br from-[var(--bg-from)] to-[var(--bg-to)]">
+<body class="quiz-author-page min-h-screen">
 <div class="teacher-page">
     <?php teacherShell('innehall',$quiz['title'],'Redigera frågorna'); ?>
     <p class="-mt-4 mb-6 text-sm">
@@ -154,7 +155,7 @@ $s = $quiz['settings'];
         <div class="mb-4 p-3 bg-red-100 text-red-700 rounded-lg text-sm"><?= htmlspecialchars($error) ?></div>
     <?php endif; ?>
 
-    <form method="POST" onsubmit="return prepareSubmit();" class="space-y-6 rounded-xl p-6" style="background: var(--card-bg); border: 1px solid var(--border)">
+    <form method="POST" onsubmit="return prepareSubmit();" class="quiz-author-panel space-y-4">
         <?= csrfField() ?>
         <input type="hidden" name="edit_revision" value="<?= htmlspecialchars($editRevision) ?>">
         <input type="hidden" name="item_images" id="item_images" value="[]">
@@ -164,6 +165,8 @@ $s = $quiz['settings'];
             <input type="text" name="title" value="<?= htmlspecialchars($quiz['title']) ?>" required class="w-full px-3 py-2 border rounded-lg" style="background: var(--card-bg); color: var(--text-primary); border-color: var(--border)">
         </div>
 
+        <details class="quiz-author-tools">
+            <summary>Inställningar och tidsspärr</summary>
         <fieldset class="border rounded-lg p-4" style="border-color: var(--border)">
             <legend class="text-sm font-medium px-2" style="color: var(--text-primary)">Inställningar</legend>
             <div class="grid grid-cols-2 gap-4">
@@ -270,29 +273,48 @@ $s = $quiz['settings'];
             </div>
         </fieldset>
 
-        <div>
-            <div class="flex items-center justify-between mb-2">
-                <label class="block text-sm font-medium" style="color: var(--text-primary)">Frågor (<?= count($quiz['items']) ?>)</label>
-                <button type="button" onclick="addItemRow()" class="text-xs px-2 py-1 rounded bg-blue-100 hover:bg-blue-200 text-blue-700">+ Lägg till <?= $quiz['type'] === 'glossary' ? 'glosa' : 'fråga' ?></button>
-            </div>
-            <div id="items-editor" class="space-y-3">
+        </details>
+
+        <details class="quiz-author-tools quiz-author-import">
+                <summary>Importera frågor från CSV</summary>
+                <div id="bulk-replace-box">
+                    <input type="file" id="bulk-csv-file" accept=".txt,.csv" onchange="loadBulkCsvFile(this)" class="w-full text-xs mb-2" style="color: var(--text-primary)">
+                    <textarea id="bulk-csv-textarea" rows="2" placeholder="...eller klistra in CSV här" class="w-full px-3 py-2 border rounded-lg font-mono text-sm" style="background: var(--card-bg); color: var(--text-primary); border-color: var(--border)" oninput="growBulkTextArea()"></textarea>
+                    <label class="flex items-center gap-2 text-xs mt-2 cursor-pointer" style="color: var(--text-primary)">
+                        <input type="checkbox" id="append-mode-checkbox" checked> Lägg till som nya frågor (annars ersätts frågelistan)
+                    </label>
+                </div>
+            <button type="button" class="quiz-author-secondary" onclick="importQuizRows()">Visa i frågelistan</button>
+        </details>
+
+        <section class="quiz-question-workspace" aria-labelledby="quiz-question-heading">
+            <aside class="quiz-question-sidebar" aria-labelledby="quiz-question-heading">
+                <h2 id="quiz-question-heading">Frågor <span id="quiz-question-count"></span></h2>
+                <button type="button" class="quiz-author-primary" onclick="addItemRow()">+ Lägg till <?= $quiz['type'] === 'glossary' ? 'glosa' : 'fråga' ?></button>
+                <ol id="quiz-question-list" aria-labelledby="quiz-question-heading"></ol>
+                <p id="quiz-question-move-help" class="quiz-visually-hidden">Dra i handtaget eller använd pil upp och ned för att ändra ordningen.</p>
+                <p id="quiz-question-status" class="quiz-visually-hidden" role="status"></p>
+            </aside>
+            <div id="items-editor">
                 <?php foreach ($quiz['items'] as $itemIndex => $item): ?>
                     <?php if ($quiz['type'] === 'glossary'): ?>
                     <div data-original-index="<?= $itemIndex ?>" class="item-row border rounded-lg p-3" style="border-color: var(--border)">
                         <div class="flex items-start gap-2 mb-2">
-                            <input type="text" data-field="mening" value="<?= htmlspecialchars($item['sentence'] ?? '') ?>" placeholder="Mening" class="flex-1 px-2 py-1 border rounded text-sm" style="background: var(--card-bg); color: var(--text-primary); border-color: var(--border)">
-                            <button type="button" onclick="removeItemRow(this)" title="Ta bort" class="text-red-500 hover:text-red-700 shrink-0 px-1">🗑️</button>
+                            <input type="text" data-field="mening" aria-label="Mening" value="<?= htmlspecialchars($item['sentence'] ?? '') ?>" placeholder="Mening" class="flex-1 px-2 py-1 border rounded text-sm" style="background: var(--card-bg); color: var(--text-primary); border-color: var(--border)">
+                            <button type="button" data-remove-question aria-label="Ta bort frågan" title="Ta bort" class="text-red-500 hover:text-red-700 shrink-0 px-1">🗑️</button>
                         </div>
                         <div class="grid grid-cols-2 gap-2 mb-2">
-                            <input type="text" data-field="ord" value="<?= htmlspecialchars($item['word'] ?? '') ?>" placeholder="Ord" class="px-2 py-1 border rounded text-sm" style="background: var(--card-bg); color: var(--text-primary); border-color: var(--border)">
-                            <input type="text" data-field="oversattning" value="<?= htmlspecialchars($item['translation'] ?? '') ?>" placeholder="Översättning" class="px-2 py-1 border rounded text-sm" style="background: var(--card-bg); color: var(--text-primary); border-color: var(--border)">
+                            <input type="text" data-field="ord" aria-label="Ord" value="<?= htmlspecialchars($item['word'] ?? '') ?>" placeholder="Ord" class="px-2 py-1 border rounded text-sm" style="background: var(--card-bg); color: var(--text-primary); border-color: var(--border)">
+                            <label class="quiz-answer-field min-w-0"><span class="quiz-answer-label">Rätt översättning</span><input type="text" data-field="oversattning" value="<?= htmlspecialchars($item['translation'] ?? '') ?>" placeholder="Översättning" class="px-2 py-1 border rounded text-sm" style="background: var(--card-bg); color: var(--text-primary); border-color: var(--border)"></label>
                         </div>
-                        <div class="grid grid-cols-3 gap-2 mb-2">
+                        <div class="quiz-wrong-options">
+                            <span class="quiz-answer-label">Felaktiga alternativ</span>
                             <input type="text" data-field="fel1" value="<?= htmlspecialchars($item['wrong_options'][0] ?? '') ?>" placeholder="Fel 1" class="px-2 py-1 border rounded text-xs" style="background: var(--card-bg); color: var(--text-primary); border-color: var(--border)">
                             <input type="text" data-field="fel2" value="<?= htmlspecialchars($item['wrong_options'][1] ?? '') ?>" placeholder="Fel 2" class="px-2 py-1 border rounded text-xs" style="background: var(--card-bg); color: var(--text-primary); border-color: var(--border)">
                             <input type="text" data-field="fel3" value="<?= htmlspecialchars($item['wrong_options'][2] ?? '') ?>" placeholder="Fel 3" class="px-2 py-1 border rounded text-xs" style="background: var(--card-bg); color: var(--text-primary); border-color: var(--border)">
                         </div>
-                        <div class="grid grid-cols-3 gap-2">
+                        <div class="quiz-wrong-options">
+                            <span class="quiz-answer-label">Felaktiga alternativ i omvänd träning</span>
                             <input type="text" data-field="ofel1" value="<?= htmlspecialchars($item['reverse_wrong_options'][0] ?? '') ?>" placeholder="Omvänt fel 1 (valfri)" class="px-2 py-1 border rounded text-xs" style="background: var(--card-bg); color: var(--text-primary); border-color: var(--border)">
                             <input type="text" data-field="ofel2" value="<?= htmlspecialchars($item['reverse_wrong_options'][1] ?? '') ?>" placeholder="Omvänt fel 2 (valfri)" class="px-2 py-1 border rounded text-xs" style="background: var(--card-bg); color: var(--text-primary); border-color: var(--border)">
                             <input type="text" data-field="ofel3" value="<?= htmlspecialchars($item['reverse_wrong_options'][2] ?? '') ?>" placeholder="Omvänt fel 3 (valfri)" class="px-2 py-1 border rounded text-xs" style="background: var(--card-bg); color: var(--text-primary); border-color: var(--border)">
@@ -301,11 +323,12 @@ $s = $quiz['settings'];
                     <?php else: ?>
                     <div data-original-index="<?= $itemIndex ?>" class="item-row border rounded-lg p-3" style="border-color: var(--border)">
                         <div class="flex items-start gap-2 mb-2">
-                            <input type="text" data-field="begrepp" value="<?= htmlspecialchars($item['concept'] ?? '') ?>" placeholder="Begrepp" class="flex-1 px-2 py-1 border rounded text-sm" style="background: var(--card-bg); color: var(--text-primary); border-color: var(--border)">
-                            <button type="button" onclick="removeItemRow(this)" title="Ta bort" class="text-red-500 hover:text-red-700 shrink-0 px-1">🗑️</button>
+                            <input type="text" data-field="begrepp" aria-label="Begrepp" value="<?= htmlspecialchars($item['concept'] ?? '') ?>" placeholder="Begrepp" class="flex-1 px-2 py-1 border rounded text-sm" style="background: var(--card-bg); color: var(--text-primary); border-color: var(--border)">
+                            <button type="button" data-remove-question aria-label="Ta bort frågan" title="Ta bort" class="text-red-500 hover:text-red-700 shrink-0 px-1">🗑️</button>
                         </div>
-                        <textarea data-field="beskrivning" placeholder="Beskrivning" rows="2" class="w-full px-2 py-1 border rounded text-sm mb-2" style="background: var(--card-bg); color: var(--text-primary); border-color: var(--border)"><?= htmlspecialchars($item['description'] ?? '') ?></textarea>
-                        <div class="grid grid-cols-3 gap-2">
+                        <label class="quiz-answer-field min-w-0"><span class="quiz-answer-label">Rätt svar</span><textarea data-field="beskrivning" placeholder="Beskrivning" rows="2" class="w-full px-2 py-1 border rounded text-sm mb-2" style="background: var(--card-bg); color: var(--text-primary); border-color: var(--border)"><?= htmlspecialchars($item['description'] ?? '') ?></textarea></label>
+                        <div class="quiz-wrong-options">
+                            <span class="quiz-answer-label">Felaktiga alternativ</span>
                             <input type="text" data-field="ffel1" value="<?= htmlspecialchars($item['wrong_options'][0] ?? '') ?>" placeholder="Fel 1" class="px-2 py-1 border rounded text-xs" style="background: var(--card-bg); color: var(--text-primary); border-color: var(--border)">
                             <input type="text" data-field="ffel2" value="<?= htmlspecialchars($item['wrong_options'][1] ?? '') ?>" placeholder="Fel 2" class="px-2 py-1 border rounded text-xs" style="background: var(--card-bg); color: var(--text-primary); border-color: var(--border)">
                             <input type="text" data-field="ffel3" value="<?= htmlspecialchars($item['wrong_options'][2] ?? '') ?>" placeholder="Fel 3" class="px-2 py-1 border rounded text-xs" style="background: var(--card-bg); color: var(--text-primary); border-color: var(--border)">
@@ -315,21 +338,11 @@ $s = $quiz['settings'];
                 <?php endforeach; ?>
             </div>
 
-            <div class="mt-3">
-                <button type="button" onclick="toggleBulkReplace()" class="text-xs text-purple-600 hover:text-purple-800 font-medium">Eller klistra in/ladda upp en CSV-lista</button>
-                <div id="bulk-replace-box" class="hidden mt-2">
-                    <input type="file" id="bulk-csv-file" accept=".txt,.csv" onchange="loadBulkCsvFile(this)" class="w-full text-xs mb-2" style="color: var(--text-primary)">
-                    <textarea id="bulk-csv-textarea" rows="2" placeholder="...eller klistra in CSV här" class="w-full px-3 py-2 border rounded-lg font-mono text-sm" style="background: var(--card-bg); color: var(--text-primary); border-color: var(--border)" oninput="growBulkTextArea()"></textarea>
-                    <label class="flex items-center gap-2 text-xs mt-2 cursor-pointer" style="color: var(--text-primary)">
-                        <input type="checkbox" id="append-mode-checkbox" checked> Lägg till som nya frågor (annars ersätts alla frågor ovan)
-                    </label>
-                </div>
-            </div>
+            <p id="quiz-question-empty" class="quiz-question-empty">Lägg till en fråga eller importera frågor från CSV.</p>
+        </section>
+        <input type="hidden" name="csv_data" id="csv_data_hidden">
 
-            <input type="hidden" name="csv_data" id="csv_data_hidden">
-        </div>
-
-        <button type="submit" class="w-full py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium">Spara för granskning</button>
+        <button type="submit" class="quiz-author-primary">Spara för granskning</button>
     </form>
 </div>
 
@@ -338,20 +351,22 @@ const QUIZ_TYPE = <?= json_encode($quiz['type']) ?>;
 const GLOSSARY_ROW_HTML = `
     <div class="item-row border rounded-lg p-3" style="border-color: var(--border)">
         <div class="flex items-start gap-2 mb-2">
-            <input type="text" data-field="mening" placeholder="Mening" class="flex-1 px-2 py-1 border rounded text-sm" style="background: var(--card-bg); color: var(--text-primary); border-color: var(--border)">
-            <button type="button" onclick="removeItemRow(this)" title="Ta bort" class="text-red-500 hover:text-red-700 shrink-0 px-1">🗑️</button>
+            <input type="text" data-field="mening" aria-label="Mening" placeholder="Mening" class="flex-1 px-2 py-1 border rounded text-sm" style="background: var(--card-bg); color: var(--text-primary); border-color: var(--border)">
+            <button type="button" data-remove-question aria-label="Ta bort frågan" title="Ta bort" class="text-red-500 hover:text-red-700 shrink-0 px-1">🗑️</button>
         </div>
         <div class="grid grid-cols-2 gap-2 mb-2">
-            <input type="text" data-field="ord" placeholder="Ord" class="px-2 py-1 border rounded text-sm" style="background: var(--card-bg); color: var(--text-primary); border-color: var(--border)">
-            <input type="text" data-field="oversattning" placeholder="Översättning" class="px-2 py-1 border rounded text-sm" style="background: var(--card-bg); color: var(--text-primary); border-color: var(--border)">
+            <input type="text" data-field="ord" aria-label="Ord" placeholder="Ord" class="px-2 py-1 border rounded text-sm" style="background: var(--card-bg); color: var(--text-primary); border-color: var(--border)">
+            <label class="quiz-answer-field min-w-0"><span class="quiz-answer-label">Rätt översättning</span><input type="text" data-field="oversattning" placeholder="Översättning" class="px-2 py-1 border rounded text-sm" style="background: var(--card-bg); color: var(--text-primary); border-color: var(--border)"></label>
         </div>
-        <div class="grid grid-cols-3 gap-2 mb-2">
+        <div class="quiz-wrong-options">
+                            <span class="quiz-answer-label">Felaktiga alternativ</span>
             <input type="text" data-field="fel1" placeholder="Fel 1" class="px-2 py-1 border rounded text-xs" style="background: var(--card-bg); color: var(--text-primary); border-color: var(--border)">
             <input type="text" data-field="fel2" placeholder="Fel 2" class="px-2 py-1 border rounded text-xs" style="background: var(--card-bg); color: var(--text-primary); border-color: var(--border)">
             <input type="text" data-field="fel3" placeholder="Fel 3" class="px-2 py-1 border rounded text-xs" style="background: var(--card-bg); color: var(--text-primary); border-color: var(--border)">
         </div>
-        <div class="grid grid-cols-3 gap-2">
-            <input type="text" data-field="ofel1" placeholder="Omvänt fel 1 (valfri)" class="px-2 py-1 border rounded text-xs" style="background: var(--card-bg); color: var(--text-primary); border-color: var(--border)">
+        <div class="quiz-wrong-options">
+                            <span class="quiz-answer-label">Felaktiga alternativ i omvänd träning</span>
+                            <input type="text" data-field="ofel1" placeholder="Omvänt fel 1 (valfri)" class="px-2 py-1 border rounded text-xs" style="background: var(--card-bg); color: var(--text-primary); border-color: var(--border)">
             <input type="text" data-field="ofel2" placeholder="Omvänt fel 2 (valfri)" class="px-2 py-1 border rounded text-xs" style="background: var(--card-bg); color: var(--text-primary); border-color: var(--border)">
             <input type="text" data-field="ofel3" placeholder="Omvänt fel 3 (valfri)" class="px-2 py-1 border rounded text-xs" style="background: var(--card-bg); color: var(--text-primary); border-color: var(--border)">
         </div>
@@ -359,12 +374,13 @@ const GLOSSARY_ROW_HTML = `
 const FACT_ROW_HTML = `
     <div class="item-row border rounded-lg p-3" style="border-color: var(--border)">
         <div class="flex items-start gap-2 mb-2">
-            <input type="text" data-field="begrepp" placeholder="Begrepp" class="flex-1 px-2 py-1 border rounded text-sm" style="background: var(--card-bg); color: var(--text-primary); border-color: var(--border)">
-            <button type="button" onclick="removeItemRow(this)" title="Ta bort" class="text-red-500 hover:text-red-700 shrink-0 px-1">🗑️</button>
+            <input type="text" data-field="begrepp" aria-label="Begrepp" placeholder="Begrepp" class="flex-1 px-2 py-1 border rounded text-sm" style="background: var(--card-bg); color: var(--text-primary); border-color: var(--border)">
+            <button type="button" data-remove-question aria-label="Ta bort frågan" title="Ta bort" class="text-red-500 hover:text-red-700 shrink-0 px-1">🗑️</button>
         </div>
-        <textarea data-field="beskrivning" placeholder="Beskrivning" rows="2" class="w-full px-2 py-1 border rounded text-sm mb-2" style="background: var(--card-bg); color: var(--text-primary); border-color: var(--border)"></textarea>
-        <div class="grid grid-cols-3 gap-2">
-            <input type="text" data-field="ffel1" placeholder="Fel 1" class="px-2 py-1 border rounded text-xs" style="background: var(--card-bg); color: var(--text-primary); border-color: var(--border)">
+        <label class="quiz-answer-field min-w-0"><span class="quiz-answer-label">Rätt svar</span><textarea data-field="beskrivning" placeholder="Beskrivning" rows="2" class="w-full px-2 py-1 border rounded text-sm mb-2" style="background: var(--card-bg); color: var(--text-primary); border-color: var(--border)"></textarea></label>
+        <div class="quiz-wrong-options">
+                            <span class="quiz-answer-label">Felaktiga alternativ</span>
+                            <input type="text" data-field="ffel1" placeholder="Fel 1" class="px-2 py-1 border rounded text-xs" style="background: var(--card-bg); color: var(--text-primary); border-color: var(--border)">
             <input type="text" data-field="ffel2" placeholder="Fel 2" class="px-2 py-1 border rounded text-xs" style="background: var(--card-bg); color: var(--text-primary); border-color: var(--border)">
             <input type="text" data-field="ffel3" placeholder="Fel 3" class="px-2 py-1 border rounded text-xs" style="background: var(--card-bg); color: var(--text-primary); border-color: var(--border)">
         </div>
@@ -376,13 +392,34 @@ function addItemRow() {
     const container = document.getElementById('items-editor');
     const wrapper = document.createElement('div');
     wrapper.innerHTML = QUIZ_TYPE === 'glossary' ? GLOSSARY_ROW_HTML : FACT_ROW_HTML;
-    container.appendChild(wrapper.firstElementChild);
+    const row = wrapper.firstElementChild;
+    container.append(row);
+    container.dispatchEvent(new CustomEvent('quiz:select', { detail: row }));
 }
-function removeItemRow(button) {
-    button.closest('.item-row').remove();
-}
-function toggleBulkReplace() {
-    document.getElementById('bulk-replace-box').classList.toggle('hidden');
+function importQuizRows() {
+    const container = document.getElementById('items-editor');
+    const textarea = document.getElementById('bulk-csv-textarea');
+    const values = quizQuestionCsvRows(textarea.value, QUIZ_TYPE === 'glossary');
+    if (!values.length) {
+        alert('Kontrollera att varje rad följer quizets CSV-format.');
+        textarea.focus();
+        return false;
+    }
+    const append = document.getElementById('append-mode-checkbox').checked;
+    if (!append && container.children.length && !confirm('Ersätta frågelistan, inklusive befintliga bildkopplingar?')) return false;
+    const template = document.createElement('template');
+    template.innerHTML = QUIZ_TYPE === 'glossary' ? GLOSSARY_ROW_HTML : FACT_ROW_HTML;
+    const rows = values.map(columns => {
+        const row = template.content.firstElementChild.cloneNode(true);
+        row.querySelectorAll('[data-field]').forEach((input, index) => { input.value = columns[index] ?? ''; });
+        return row;
+    });
+    if (!append) container.replaceChildren();
+    container.append(...rows);
+    textarea.value = '';
+    document.getElementById('bulk-csv-file').value = '';
+    container.dispatchEvent(new CustomEvent('quiz:select', { detail: rows[0] }));
+    return true;
 }
 function growBulkTextArea() {
     const el = document.getElementById('bulk-csv-textarea');
@@ -406,7 +443,7 @@ function buildCsvFromRows() {
     rows.forEach(row => {
         const values = fields.map(f => {
             const el = row.querySelector('[data-field="' + f + '"]');
-            return (el.value || '').trim().replace(/;/g, ',');
+            return el.value.trim().replace(/;/g, ',').replace(/\r?\n/g, ' ');
         });
         lines.push(values.join(';'));
     });
@@ -421,7 +458,8 @@ function prepareSubmit() {
     }
     let csvData;
     if (bulkText && appendMode) {
-        csvData = buildCsvFromRows() + '\n' + bulkText;
+        if (!importQuizRows()) return false;
+        csvData = buildCsvFromRows();
     } else {
         csvData = bulkText || buildCsvFromRows();
     }
@@ -448,5 +486,6 @@ function toggleReverseFields() {
     document.getElementById('reverse-fields').classList.toggle('hidden', !enabled);
 }
 </script>
+<script src="../engine/quiz-question-list.js"></script>
 </body>
 </html>

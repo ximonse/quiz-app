@@ -42,7 +42,12 @@ function speakText(text, lang, force) {
     whenVoicesReady(() => speakTextNow(text, lang, force));
 }
 
-function speakTextNow(text, lang, force) {
+function speakTextFromGesture(text, lang) {
+    if (!('speechSynthesis' in window) || !text) return;
+    speakTextNow(text, lang, false, true);
+}
+
+function speakTextNow(text, lang, force, fromGesture = false) {
     if (!force && ttsIsMuted()) return;
     speechGeneration += 1;
     window.speechSynthesis.cancel();
@@ -68,7 +73,11 @@ function speakTextNow(text, lang, force) {
 
     if (voice) utterance.voice = voice;
     utterance.rate = 0.9;
-    speakAfterCancel(utterance);
+    if (fromGesture) {
+        window.speechSynthesis.speak(utterance);
+    } else {
+        speakAfterCancel(utterance);
+    }
 }
 
 // Chrome kan tappa en utterance som skickas direkt efter cancel(), och en

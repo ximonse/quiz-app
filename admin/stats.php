@@ -137,6 +137,9 @@ if (count($results) > 0) {
     <?php if (!empty($questionErrors)): ?>
     <div class="rounded-lg p-4 mb-6" style="background: var(--card-bg); border: 1px solid var(--border)">
         <h2 class="font-medium mb-3" style="color: var(--text-primary)">Svåraste frågorna</h2>
+        <?php if (in_array($quiz['type'] ?? '', ['fact', 'glossary'], true)): ?>
+        <p class="text-sm mb-3" style="color: var(--text-secondary)">Fel räknas per frågeplats. Har frågorna flyttats kan äldre fel gälla en annan fråga.</p>
+        <?php endif; ?>
         <?php foreach (array_slice($questionErrors, 0, 5, true) as $idx => $errorCount):
             $item = $items[$idx] ?? null;
             if (!$item) continue;

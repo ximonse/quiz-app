@@ -1,7 +1,7 @@
-const readingSelector = 'h1, h2, h3, p, li:not(.ls-step):not(:has(label)), figcaption, .ls-media img[alt], .sort-field-head img[alt], .ls-support summary, #trail-materials label, #trail-choice button, .ls-feedback strong, .order-labels span';
+const readingSelector = 'h1, h2, h3, p, li, figcaption, .ls-media img[alt], .sort-field-head img[alt], .ls-support summary, #trail-materials label, #trail-choice button, .ls-feedback strong, .order-labels span';
 function markReadableText() {
     document.querySelectorAll(readingSelector).forEach(element => {
-        if (element.closest('.ls-step')) return;
+        if (element.closest('.ls-step') || (element.matches('li') && element.querySelector('label'))) return;
         const spoken = element.textContent.trim() || element.getAttribute('alt') || element.getAttribute('aria-label');
         if (spoken && !element.dataset.speak) element.dataset.speak = spoken;
     });
@@ -10,6 +10,7 @@ new MutationObserver(markReadableText).observe(document.querySelector('.ls-card'
 markReadableText();
 const readToggle = document.getElementById('trail-read');
 function syncReadToggle(muted) {
+    document.body.toggleAttribute('data-read-muted', muted);
     readToggle.setAttribute('aria-pressed', String(!muted));
     readToggle.title = muted ? 'Slå på uppläsning' : 'Stäng av uppläsning';
 }

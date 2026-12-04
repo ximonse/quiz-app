@@ -1,5 +1,7 @@
 # Lärstig · status
 
+**2026-12-04 · Frågelista i Quiz.** Skapa och redigera faktaquiz och glosquiz med samma tvådelade arbetsyta som i lärstigens momentvy. Verifierat i Chromium med syntetiska data, inklusive mus, tangentbord, simulerad surfplattetouch, CSV och bildkopplingar vid sparad omordning. Produktionsverifiering återstår.
+
 **2026-12-03 · Lärstigslistan lokalt.** Listan visar datum, tema, målgrupp, antal moment och mottagarklasser. Den har fritextsökning, statusfilter, sortering samt länkar till redigering, förhandsgranskning, utdelning och klassuppföljning. Elevlänken kan kopieras från listan. Skapandedatum saknas för äldre poster.
 
 Verifierat med syntetiska data i Chromium på dator- och mobilbredd, inklusive filter som bevaras vid återgång till listan, äldre poster, datum efter innehållsändring och kopiering av elevlänk. Hela lärstigsprovet samt rättnings- och AI-tjänstproven passerade. Driftverifiering återstår.
@@ -71,6 +73,8 @@ Lärarvyn visar titel, målgrupp och lektionsmål direkt ovanför momentlistan.
 Lärstigar och Dina quiz delar nu en ljus blå–lila bakgrund, rundade paneler och kompakta kortrader i lärargränssnittet. Lärstigars lista visar målgrupp och färgad status. JSON-importen visas när läraren väljer Nytt utkast. Lokalt Chromium-prov omfattar listan, import, redigering, klassutdelning och förhandsgranskning. Fysisk iPad och drift återstår för designändringen.
 
 ## Uppläsning vid långtryck
+
+**2026-12-04.** Synlig brödtext går att markera med mus även när uppläsningen är på. På pekskärm går texten att markera när uppläsningen är av. Om första pekgesten är ett långt tryck på en text skickas själva texten till talsyntesen när fingret lyfts. Syntetisk lärarförhandsgranskning verifierade markering med mus och rätt text vid emulerad touch. Chrome och Edge bekräftade talstart med webbläsarnas egen talsyntes i ett separat prov på syntetisk text. Fysisk iPad/Safari återstår.
 
 **2026-12-03.** Om det första fingertrycket är ett långtryck spelas den berörda texten upp när eleven lyfter fingret. Efter den första pekgesten startar uppläsningen medan fingret hålls kvar. Högtalaren växlar uppläsningen av och på. Lokala Chromium-prov med syntetisk talsyntes verifierade exakt text för långtryck på lektionsmål och startinstruktion, ljudreglaget samt långtryck utan valt svar i Lärstig och Quiz. Faktiskt ljud på fysisk iPad/Safari återstår att verifiera.
 

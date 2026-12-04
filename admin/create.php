@@ -95,10 +95,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'creat
 }
 
 function parseCSV($csvText, $type) {
-    $lines = array_filter(array_map('trim', explode("\n", $csvText)));
+    $lines = array_values(array_filter(array_map('trim', explode("\n", $csvText))));
     $items = [];
     $first = strtolower($lines[0] ?? '');
-    if (str_contains($first, 'mening') || str_contains($first, 'begrepp')) {
+    if (preg_match('/^(mening;ord;|begrepp;beskrivning;)/', $first)) {
         array_shift($lines);
     }
     foreach ($lines as $line) {
@@ -135,8 +135,9 @@ function parseCSV($csvText, $type) {
     <link rel="stylesheet" href="../assets/vendor/tailwind-3.4.19.css">
     <link rel="stylesheet" href="../engine/themes.css">
     <link rel="stylesheet" href="../assets/teacher-shell.css">
+    <link rel="stylesheet" href="../assets/quiz-author.css">
 </head>
-<body class="min-h-screen bg-gradient-to-br from-blue-50 to-purple-50">
+<body class="quiz-author-page min-h-screen">
 <div class="teacher-page">
     <?php teacherShell('innehall','Skapa quiz','Välj typ, ge quizet en titel och fyll på med frågor.'); ?>
 
@@ -148,27 +149,30 @@ function parseCSV($csvText, $type) {
     <?php endif; ?>
 
     <!-- ═══════════ SKAPA QUIZ ═══════════ -->
-    <div class="bg-white rounded-xl shadow-lg p-4 mb-4">
-        <p class="text-sm text-gray-700 mb-2">Glosquiz och faktaquiz byggs här. De andra typerna har egna sidor:</p>
-        <a href="image-edit.php" class="inline-block mb-2 px-3 py-1 border rounded-lg font-medium text-blue-700">Skapa bildvalsquiz</a>
-        <a href="sort-edit.php" class="inline-block mb-2 ml-2 px-3 py-1 border rounded-lg font-medium text-blue-700">Skapa sorteringsquiz</a>
-        <a href="order-edit.php" class="inline-block mb-2 ml-2 px-3 py-1 border rounded-lg font-medium text-blue-700">Skapa ordningsquiz</a>
-
+    <div class="quiz-author-panel">
         <form id="create-quiz-form" method="POST" class="space-y-4" onsubmit="return prepareCreateSubmit();">
             <?= csrfField() ?>
             <input type="hidden" name="action" value="create">
 
             <!-- Typ (knappar) -->
             <input type="hidden" name="type" id="type-input" value="<?= old('type', 'glossary') ?>">
-            <div class="flex gap-3 mb-2">
+            <div class="quiz-author-typebar">
                 <button type="button" id="btn-glossary" onclick="selectType('glossary')"
-                    class="flex-1 py-3 rounded-xl border-2 font-bold text-lg transition-all border-purple-500 bg-purple-50 text-purple-700 shadow-md">
+                    class="quiz-author-type">
                     Glosquiz
                 </button>
                 <button type="button" id="btn-fact" onclick="selectType('fact')"
-                    class="flex-1 py-3 rounded-xl border-2 font-bold text-lg transition-all border-gray-400 bg-white text-gray-700 hover:border-blue-400">
+                    class="quiz-author-type">
                     Faktaquiz
                 </button>
+                <details>
+                    <summary>Fler quizformat</summary>
+                    <div class="quiz-author-other-types">
+                        <a href="image-edit.php" class="inline-block mb-2 px-3 py-1 border rounded-lg font-medium text-blue-700">Skapa bildvalsquiz</a>
+                        <a href="sort-edit.php" class="inline-block mb-2 ml-2 px-3 py-1 border rounded-lg font-medium text-blue-700">Skapa sorteringsquiz</a>
+                        <a href="order-edit.php" class="inline-block mb-2 ml-2 px-3 py-1 border rounded-lg font-medium text-blue-700">Skapa ordningsquiz</a>
+                    </div>
+                </details>
             </div>
 
             <!-- Titel + Ämne + Taggar -->
@@ -187,127 +191,8 @@ function parseCSV($csvText, $type) {
                 </div>
             </div>
 
-            <!-- CSV Data -->
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">CSV-data (semikolon-separerad)</label>
-                <div id="csv-hint-glossary" class="text-xs text-gray-700 mb-1">Format: mening;ord;översättning;fel1;fel2;fel3;omvänt_fel1;omvänt_fel2;omvänt_fel3</div>
-                <div id="csv-hint-fact" class="text-xs text-gray-700 mb-1 hidden">Format: begrepp;beskrivning;fel1;fel2;fel3</div>
-                <textarea name="csv_data" rows="6" class="w-full px-3 py-2 border border-gray-500 rounded-lg font-mono text-sm focus:ring-2 focus:ring-blue-500" placeholder="Klistra in CSV här..."><?= old('csv_data') ?></textarea>
-
-                <!-- AI Prompt Helper -->
-                <div class="mt-2">
-                    <button type="button" onclick="toggleAiPrompt()" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-purple-300 bg-purple-50 hover:bg-purple-100 text-purple-800 font-medium text-sm">
-                        <span>🤖</span> <span>Hämta AI-prompt för <span id="ai-prompt-type">glosorna</span></span>
-                    </button>
-                    <p class="text-xs text-gray-700 mt-1">Färdig prompt att klistra in i ChatGPT, Claude eller Copilot. Du laddar upp ett foto eller en lista, och får tillbaka CSV att klistra in här.</p>
-                    <div id="ai-prompt-box" class="hidden mt-2 p-3 bg-purple-50 border border-purple-100 rounded-lg">
-                        <ol class="text-xs text-purple-900 list-decimal list-inside space-y-1 mb-3">
-                            <li>Klicka på "📋 Kopiera prompt" nedan.</li>
-                            <li>Gå till valfri AI-chatt (t.ex. ChatGPT, Claude eller Copilot) och klistra in.</li>
-                            <li>Tillsammans med prompten kan du ladda upp ett foto på alla glosorna, eller skriva/klistra in en lista med orden.</li>
-                            <li>Skicka till AI:n. Den visar då en lista med orden och översättningarna — skriv "ok" om den blev rätt.</li>
-                            <li>Du får då ett meddelande med CSV-text — kopiera det och klistra in det i fältet nedan.</li>
-                        </ol>
-                        <p class="text-xs font-bold text-purple-800 mb-2">PS: Kom ihåg att välja språk i inställningarna innan du skapar quizet.</p>
-                        <div class="flex justify-between items-center mb-2">
-                            <span class="text-xs font-bold text-purple-800">Kopiera denna prompt till ChatGPT/Claude:</span>
-                            <button type="button" onclick="copyAiPrompt()" class="bg-purple-200 hover:bg-purple-300 text-purple-800 px-2 py-1 rounded text-xs transition">
-                                📋 Kopiera prompt
-                            </button>
-                        </div>
-                        <pre id="prompt-glossary" class="text-xs bg-white p-2 rounded border border-gray-400 overflow-x-auto whitespace-pre-wrap text-gray-600">Du är en expert på pedagogik. Jag vill skapa glosquiz-material.
-
-Processen sker i två steg:
-
-STEG 1: ANALYS & FÖRSLAG
-1. Analysera texten/bilden jag bifogar.
-2. OM materialet redan anger färdiga ordpar (t.ex. en gloslista med ord + översättningar): dessa ord och översättningar är FACIT, i den grundform de anges. Använd dem EXAKT som de anges — hitta inte på egna översättningar, byt inte ut mot synonymer, ändra inte betydelsen OCH böj inte om dem. Din uppgift i STEG 2 är att hitta på en exempelmening som passar detta redan bestämda ordpar — inte att ändra ordparet för att passa en mening.
-3. OM materialet INTE anger färdiga ordpar (t.ex. en löpande text/bild utan gloslista): föreslå då själv 10-20 relevanta glosor med översättningar.
-4. Fråga mig om jag vill ändra något innan du går vidare till steg 2.
-
-STEG 2: GENERERING (Efter mitt godkännande)
-Skapa CSV-text med semikolon som separator.
-
-FORMAT (en rad per glosa) — detta format MÅSTE följas EXAKT, utan undantag:
-mening;ord;översättning;fel1;fel2;fel3;omvänt_fel1;omvänt_fel2;omvänt_fel3
-
-FÖRKLARING:
-- "ord" och "översättning": Det redan bestämda ordparet, i sin grundform (facit — antingen från min ordlista, eller det du själv föreslog och jag godkände i STEG 1). Detta ordpar är FAST — det är meningen som ska anpassas efter det, inte tvärtom.
-- "mening": En exempelmening som du konstruerar KRING det redan bestämda ordet. Ordet måste förekomma ORDAGRANT (exakt samma tecken) i meningen — välj numerus, tempus, bestämdhet, person och sammanhang i meningen så att ordets grundform passar rakt av, utan att behöva böjas om. Välj alltså bort meningar som skulle kräva en annan böjning av ordet, och skriv en annan mening istället.
-- "fel1-3": 3 trovärdiga felaktiga svenska översättningar, i SAMMA grundform som "översättning".
-- "omvänt_fel1-3": 3 trovärdiga felaktiga ord på källspråket, i SAMMA grundform som "ord".
-
-STRIKTA REGLER (avvik ALDRIG från dessa, oavsett hur materialet ser ut):
-- Exakt 9 fält per rad, separerade med exakt 8 semikolon (;). Aldrig fler, aldrig färre — även om något fält känns svårt att fylla i, hitta ändå på ett rimligt värde.
-- Samma antal fält på ALLA rader, utan undantag.
-- Anpassa MENINGEN efter det redan bestämda ordet och översättningen — böj eller ändra ALDRIG "ord" eller "översättning" för att de ska passa en mening du redan skrivit. Om en mening du tänkt dig kräver en annan böjning, välj en annan mening istället.
-- Inga semikolon inuti något fält (byt ev. semikolon i meningen mot kommatecken).
-- Alla svarsalternativ ("översättning", "fel1-3", "ord", "omvänt_fel1-3") ska skrivas med liten bokstav, om inte ordet i sig ska ha stor bokstav (t.ex. egennamn eller platser).
-- Inga citattecken.
-- Inga radbrytningar inuti en cell — varje glosa ska vara EN enda textrad.
-- Ingen header-rad.
-- Lägg alla CSV-rader i ETT enda kodblock (```), inte som vanlig text — det gör att radbrytningarna blir pålitliga och att raderna går att kopiera exakt med kodblockets kopieringsknapp. Inget annat innanför kodblocket (ingen numrering, inga rubriker) och ingen text alls utanför kodblocket.
-
-EXEMPEL:
-Hola, me llamo Roberto;llamo;heter;bor;läser;springer;vive;toma;mira
-This place is strange.;strange;konstig;läskig;tråkig;vacker;boring;scary;beautiful
-
-(Notera andra exemplet: ordparet strange/konstig är i grundform. Meningen är därför skriven i singular — "this place", INTE "these places" — så att grundformen "konstig" passar utan att behöva böjas om till "konstiga". Hade jag istället gett dig ordparet strange/konstiga [plural] hade du valt en mening i plural för att passa DET.)
-
-Nu, invänta mitt material.</pre>
-                        <pre id="prompt-fact" class="text-xs bg-white p-2 rounded border border-gray-400 overflow-x-auto whitespace-pre-wrap text-gray-600 hidden">Du är en expert på pedagogik. Jag vill skapa faktaquiz-material.
-
-Processen sker i två steg:
-
-STEG 1: ANALYS & FÖRSLAG
-1. Analysera texten/bilden jag bifogar.
-2. Föreslå 10-20 relevanta begrepp/fakta.
-3. Fråga mig om jag vill ändra något.
-
-STEG 2: GENERERING (Efter mitt godkännande)
-Skapa CSV-text med semikolon som separator.
-
-FORMAT (en rad per begrepp) — detta format MÅSTE följas EXAKT, utan undantag:
-begrepp;beskrivning;fel1;fel2;fel3
-
-FÖRKLARING:
-- "begrepp": Ordet/begreppet som ska läras.
-- "beskrivning": Korrekt förklaring/definition.
-- "fel1-3": 3 trovärdiga men felaktiga beskrivningar.
-
-STRIKTA REGLER (avvik ALDRIG från dessa, oavsett hur materialet ser ut):
-- Exakt 5 fält per rad, separerade med exakt 4 semikolon (;). Aldrig fler, aldrig färre — även om något fält känns svårt att fylla i, hitta ändå på ett rimligt värde.
-- Samma antal fält på ALLA rader, utan undantag.
-- Inga semikolon inuti något fält (byt ev. semikolon i beskrivningen mot kommatecken).
-- "beskrivning" och "fel1-3" är hela meningar: börja med stor bokstav och avsluta med punkt.
-- Inga citattecken.
-- Inga radbrytningar inuti en cell — varje begrepp ska vara EN enda textrad.
-- Ingen header-rad.
-- Lägg alla CSV-rader i ETT enda kodblock (```), inte som vanlig text — det gör att radbrytningarna blir pålitliga och att raderna går att kopiera exakt med kodblockets kopieringsknapp. Inget annat innanför kodblocket (ingen numrering, inga rubriker) och ingen text alls utanför kodblocket.
-
-EXEMPEL:
-Fotosyntes;Processen där växter omvandlar solljus till energi.;Nedbrytning av proteiner.;Transport av vatten i rötter.;Cellandning i djur.
-
-Nu, invänta mitt material.</pre>
-                    </div>
-                </div>
-
-                <!-- Manuell inmatning -->
-                <div class="mt-2">
-                    <button type="button" onclick="toggleManualBuilder()" class="flex items-center text-blue-600 hover:text-blue-800 font-medium text-xs">
-                        <span class="mr-1">🖊️</span> Eller bygg <span id="manual-builder-label-inline">glosorna</span> manuellt, rad för rad
-                    </button>
-                    <div id="manual-builder-box" class="hidden mt-2 p-3 bg-blue-50 border border-blue-100 rounded-lg">
-                        <div class="flex items-center justify-between mb-2">
-                            <span class="text-xs font-bold text-blue-800"><span id="manual-builder-label">Glosor</span> (<span id="manual-builder-count">0</span>)</span>
-                            <button type="button" onclick="addItemRow()" class="text-xs px-2 py-1 rounded bg-blue-200 hover:bg-blue-300 text-blue-800 transition">+ Lägg till <span id="add-row-label">glosa</span></button>
-                        </div>
-                        <div id="items-editor" class="space-y-3"></div>
-                        <p class="text-xs text-gray-700 mt-2">Raderna byggs ihop till CSV-datan automatiskt när du skapar quizet — det du skriver i CSV-fältet ovan används bara om du inte lägger till några rader här.</p>
-                    </div>
-                </div>
-            </div>
-
+            <details class="quiz-author-tools">
+                <summary>Inställningar och tidsspärr</summary>
             <!-- Inställningar -->
             <fieldset class="border border-gray-400 rounded-lg p-4">
                 <legend class="text-sm font-medium text-gray-700 px-2">Inställningar</legend>
@@ -416,40 +301,160 @@ Nu, invänta mitt material.</pre>
                 </div>
             </fieldset>
 
-            <button type="submit" class="w-full py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium text-lg shadow-md">Skapa Quiz</button>
+            </details>
+
+            <!-- CSV Data -->
+            <details class="quiz-author-tools quiz-author-import"<?= old('csv_data') !== '' ? ' open' : '' ?>>
+                <summary>Importera frågor från CSV</summary>
+                <label class="block text-sm font-medium text-gray-700 mb-1">CSV-data (semikolon-separerad)</label>
+                <div id="csv-hint-glossary" class="text-xs text-gray-700 mb-1">Format: mening;ord;översättning;fel1;fel2;fel3;omvänt_fel1;omvänt_fel2;omvänt_fel3</div>
+                <div id="csv-hint-fact" class="text-xs text-gray-700 mb-1 hidden">Format: begrepp;beskrivning;fel1;fel2;fel3</div>
+                <textarea name="csv_data" rows="6" class="w-full px-3 py-2 border border-gray-500 rounded-lg font-mono text-sm focus:ring-2 focus:ring-blue-500" placeholder="Klistra in CSV här..."><?= old('csv_data') ?></textarea>
+
+                <!-- AI Prompt Helper -->
+                <div class="mt-2">
+                    <button type="button" onclick="toggleAiPrompt()" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-purple-300 bg-purple-50 hover:bg-purple-100 text-purple-800 font-medium text-sm">
+                        <span>🤖</span> <span>Hämta AI-prompt för <span id="ai-prompt-type">glosorna</span></span>
+                    </button>
+                    <p class="text-xs text-gray-700 mt-1">Färdig prompt att klistra in i ChatGPT, Claude eller Copilot. Du laddar upp ett foto eller en lista, och får tillbaka CSV att klistra in här.</p>
+                    <div id="ai-prompt-box" class="hidden mt-2 p-3 bg-purple-50 border border-purple-100 rounded-lg">
+                        <ol class="text-xs text-purple-900 list-decimal list-inside space-y-1 mb-3">
+                            <li>Klicka på "📋 Kopiera prompt" nedan.</li>
+                            <li>Gå till valfri AI-chatt (t.ex. ChatGPT, Claude eller Copilot) och klistra in.</li>
+                            <li>Tillsammans med prompten kan du ladda upp ett foto på alla glosorna, eller skriva/klistra in en lista med orden.</li>
+                            <li>Skicka till AI:n. Den visar då en lista med orden och översättningarna — skriv "ok" om den blev rätt.</li>
+                            <li>Du får då ett meddelande med CSV-text — kopiera det och klistra in det i fältet nedan.</li>
+                        </ol>
+                        <p class="text-xs font-bold text-purple-800 mb-2">PS: Kom ihåg att välja språk i inställningarna innan du skapar quizet.</p>
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-xs font-bold text-purple-800">Kopiera denna prompt till ChatGPT/Claude:</span>
+                            <button type="button" onclick="copyAiPrompt()" class="bg-purple-200 hover:bg-purple-300 text-purple-800 px-2 py-1 rounded text-xs transition">
+                                📋 Kopiera prompt
+                            </button>
+                        </div>
+                        <pre id="prompt-glossary" class="text-xs bg-white p-2 rounded border border-gray-400 overflow-x-auto whitespace-pre-wrap text-gray-600">Du är en expert på pedagogik. Jag vill skapa glosquiz-material.
+
+Processen sker i två steg:
+
+STEG 1: ANALYS & FÖRSLAG
+1. Analysera texten/bilden jag bifogar.
+2. OM materialet redan anger färdiga ordpar (t.ex. en gloslista med ord + översättningar): dessa ord och översättningar är FACIT, i den grundform de anges. Använd dem EXAKT som de anges — hitta inte på egna översättningar, byt inte ut mot synonymer, ändra inte betydelsen OCH böj inte om dem. Din uppgift i STEG 2 är att hitta på en exempelmening som passar detta redan bestämda ordpar — inte att ändra ordparet för att passa en mening.
+3. OM materialet INTE anger färdiga ordpar (t.ex. en löpande text/bild utan gloslista): föreslå då själv 10-20 relevanta glosor med översättningar.
+4. Fråga mig om jag vill ändra något innan du går vidare till steg 2.
+
+STEG 2: GENERERING (Efter mitt godkännande)
+Skapa CSV-text med semikolon som separator.
+
+FORMAT (en rad per glosa) — detta format MÅSTE följas EXAKT, utan undantag:
+mening;ord;översättning;fel1;fel2;fel3;omvänt_fel1;omvänt_fel2;omvänt_fel3
+
+FÖRKLARING:
+- "ord" och "översättning": Det redan bestämda ordparet, i sin grundform (facit — antingen från min ordlista, eller det du själv föreslog och jag godkände i STEG 1). Detta ordpar är FAST — det är meningen som ska anpassas efter det, inte tvärtom.
+- "mening": En exempelmening som du konstruerar KRING det redan bestämda ordet. Ordet måste förekomma ORDAGRANT (exakt samma tecken) i meningen — välj numerus, tempus, bestämdhet, person och sammanhang i meningen så att ordets grundform passar rakt av, utan att behöva böjas om. Välj alltså bort meningar som skulle kräva en annan böjning av ordet, och skriv en annan mening istället.
+- "fel1-3": 3 trovärdiga felaktiga svenska översättningar, i SAMMA grundform som "översättning".
+- "omvänt_fel1-3": 3 trovärdiga felaktiga ord på källspråket, i SAMMA grundform som "ord".
+
+STRIKTA REGLER (avvik ALDRIG från dessa, oavsett hur materialet ser ut):
+- Exakt 9 fält per rad, separerade med exakt 8 semikolon (;). Aldrig fler, aldrig färre — även om något fält känns svårt att fylla i, hitta ändå på ett rimligt värde.
+- Samma antal fält på ALLA rader, utan undantag.
+- Anpassa MENINGEN efter det redan bestämda ordet och översättningen — böj eller ändra ALDRIG "ord" eller "översättning" för att de ska passa en mening du redan skrivit. Om en mening du tänkt dig kräver en annan böjning, välj en annan mening istället.
+- Inga semikolon inuti något fält (byt ev. semikolon i meningen mot kommatecken).
+- Alla svarsalternativ ("översättning", "fel1-3", "ord", "omvänt_fel1-3") ska skrivas med liten bokstav, om inte ordet i sig ska ha stor bokstav (t.ex. egennamn eller platser).
+- Inga citattecken.
+- Inga radbrytningar inuti en cell — varje glosa ska vara EN enda textrad.
+- Ingen header-rad.
+- Lägg alla CSV-rader i ETT enda kodblock (```), inte som vanlig text — det gör att radbrytningarna blir pålitliga och att raderna går att kopiera exakt med kodblockets kopieringsknapp. Inget annat innanför kodblocket (ingen numrering, inga rubriker) och ingen text alls utanför kodblocket.
+
+EXEMPEL:
+Hola, me llamo Roberto;llamo;heter;bor;läser;springer;vive;toma;mira
+This place is strange.;strange;konstig;läskig;tråkig;vacker;boring;scary;beautiful
+
+(Notera andra exemplet: ordparet strange/konstig är i grundform. Meningen är därför skriven i singular — "this place", INTE "these places" — så att grundformen "konstig" passar utan att behöva böjas om till "konstiga". Hade jag istället gett dig ordparet strange/konstiga [plural] hade du valt en mening i plural för att passa DET.)
+
+Nu, invänta mitt material.</pre>
+                        <pre id="prompt-fact" class="text-xs bg-white p-2 rounded border border-gray-400 overflow-x-auto whitespace-pre-wrap text-gray-600 hidden">Du är en expert på pedagogik. Jag vill skapa faktaquiz-material.
+
+Processen sker i två steg:
+
+STEG 1: ANALYS & FÖRSLAG
+1. Analysera texten/bilden jag bifogar.
+2. Föreslå 10-20 relevanta begrepp/fakta.
+3. Fråga mig om jag vill ändra något.
+
+STEG 2: GENERERING (Efter mitt godkännande)
+Skapa CSV-text med semikolon som separator.
+
+FORMAT (en rad per begrepp) — detta format MÅSTE följas EXAKT, utan undantag:
+begrepp;beskrivning;fel1;fel2;fel3
+
+FÖRKLARING:
+- "begrepp": Ordet/begreppet som ska läras.
+- "beskrivning": Korrekt förklaring/definition.
+- "fel1-3": 3 trovärdiga men felaktiga beskrivningar.
+
+STRIKTA REGLER (avvik ALDRIG från dessa, oavsett hur materialet ser ut):
+- Exakt 5 fält per rad, separerade med exakt 4 semikolon (;). Aldrig fler, aldrig färre — även om något fält känns svårt att fylla i, hitta ändå på ett rimligt värde.
+- Samma antal fält på ALLA rader, utan undantag.
+- Inga semikolon inuti något fält (byt ev. semikolon i beskrivningen mot kommatecken).
+- "beskrivning" och "fel1-3" är hela meningar: börja med stor bokstav och avsluta med punkt.
+- Inga citattecken.
+- Inga radbrytningar inuti en cell — varje begrepp ska vara EN enda textrad.
+- Ingen header-rad.
+- Lägg alla CSV-rader i ETT enda kodblock (```), inte som vanlig text — det gör att radbrytningarna blir pålitliga och att raderna går att kopiera exakt med kodblockets kopieringsknapp. Inget annat innanför kodblocket (ingen numrering, inga rubriker) och ingen text alls utanför kodblocket.
+
+EXEMPEL:
+Fotosyntes;Processen där växter omvandlar solljus till energi.;Nedbrytning av proteiner.;Transport av vatten i rötter.;Cellandning i djur.
+
+Nu, invänta mitt material.</pre>
+                    </div>
+                </div>
+
+                <button id="import-quiz-rows" type="button" class="quiz-author-secondary" onclick="importQuizRows()">Lägg till i frågelistan</button>
+            </details>
+
+            <section class="quiz-question-workspace" aria-labelledby="quiz-question-heading">
+            <aside class="quiz-question-sidebar" aria-labelledby="quiz-question-heading">
+                <h2 id="quiz-question-heading"><span id="manual-builder-label">Frågor</span> <span id="quiz-question-count"></span></h2>
+                <button type="button" class="quiz-author-primary" onclick="addItemRow()">+ Lägg till <span id="add-row-label">fråga</span></button>
+                <ol id="quiz-question-list" aria-labelledby="quiz-question-heading"></ol>
+                <p id="quiz-question-move-help" class="quiz-visually-hidden">Dra i handtaget eller använd pil upp och ned för att ändra ordningen.</p>
+                <p id="quiz-question-status" class="quiz-visually-hidden" role="status"></p>
+            </aside>
+                <div id="items-editor"></div>
+                <p id="quiz-question-empty" class="quiz-question-empty">Lägg till en fråga eller importera frågor från CSV.</p>
+            </section>
+            <button type="submit" class="quiz-author-primary">Skapa quiz</button>
         </form>
     </div>
 </div>
 <script>
 function selectType(type, silent) {
-    document.getElementById('type-input').value = type;
+    const typeInput = document.getElementById('type-input');
+    const editor = document.getElementById('items-editor');
+    if (!silent && type === typeInput.value) return;
+    if (!silent && (editor.children.length || document.querySelector('[name="csv_data"]').value.trim())) {
+        if (!confirm('Byter du quiztyp töms frågelistan och CSV-fältet. Fortsätta?')) return;
+        document.querySelector('[name="csv_data"]').value = '';
+    }
+    typeInput.value = type;
     const btnG = document.getElementById('btn-glossary');
     const btnF = document.getElementById('btn-fact');
-    if (type === 'glossary') {
-        btnG.className = 'flex-1 py-3 rounded-xl border-2 font-bold text-lg transition-all border-purple-500 bg-purple-50 text-purple-700 shadow-md';
-        btnF.className = 'flex-1 py-3 rounded-xl border-2 font-bold text-lg transition-all border-gray-400 bg-white text-gray-700 hover:border-blue-400';
-    } else {
-        btnF.className = 'flex-1 py-3 rounded-xl border-2 font-bold text-lg transition-all border-blue-500 bg-blue-50 text-blue-700 shadow-md';
-        btnG.className = 'flex-1 py-3 rounded-xl border-2 font-bold text-lg transition-all border-gray-400 bg-white text-gray-700 hover:border-purple-400';
-    }
+    btnG.setAttribute('aria-pressed', String(type === 'glossary'));
+    btnF.setAttribute('aria-pressed', String(type === 'fact'));
     document.getElementById('csv-hint-glossary').classList.toggle('hidden', type !== 'glossary');
     document.getElementById('csv-hint-fact').classList.toggle('hidden', type !== 'fact');
     document.getElementById('fact-direction-field').classList.toggle('hidden', type !== 'fact');
     document.getElementById('prompt-glossary').classList.toggle('hidden', type !== 'glossary');
     document.getElementById('prompt-fact').classList.toggle('hidden', type !== 'fact');
-    document.getElementById('manual-builder-label-inline').textContent = (type === 'glossary') ? 'glosorna' : 'frågorna';
     document.getElementById('ai-prompt-type').textContent = (type === 'glossary') ? 'glosorna' : 'frågorna';
     document.getElementById('manual-builder-label').textContent = (type === 'glossary') ? 'Glosor' : 'Frågor';
     document.getElementById('add-row-label').textContent = (type === 'glossary') ? 'glosa' : 'fråga';
     // silent=true (används vid sticky-återladdning) rör inte TTS-kryssrutan,
     // så ett återställt värde från ett tidigare (misslyckat) försök inte skrivs över.
     if (!silent) document.getElementById('tts-checkbox').checked = (type === 'glossary');
-    // Fälten skiljer sig åt mellan glos- och faktarader, så manuellt inlagda
-    // rader töms om läraren byter typ (samma mönster som CSV-fältets hint/prompt ovan).
-    const editor = document.getElementById('items-editor');
-    if (editor) {
-        editor.innerHTML = '';
-        updateManualBuilderCount();
+    if (!silent) {
+        editor.replaceChildren();
+        editor.dispatchEvent(new CustomEvent('quiz:refresh'));
     }
 }
 function onQuizModeChange() {
@@ -466,29 +471,28 @@ function toggleReverseFields() {
 function toggleAiPrompt() {
     document.getElementById('ai-prompt-box').classList.toggle('hidden');
 }
-function toggleManualBuilder() {
-    document.getElementById('manual-builder-box').classList.toggle('hidden');
-}
 
 // Manuell radbyggare — samma fält/mönster som admin/edit.php använder för att
 // redigera ett befintligt quiz, återanvänt här för att bygga CSV-datan från grunden.
 const GLOSSARY_ROW_HTML = `
     <div class="item-row border border-gray-400 rounded-lg p-3 bg-white">
         <div class="flex items-start gap-2 mb-2">
-            <input type="text" data-field="mening" placeholder="Mening" class="flex-1 px-2 py-1 border border-gray-500 rounded text-sm">
-            <button type="button" onclick="removeItemRow(this)" title="Ta bort" class="text-red-500 hover:text-red-700 shrink-0 px-1">🗑️</button>
+            <input type="text" data-field="mening" aria-label="Mening" placeholder="Mening" class="flex-1 px-2 py-1 border border-gray-500 rounded text-sm">
+            <button type="button" data-remove-question aria-label="Ta bort frågan" title="Ta bort" class="text-red-500 hover:text-red-700 shrink-0 px-1">🗑️</button>
         </div>
         <div class="grid grid-cols-2 gap-2 mb-2">
-            <input type="text" data-field="ord" placeholder="Ord" class="px-2 py-1 border border-gray-500 rounded text-sm">
-            <input type="text" data-field="oversattning" placeholder="Översättning" class="px-2 py-1 border border-gray-500 rounded text-sm">
+            <input type="text" data-field="ord" aria-label="Ord" placeholder="Ord" class="px-2 py-1 border border-gray-500 rounded text-sm">
+            <label class="quiz-answer-field min-w-0"><span class="quiz-answer-label">Rätt översättning</span><input type="text" data-field="oversattning" placeholder="Översättning" class="px-2 py-1 border border-gray-500 rounded text-sm"></label>
         </div>
-        <div class="grid grid-cols-3 gap-2 mb-2">
+        <div class="quiz-wrong-options">
+                            <span class="quiz-answer-label">Felaktiga alternativ</span>
             <input type="text" data-field="fel1" placeholder="Fel 1" class="px-2 py-1 border border-gray-500 rounded text-xs">
             <input type="text" data-field="fel2" placeholder="Fel 2" class="px-2 py-1 border border-gray-500 rounded text-xs">
             <input type="text" data-field="fel3" placeholder="Fel 3" class="px-2 py-1 border border-gray-500 rounded text-xs">
         </div>
-        <div class="grid grid-cols-3 gap-2">
-            <input type="text" data-field="ofel1" placeholder="Omvänt fel 1 (valfri)" class="px-2 py-1 border border-gray-500 rounded text-xs">
+        <div class="quiz-wrong-options">
+                            <span class="quiz-answer-label">Felaktiga alternativ i omvänd träning</span>
+                            <input type="text" data-field="ofel1" placeholder="Omvänt fel 1 (valfri)" class="px-2 py-1 border border-gray-500 rounded text-xs">
             <input type="text" data-field="ofel2" placeholder="Omvänt fel 2 (valfri)" class="px-2 py-1 border border-gray-500 rounded text-xs">
             <input type="text" data-field="ofel3" placeholder="Omvänt fel 3 (valfri)" class="px-2 py-1 border border-gray-500 rounded text-xs">
         </div>
@@ -496,12 +500,13 @@ const GLOSSARY_ROW_HTML = `
 const FACT_ROW_HTML = `
     <div class="item-row border border-gray-400 rounded-lg p-3 bg-white">
         <div class="flex items-start gap-2 mb-2">
-            <input type="text" data-field="begrepp" placeholder="Begrepp" class="flex-1 px-2 py-1 border border-gray-500 rounded text-sm">
-            <button type="button" onclick="removeItemRow(this)" title="Ta bort" class="text-red-500 hover:text-red-700 shrink-0 px-1">🗑️</button>
+            <input type="text" data-field="begrepp" aria-label="Begrepp" placeholder="Begrepp" class="flex-1 px-2 py-1 border border-gray-500 rounded text-sm">
+            <button type="button" data-remove-question aria-label="Ta bort frågan" title="Ta bort" class="text-red-500 hover:text-red-700 shrink-0 px-1">🗑️</button>
         </div>
-        <textarea data-field="beskrivning" placeholder="Beskrivning" rows="2" class="w-full px-2 py-1 border border-gray-500 rounded text-sm mb-2"></textarea>
-        <div class="grid grid-cols-3 gap-2">
-            <input type="text" data-field="ffel1" placeholder="Fel 1" class="px-2 py-1 border border-gray-500 rounded text-xs">
+        <label class="quiz-answer-field min-w-0"><span class="quiz-answer-label">Rätt svar</span><textarea data-field="beskrivning" placeholder="Beskrivning" rows="2" class="w-full px-2 py-1 border border-gray-500 rounded text-sm mb-2"></textarea></label>
+        <div class="quiz-wrong-options">
+                            <span class="quiz-answer-label">Felaktiga alternativ</span>
+                            <input type="text" data-field="ffel1" placeholder="Fel 1" class="px-2 py-1 border border-gray-500 rounded text-xs">
             <input type="text" data-field="ffel2" placeholder="Fel 2" class="px-2 py-1 border border-gray-500 rounded text-xs">
             <input type="text" data-field="ffel3" placeholder="Fel 3" class="px-2 py-1 border border-gray-500 rounded text-xs">
         </div>
@@ -509,19 +514,29 @@ const FACT_ROW_HTML = `
 const GLOSSARY_FIELDS = ['mening', 'ord', 'oversattning', 'fel1', 'fel2', 'fel3', 'ofel1', 'ofel2', 'ofel3'];
 const FACT_FIELDS = ['begrepp', 'beskrivning', 'ffel1', 'ffel2', 'ffel3'];
 
-function addItemRow() {
+function addItemRow(values = null) {
     const container = document.getElementById('items-editor');
     const wrapper = document.createElement('div');
     wrapper.innerHTML = document.getElementById('type-input').value === 'glossary' ? GLOSSARY_ROW_HTML : FACT_ROW_HTML;
-    container.appendChild(wrapper.firstElementChild);
-    updateManualBuilderCount();
+    const row = wrapper.firstElementChild;
+    if (values) row.querySelectorAll('[data-field]').forEach((input, index) => { input.value = values[index] ?? ''; });
+    container.append(row);
+    if (!values) container.dispatchEvent(new CustomEvent('quiz:select', { detail: row }));
+    return row;
 }
-function removeItemRow(button) {
-    button.closest('.item-row').remove();
-    updateManualBuilderCount();
-}
-function updateManualBuilderCount() {
-    document.getElementById('manual-builder-count').textContent = document.querySelectorAll('#items-editor .item-row').length;
+function importQuizRows() {
+    const textarea = document.querySelector('[name="csv_data"]');
+    const isGlossary = document.getElementById('type-input').value === 'glossary';
+    const values = quizQuestionCsvRows(textarea.value, isGlossary);
+    if (!values.length) {
+        alert('Kontrollera att varje rad följer CSV-formatet ovan och har en fråga och ett rätt svar.');
+        textarea.focus();
+        return false;
+    }
+    const rows = values.map(values => addItemRow(values));
+    textarea.value = '';
+    document.getElementById('items-editor').dispatchEvent(new CustomEvent('quiz:select', { detail: rows[0] }));
+    return true;
 }
 function buildCsvFromRows() {
     const fields = document.getElementById('type-input').value === 'glossary' ? GLOSSARY_FIELDS : FACT_FIELDS;
@@ -530,7 +545,7 @@ function buildCsvFromRows() {
     rows.forEach(row => {
         const values = fields.map(f => {
             const el = row.querySelector('[data-field="' + f + '"]');
-            return (el.value || '').trim().replace(/;/g, ',');
+            return el.value.trim().replace(/;/g, ',').replace(/\r?\n/g, ' ');
         });
         lines.push(values.join(';'));
     });
@@ -540,6 +555,7 @@ function prepareCreateSubmit() {
     const textarea = document.querySelector('#create-quiz-form textarea[name="csv_data"]');
     const rows = document.querySelectorAll('#items-editor .item-row');
     if (rows.length > 0) {
+        if (textarea.value.trim() && !importQuizRows()) return false;
         textarea.value = buildCsvFromRows();
     }
     if (!textarea.value.trim()) {
@@ -559,5 +575,6 @@ function copyAiPrompt() {
 selectType(document.getElementById('type-input').value, true);
 toggleReverseFields();
 </script>
+<script src="../engine/quiz-question-list.js"></script>
 </body>
 </html>
