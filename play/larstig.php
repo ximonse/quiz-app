@@ -185,10 +185,10 @@ $readText = match ($block['type']) {
     'checklist' => implode('. ',array_column($window['items'] ?? $block['items'],'label')),
     default => $block['body'],
 };
-$renderImage = static function (array $image) use ($escape, $prose): void { ?>
+$renderImage = static function (array $image, bool $frame = false) use ($escape, $prose): void { ?>
     <?php if ($image['resource']['kind'] === 'placeholder'): ?><p><?= $escape($image['resource']['note']) ?></p>
-    <?php else: ?><figure class="ls-media"><img src="../api/question-image.php?file=<?= rawurlencode($image['resource']['image']['file']) ?>"
-        alt="<?= $escape($image['alt']) ?>"><?php if (isset($image['caption'])): ?><figcaption><?= $prose($image['caption']) ?></figcaption><?php endif; ?></figure><?php endif; ?>
+    <?php else: ?><figure class="ls-media<?= $frame ? ' ls-media--frame' : '' ?>"><img src="../api/question-image.php?file=<?= rawurlencode($image['resource']['image']['file']) ?>"
+        alt="<?= $escape($image['alt']) ?>"><?php if ($frame || isset($image['caption'])): ?><figcaption><?= $prose($image['caption'] ?? '') ?></figcaption><?php endif; ?></figure><?php endif; ?>
 <?php };
 ?>
 <!doctype html>
@@ -308,7 +308,7 @@ foreach ($document['moments'] as $step=>$entry):
     </div>
     <?php if ($revisiting && $isQuestion): ?><p><?= $escape($readText) ?></p><?php endif; ?>
 <?php elseif ($block['type'] === 'image'): ?>
-    <?php $renderImage($block); ?>
+    <?php $renderImage($block, frame: true); ?>
 <?php elseif ($block['type'] === 'practical'): ?>
     <p><?= $prose($block['instruction']) ?></p>
     <ul><?php foreach ($block['criteria'] as $criterion): ?><li><?= $prose($criterion) ?></li><?php endforeach; ?></ul>
