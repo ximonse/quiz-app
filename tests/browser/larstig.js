@@ -234,6 +234,22 @@ async function preview(page) {
     const menuLinks = await mainMenu.getByRole('link').all();
     const menuBoxes = await Promise.all(menuLinks.map(link => link.boundingBox()));
     assert.ok(menuBoxes.every(box => box.height >= 44 && box.x >= 0 && box.x + box.width <= 390));
+    const createMenu = mainMenu.locator('.teacher-create-menu');
+    const createSummary = createMenu.locator('summary');
+    await createSummary.click({position:{x:8,y:2}});
+    await createMenu.getByRole('link',{name:'Lärstig',exact:true}).waitFor();
+    const sizes = await mainMenu.locator('.teacher-nav-label:visible').evaluateAll(labels => labels.map(label => {
+        const bounds = label.getBoundingClientRect();
+        const target = label.parentElement.getBoundingClientRect();
+        return {height: bounds.height, targetHeight: target.height,
+            top: getComputedStyle(label).paddingTop, bottom: getComputedStyle(label).paddingBottom,
+            left: target.left, right: target.right, y: target.top, end: target.bottom};
+    }));
+    assert.ok(sizes.every(size => size.height <= 26 && size.targetHeight >= 44 &&
+        size.top === '1px' && size.bottom === '1px'));
+    assert.ok(sizes.every((one, index) => sizes.slice(index + 1).every(other =>
+        one.right <= other.left || other.right <= one.left || one.end <= other.y || other.end <= one.y)));
+    await createSummary.press('Escape');
     await mainMenu.screenshot({path:shot('larstig-admin-main-menu-phone.png')});
     await teacher.setViewportSize(teacherViewport);
     await mainMenu.locator('.teacher-create-menu summary').click();

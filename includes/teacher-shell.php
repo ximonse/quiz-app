@@ -34,30 +34,30 @@ function teacherNavigation(string $current, bool $library = false, bool $allowTr
         <div class="teacher-kind-pills" role="group" aria-label="Innehåll">
             <?php foreach ($content as $kind => $label): ?>
                 <a href="dashboard.php<?= $kind === 'all' ? '' : '?kind='.$kind ?>"
-                    data-kind="<?= $kind === 'all' ? '' : $kind ?>"<?= $current === $kind ? ' aria-current="page"' : '' ?>><?= $label ?></a>
+                    data-kind="<?= $kind === 'all' ? '' : $kind ?>"<?= $current === $kind ? ' aria-current="page"' : '' ?>><span class="teacher-nav-label"><?= $label ?></span></a>
             <?php endforeach; ?>
         </div>
         <div class="teacher-main-links">
-            <a href="classes.php"<?= $current === 'admin' ? ' aria-current="page"' : '' ?>>Admin</a>
-            <a href="followup.php"<?= $current === 'followup' ? ' aria-current="page"' : '' ?>>Uppföljning</a>
+            <a href="classes.php"<?= $current === 'admin' ? ' aria-current="page"' : '' ?>><span class="teacher-nav-label">Admin</span></a>
+            <a href="followup.php"<?= $current === 'followup' ? ' aria-current="page"' : '' ?>><span class="teacher-nav-label">Uppföljning</span></a>
         </div>
         <div class="teacher-nav-actions">
             <details class="teacher-nav-menu teacher-tools-menu" data-teacher-menu>
-                <summary>Meny</summary>
+                <summary><span class="teacher-nav-label">Meny</span></summary>
                 <div class="teacher-nav-options">
-                    <?php if ($library): ?><button type="button" onclick="this.closest('details').open=false;toggleInfoModal()">Så funkar appen</button><?php endif; ?>
-                    <?php if (teacherCanManageAiConnections()): ?><a href="ai.php">AI-anslutning</a><?php endif; ?>
+                    <?php if ($library): ?><button type="button" onclick="this.closest('details').open=false;toggleInfoModal()"><span class="teacher-nav-label">Så funkar appen</span></button><?php endif; ?>
+                    <?php if (teacherCanManageAiConnections()): ?><a href="ai.php"><span class="teacher-nav-label">AI-anslutning</span></a><?php endif; ?>
                     <?php foreach (teacherShellSideLinks($tools) as [$href, $label]): ?>
-                        <a href="<?= teacherShellEscape($href) ?>"><?= teacherShellEscape($label) ?></a>
+                        <a href="<?= teacherShellEscape($href) ?>"><span class="teacher-nav-label"><?= teacherShellEscape($label) ?></span></a>
                     <?php endforeach; ?>
                 </div>
             </details>
             <details class="teacher-nav-menu teacher-create-menu" data-teacher-menu>
-                <summary>Skapa <span aria-hidden="true">⌄</span></summary>
+                <summary><span class="teacher-nav-label">Skapa <span aria-hidden="true">⌄</span></span></summary>
                 <div class="teacher-nav-options">
-                    <a href="create.php">Quiz</a>
+                    <a href="create.php"><span class="teacher-nav-label">Quiz</span></a>
                     <?php if ($hasTrails && $allowTrailCreation): ?>
-                        <a href="larstig.php?new=1&amp;library=1#trail-editor-form"<?= $library ? ' data-library-link' : '' ?>>Lärstig</a>
+                        <a href="larstig.php?new=1&amp;library=1#trail-editor-form"<?= $library ? ' data-library-link' : '' ?>><span class="teacher-nav-label">Lärstig</span></a>
                     <?php endif; ?>
                 </div>
             </details>
