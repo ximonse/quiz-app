@@ -23,6 +23,17 @@ $actor=['teacher_id'=>'teacher-a','name'=>'Test','write'=>true];
 $readonly=array_replace($actor,['write'=>false]); $other=array_replace($actor,['teacher_id'=>'teacher-b']);
 writeJSON(TEACHERS_FILE,['teacher-a'=>['active'=>true,'name'=>'Test'],'teacher-b'=>['active'=>true,'name'=>'Other']]);
 writeJSON(QUIZZES_FILE,[]);
+require_once $fixture.'/ai/analytics-tools.php';
+$analytics=['teacher_id'=>'teacher-a','scope'=>'analytics','write'=>false];
+$analyticsKey=aiIssueToken('teacher-a','Analytics test',true,'analytics');
+check(aiRead(aiTokenFile())[$analyticsKey['id']]['write']===false,'Analytics key allowed writing.');
+check(analyticsCall($analytics,'analytics_quizzes',[])===['quizzes'=>[]],'Unexpected quiz list.');
+rejects(fn()=>analyticsCall(array_replace($analytics,['scope'=>'teacher']),'analytics_quizzes',[]),403);
+rejects(fn()=>analyticsCall(array_replace($analytics,['write'=>true]),'analytics_quizzes',[]),403);
+rejects(fn()=>analyticsCall($analytics,'teacher_quiz_results',['id'=>'test']),404);
+rejects(fn()=>analyticsCall($analytics,'analytics_quizzes',['student_id'=>'test']),400);
+foreach(analyticsTools() as $tool) check($tool['annotations']['readOnlyHint']===true,'Analytics tool not read-only.');
+
 $quiz=['title'=>'Ramp och hävstång','type'=>'fact','items'=>[
     ['concept'=>'Vilken maskin är en ramp?','description'=>'Lutande plan','wrong_options'=>['Hjul','Skruv','Hävstång']],
     ['concept'=>'Vad använder en gungbräda?','description'=>'Hävstång','wrong_options'=>['Hjul','Skruv','Lutande plan']]
