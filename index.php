@@ -79,10 +79,6 @@ if (isset($_GET['logout'])) {
                 Logga in
             </button>
         </form>
-
-        <p class="text-gray-500 text-sm text-center mt-6">
-            Använd <code class="bg-gray-100 px-2 py-1 rounded">superadmin</code> för administratörsåtkomst
-        </p>
     </div>
 </body>
 </html>
