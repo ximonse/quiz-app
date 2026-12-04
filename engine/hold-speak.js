@@ -7,11 +7,26 @@
 // holding on an answer option or a flashcard only reads it.
 const HOLD_SPEAK_MS = 1000, HOLD_MOVE_PX = 8;
 let holdSpokeAt = 0;
+let touchSpeechReady = false;
+let firstTouchSpeech = null;
 function holdSpeakSwallowsClick() { return Date.now() - holdSpokeAt < 5000; }
+
+function speakOnHold(pointerType, speak) {
+    if (pointerType === 'touch' && !touchSpeechReady) firstTouchSpeech = speak;
+    else speak();
+}
+
 function attachLongPress(el, speak) {
     let timer = null, start = null;
     const cancel = () => { clearTimeout(timer); timer = null; };
-    el.addEventListener('pointerdown', e => { start = [e.clientX, e.clientY]; cancel(); timer = setTimeout(() => { timer = null; holdSpokeAt = Date.now(); speak(); }, HOLD_SPEAK_MS); });
+    el.addEventListener('pointerdown', e => {
+        start = [e.clientX, e.clientY];
+        cancel();
+        timer = setTimeout(() => {
+            timer = null; holdSpokeAt = Date.now();
+            speakOnHold(e.pointerType, speak);
+        }, HOLD_SPEAK_MS);
+    });
     el.addEventListener('pointermove', e => { if (timer && Math.hypot(e.clientX - start[0], e.clientY - start[1]) > HOLD_MOVE_PX) cancel(); });
     for (const type of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(type, cancel);
     el.addEventListener('contextmenu', e => e.preventDefault());
@@ -21,23 +36,42 @@ function attachLongPress(el, speak) {
     const cancel = () => { clearTimeout(timer); timer = null; };
     const speakable = e => e.target.closest && e.target.closest('[data-speak]');
     document.addEventListener('pointerdown', e => {
-        holdSpokeAt = 0; cancel();
+        holdSpokeAt = 0; firstTouchSpeech = null; cancel();
         const el = speakable(e); if (!el) return;
         start = [e.clientX, e.clientY];
         timer = setTimeout(() => {
             timer = null; holdSpokeAt = Date.now();
-            if (!ttsIsMuted()) speakText(el.dataset.speak, el.dataset.speakLang || 'sv');
+            speakOnHold(e.pointerType, () => {
+                if (el.isConnected && !ttsIsMuted()) speakText(el.dataset.speak, el.dataset.speakLang || 'sv');
+            });
         }, HOLD_SPEAK_MS);
     }, true);
     document.addEventListener('pointermove', e => { if (timer && Math.hypot(e.clientX - start[0], e.clientY - start[1]) > HOLD_MOVE_PX) cancel(); }, true);
     for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, cancel, true);
+    document.addEventListener('touchcancel', () => { firstTouchSpeech = null; }, true);
     document.addEventListener('keydown', () => { holdSpokeAt = 0; }, true);
     document.addEventListener('click', e => { if (holdSpokeAt && holdSpeakSwallowsClick()) { holdSpokeAt = 0; e.preventDefault(); e.stopPropagation(); } }, true);
     document.addEventListener('contextmenu', e => { if (speakable(e)) e.preventDefault(); });
-    // iOS only allows speech that starts from a user gesture; unlock once on the first touch.
-    document.addEventListener('pointerdown', () => {
+    function unlockSpeech() {
         if (!('speechSynthesis' in window)) return;
-        const silent = new SpeechSynthesisUtterance(' '); silent.volume = 0; window.speechSynthesis.speak(silent);
+        const silent = new SpeechSynthesisUtterance(' ');
+        silent.volume = 0;
+        window.speechSynthesis.speak(silent);
+    }
+    // On iOS, unlock speech in the native release event. The first gesture
+    // can itself be a hold, so play its text once the finger lifts.
+    document.addEventListener('touchend', () => {
+        unlockSpeech();
+        touchSpeechReady = true;
+        const speak = firstTouchSpeech;
+        firstTouchSpeech = null;
+        if (speak) {
+            holdSpokeAt = Date.now();
+            speak();
+        }
+    }, {capture: true, once: true, passive: true});
+    document.addEventListener('mousedown', () => {
+        if (!touchSpeechReady) unlockSpeech();
     }, {once: true});
     const style = document.createElement('style');
     style.textContent = '[data-speak]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}';

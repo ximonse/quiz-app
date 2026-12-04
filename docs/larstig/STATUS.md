@@ -70,6 +70,10 @@ Lärarvyn visar titel, målgrupp och lektionsmål direkt ovanför momentlistan.
 
 Lärstigar och Dina quiz delar nu en ljus blå–lila bakgrund, rundade paneler och kompakta kortrader i lärargränssnittet. Lärstigars lista visar målgrupp och färgad status. JSON-importen visas när läraren väljer Nytt utkast. Lokalt Chromium-prov omfattar listan, import, redigering, klassutdelning och förhandsgranskning. Fysisk iPad och drift återstår för designändringen.
 
+## Uppläsning vid långtryck
+
+**2026-12-03.** Om det första fingertrycket är ett långtryck spelas den berörda texten upp när eleven lyfter fingret. Efter den första pekgesten startar uppläsningen medan fingret hålls kvar. Högtalaren växlar uppläsningen av och på. Lokala Chromium-prov med syntetisk talsyntes verifierade exakt text för långtryck på lektionsmål och startinstruktion, ljudreglaget samt långtryck utan valt svar i Lärstig och Quiz. Faktiskt ljud på fysisk iPad/Safari återstår att verifiera.
+
 ## Lärtext med bild
 
 Intilliggande lärtext och bild i samma moment visas tillsammans. En direkt efterföljande fråga som hänvisar till lärtexten visas under dem. Sparade positioner och block-ID:n behålls.
