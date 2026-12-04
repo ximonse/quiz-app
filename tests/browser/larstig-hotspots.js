@@ -220,7 +220,7 @@ let browser;
     await click(teacher,'Slutför');
     await teacher.getByRole('link',{name:'Till utkastet'}).click();
     await click(teacher,'Publicera granskad version');
-    await teacher.locator('.trail-overview .trail-badge').getByText('Publicerad',{exact:true}).waitFor();
+    await teacher.locator('.studio-trail-head [data-state]').getByText('Publicerad',{exact:true}).waitFor();
 
     const id = new URL(teacher.url()).searchParams.get('id');
     const player = await browser.newPage({hasTouch:true,isMobile:true,viewport:{width:1024,height:768}});
