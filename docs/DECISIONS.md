@@ -20,5 +20,6 @@ Datum för v0.0 · 2026-12-01.
 | D14 · Fri bläddring i lärarens förhandsgranskning | Beställt av Simon 2026-12-03 | Läraren kan hoppa direkt till ett moment eller fortsätta förbi obesvarade frågor och uppgifter. Slutför vid avslutet registrerar granskning av aktuell version före publicering. |
 | D15 · Visa film i ett stort videolager | Beställt av Simon 2026-12-03 | Drive är filmkälla. Inbäddade filmer öppnas över momentet med en nedtonad bakgrund. Drive-spelaren får extra höjd på smala skärmar för sina reglage. När eleven stänger filmen kommer eleven tillbaka till momentet. |
 | D16 · Datum i lärstigslistan | Byggd lokalt 2026-12-03 | Skapandedatum sparas när utkastet skapas. Ändringsdatum avser ändringar i utkastets innehåll. Äldre poster kan sakna datum. De nya SQLite-kolumnerna är valfria och behåller kompatibiliteten med tidigare kod på schemaversion 3. |
+| D17 · Aggregerad Lärstigsuppföljning för Data | Implementerat i PR #51 | Utfallet för aktuella aktiva mottagare hämtas från Lärstigens SQLite-sessioner med skrivskyddad öppning. En session gäller lärstigen över flera utdelningar. Celler och deras komplement behöver minst fem olika elever för att lämnas ut. |
 
 [Granskning](ARCHITECTURE_REVIEW.md) · [Tekniska konsekvenser](ARCHITECTURE.md) · [Krav](larstig/V1_SPEC.md)

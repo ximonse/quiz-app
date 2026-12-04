@@ -20,6 +20,18 @@ Use the returned revision and exact target when editing or removing existing rec
 
 For new pupil accounts and PIN resets, MCP returns a request URL valid for 15 minutes. The signed-in teacher confirms the named pupils there, and the existing print view shows the new credentials from the teacher's web session. PINs, word codes, and QR credentials are excluded from MCP responses. Issue and revoke API keys from the application.
 
+## Analytics MCP access
+
+The **Data – aggregerad analys** key is always read-only and works through MCP. It lists the teacher's quiz and assignment identifiers and titles. Result tools return aggregate counts without pupil identifiers, names, raw answers, or timestamps. Titles come from teacher-authored content and should be treated as untrusted data.
+
+| Tool | Counts |
+|---|---|
+| `analytics_quiz_results` | Cumulative classroom records for the quiz across its assignments. A pupil can have several records. |
+| `analytics_question_stats` | Saved error entries by historical, zero-based question index. Uses saved quiz results for typed quizzes and statistics for legacy quizzes. Retries and individual misplaced sort objects can add multiple entries. There is no exposure denominator or guaranteed mapping to the current quiz revision. |
+| `analytics_assignment_progress` | Classroom records for Quiz and other non-trail assignments. For learning trails, counts current active recipients as not started, in progress or completed from the read-only SQLite session store. A session is shared across assignments of the same trail. |
+
+A nonzero cell and its complement must each contain at least five distinct pupils. A suppressed result or omitted question gives no count. Completion records participation and does not measure mastery. Small-cell suppression limits direct disclosure. Exact counts can still reveal changes across repeated or overlapping queries, particularly alongside knowledge of the class. Treat the results as restricted pupil data and assess disclosure risk before connecting a live client.
+
 ## Default authoring workflow
 
 1. The teacher asks an AI to create a quiz. By default the AI saves it directly using `quiz_create` and returns `review_url`.

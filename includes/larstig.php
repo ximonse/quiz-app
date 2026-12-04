@@ -4,7 +4,7 @@ require_once __DIR__.'/../ai/validation.php';
 
 function trailId(): string { return bin2hex(random_bytes(16)); }
 
-function trailDb(): PDO {
+function trailDb(bool $readOnly = false): PDO {
     $directory = getenv('LARSTIG_DATA_DIR');
     $dir = $directory ? realpath($directory) : false;
     $root = realpath(($_SERVER['DOCUMENT_ROOT'] ?? '') ?: dirname(__DIR__));
@@ -24,8 +24,13 @@ function trailDb(): PDO {
             throw new QuizAiError('Använd den webbspärrade katalogen för Lärstigs databas.', 503);
         }
     }
-    $db = new PDO('sqlite:'.$file);
+    if ($readOnly && !is_file($file)) {
+        throw new QuizAiError('Lärstigs databas är inte tillgänglig.', 503);
+    }
+    $options = $readOnly ? [PDO::SQLITE_ATTR_OPEN_FLAGS => PDO::SQLITE_OPEN_READONLY] : [];
+    $db = new PDO('sqlite:'.$file, options: $options);
     $db->exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000');
+    if ($readOnly) return $db;
     if ((int)$db->query('PRAGMA user_version')->fetchColumn() === 0) {
         trailTransaction($db, static function () use ($db) {
             if ((int)$db->query('PRAGMA user_version')->fetchColumn() !== 0) return;

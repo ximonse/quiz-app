@@ -23,6 +23,17 @@ $actor=['teacher_id'=>'teacher-a','name'=>'Test','write'=>true];
 $readonly=array_replace($actor,['write'=>false]); $other=array_replace($actor,['teacher_id'=>'teacher-b']);
 writeJSON(TEACHERS_FILE,['teacher-a'=>['active'=>true,'name'=>'Test'],'teacher-b'=>['active'=>true,'name'=>'Other']]);
 writeJSON(QUIZZES_FILE,[]);
+require_once $fixture.'/ai/analytics-tools.php';
+$analytics=['teacher_id'=>'teacher-a','scope'=>'analytics','write'=>false];
+$analyticsKey=aiIssueToken('teacher-a','Analytics test',true,'analytics');
+check(aiRead(aiTokenFile())[$analyticsKey['id']]['write']===false,'Analytics key allowed writing.');
+check(analyticsCall($analytics,'analytics_quizzes',[])===['quizzes'=>[]],'Unexpected quiz list.');
+rejects(fn()=>analyticsCall(array_replace($analytics,['scope'=>'teacher']),'analytics_quizzes',[]),403);
+rejects(fn()=>analyticsCall(array_replace($analytics,['write'=>true]),'analytics_quizzes',[]),403);
+rejects(fn()=>analyticsCall($analytics,'teacher_quiz_results',['id'=>'test']),404);
+rejects(fn()=>analyticsCall($analytics,'analytics_quizzes',['student_id'=>'test']),400);
+foreach(analyticsTools() as $tool) check($tool['annotations']['readOnlyHint']===true,'Analytics tool not read-only.');
+
 $quiz=['title'=>'Ramp och hävstång','type'=>'fact','items'=>[
     ['concept'=>'Vilken maskin är en ramp?','description'=>'Lutande plan','wrong_options'=>['Hjul','Skruv','Hävstång']],
     ['concept'=>'Vad använder en gungbräda?','description'=>'Hävstång','wrong_options'=>['Hjul','Skruv','Lutande plan']]
@@ -430,4 +441,111 @@ classroomCompleteCardRequest('teacher-a',$resetQuery['card_request']);
 check(classroomRead()['students'][$cardPupil]['version']===2 &&
     $teacherCall('classroom_prepare_login_cards',$resetBody)['completed'],'Reset handoff did not update the pupil or remember completion.');
 
-echo "PASS: $passed service checks, including publication, draft isolation, ownership, retries, conflicts, image choices, sort and order quizzes, the settings drift guard, classroom listing and assignment, and legacy edits.\n";
+$analyticsOther=array_replace($analytics,['teacher_id'=>'teacher-b']);
+$report=fn($id)=>analyticsCall($analytics,'analytics_assignment_progress',['assignment_id'=>$id]);
+$students=[]; $attempts=[]; $modern=[]; $legacy=[];
+for ($i=0;$i<15;$i++) {
+    $sid='private-pupil-'.$i;
+    $students[$sid]=['id'=>$sid,'teacher_id'=>'teacher-a','class_id'=>'analytics-class','active'=>true,'name'=>'Private pupil '.$i];
+    if ($i<10) {
+        $attempts[]=['assignment_id'=>'quiz-a','student_id'=>$sid,'teacher_id'=>'teacher-a','completed'=>$i<5];
+        $errors=$i<5 ? [['item_index'=>0,'given'=>'private-answer'],['item_index'=>'0']] : [];
+        if ($i===0) $errors=array_merge($errors,[['item_index'=>1],['item_index'=>-1],['item_index'=>[]]]);
+        $modern[]=['student_id'=>$sid,'errors'=>$errors];
+        $legacy[]=['student_id'=>$sid,'question_errors'=>$i<5 ? [0=>3,1=>0] : []];
+    }
+}
+$students['outsider']=['id'=>'outsider','teacher_id'=>'teacher-b','class_id'=>'other-class','active'=>true];
+$students['not-a-recipient']=['id'=>'not-a-recipient','teacher_id'=>'teacher-a','class_id'=>'another-class','active'=>true];
+$modern[]=['student_id'=>'outsider','errors'=>[['item_index'=>0]]];
+$modern[]=['student_id'=>null,'student_name'=>'Private pupil 0','errors'=>[['item_index'=>0]]];
+$modern[]=['student_id'=>'private-pupil-10','errors'=>'malformed'];
+$legacy[]=['student_id'=>'outsider','question_errors'=>[0=>400]];
+$legacy[]=['student_id'=>null,'question_errors'=>[0=>400]];
+writeJSON(QUIZZES_FILE,[
+    'modern'=>['teacher_id'=>'teacher-a','title'=>'Modern','items'=>[],'results'=>$modern],
+    'legacy'=>['teacher_id'=>'teacher-a','title'=>'Legacy','questions'=>[]],
+    'foreign'=>['teacher_id'=>'teacher-b','title'=>'Other account'],
+]);
+writeJSON(STATS_FILE,['legacy'=>['attempts'=>$legacy],'modern'=>['attempts'=>$legacy]]);
+$class=['id'=>'analytics-class','teacher_id'=>'teacher-a','name'=>'Private class'];
+$quizAssignment=['id'=>'quiz-a','teacher_id'=>'teacher-a','kind'=>'quiz','content_id'=>'modern','title'=>'Modern quiz',
+    'target_type'=>'classes','target_id'=>'analytics-class'];
+$smallAssignment=array_replace($quizAssignment,['id'=>'quiz-small','content_id'=>'legacy']);
+$foreignAssignment=array_replace($quizAssignment,['id'=>'foreign-a','teacher_id'=>'teacher-b','content_id'=>'foreign']);
+$classroom=['classes'=>['analytics-class'=>$class],'students'=>$students,'attempts'=>$attempts,
+    'assignments'=>['quiz-a'=>$quizAssignment,'quiz-small'=>$smallAssignment,'foreign-a'=>$foreignAssignment]];
+$classroom['attempts'][]=array_replace($attempts[0],['student_id'=>'outsider']);
+$classroom['attempts'][]=array_replace($attempts[0],['teacher_id'=>'teacher-b']);
+$classroom['attempts'][]=array_replace($attempts[0],['assignment_id'=>'foreign-a']);
+for ($i=0;$i<10;$i++) {
+    // Ten attempts in each cell, but the incomplete attempts all belong to one pupil.
+    $classroom['attempts'][]=array_replace($attempts[$i],['assignment_id'=>'quiz-small','completed'=>true]);
+    $classroom['attempts'][]=array_replace($attempts[0],['assignment_id'=>'quiz-small','student_id'=>'private-pupil-10','completed'=>false]);
+}
+writeJSON(CLASSROOM_FILE,$classroom);
+foreach (['analytics_quiz_results','analytics_question_stats'] as $name) {
+    rejects(fn()=>analyticsCall($analytics,$name,['id'=>'foreign']),404);
+    rejects(fn()=>analyticsCall($analyticsOther,$name,['id'=>'modern']),404);
+    rejects(fn()=>analyticsCall($analytics,$name,['id'=>'modern','student_id'=>'private-pupil-0']),400);
+}
+rejects(fn()=>$report('foreign-a'),404);
+rejects(fn()=>analyticsCall($analyticsOther,'analytics_assignment_progress',['assignment_id'=>'quiz-a']),404);
+check(array_column(analyticsCall($analytics,'analytics_quizzes',[])['quizzes'],'id')===['modern','legacy'],'Quiz analytics listed another account.');
+$assignments=analyticsCall($analytics,'analytics_assignments',[])['assignments'];
+check(array_column($assignments,'id')===['quiz-a','quiz-small'] && !str_contains(json_encode($assignments),'analytics-class'),'Assignment discovery exposed foreign assignments or class identifiers.');
+$quizProgress=analyticsCall($analytics,'analytics_quiz_results',['id'=>'modern']);
+check($quizProgress===$report('quiz-a') && $quizProgress['completed_records']===5 && $quizProgress['incomplete_records']===5 &&
+    $quizProgress['recorded_attempts']===10 && $quizProgress['distinct_recorded_pupils']===10,'Classroom record counts or ownership filters are wrong.');
+check($report('quiz-small')===analyticsSuppressed(),'Repeated attempts bypassed distinct-pupil suppression.');
+check(!analyticsCanReportDistribution([10,0,0],10),'A unanimous distribution revealed individual status.');
+foreach (['modern'=>['saved_results',10],'legacy'=>['legacy_statistics',15]] as $id=>[$source,$errors]) {
+    $stats=analyticsCall($analytics,'analytics_question_stats',['id'=>$id]);
+    check($stats['source']===$source && $stats['questions']===[['question_index'=>0,'recorded_errors'=>$errors,'pupils_with_recorded_errors'=>5]],
+        'Question statistics merged stores, included foreign or malformed data, or released a small cell.');
+    check(!str_contains(json_encode($stats),'private-'),'Question statistics exposed a raw pupil field.');
+}
+
+$trailDirectory=$fixture.'/data/larstig-private';
+mkdir($trailDirectory);
+file_put_contents($trailDirectory.'/.htaccess',"Require all denied\n");
+putenv('LARSTIG_DATA_DIR='.$trailDirectory);
+require_once $fixture.'/includes/larstig.php';
+rejects(fn()=>trailDb(readOnly:true),503);
+check(!is_file($trailDirectory.'/larstig.sqlite3'),'Read-only lookup created a SQLite file.');
+if (in_array('sqlite',PDO::getAvailableDrivers(),true)) {
+    $db=trailDb();
+    $document=['title'=>'Synthetic trail','moments'=>[['blocks'=>[['id'=>'intro','type'=>'text'],['id'=>'end','type'=>'closing']]]]];
+    $trail=trailSaveDraft($db,'teacher-a',null,'',$document);
+    trailPublish($db,'teacher-a',$trail,trailGet($db,$trail,'teacher-a')['draft_revision'],true);
+    $classroom['assignments']['trail-a']=array_replace($quizAssignment,['id'=>'trail-a','kind'=>'trail','content_id'=>$trail]);
+    $otherTrail=trailSaveDraft($db,'teacher-b',null,'',$document);
+    $classroom['assignments']['foreign-trail']=array_replace($classroom['assignments']['trail-a'],['id'=>'foreign-trail','content_id'=>$otherTrail]);
+    writeJSON(CLASSROOM_FILE,$classroom);
+    for ($i=0;$i<10;$i++) {
+        $student=$students['private-pupil-'.$i];
+        trailSession($db,$trail,$student);
+        if ($i>=5) continue;
+        trailProgress($db,$trail,$student,0,'next-from-start','next','');
+        trailProgress($db,$trail,$student,1,'finish-trail','next','');
+    }
+    trailSession($db,$trail,$students['not-a-recipient']);
+    $before=hash_file('sha256',$trailDirectory.'/larstig.sqlite3');
+    $progress=$report('trail-a');
+    check($progress['source']==='learning_trail_sessions' && $progress['current_recipients']===15 &&
+        $progress['completed_pupils']===5 && $progress['in_progress_pupils']===5 && $progress['not_started_pupils']===5,
+        'Trail progression was not based on saved sessions for current recipients.');
+    check(!str_contains(json_encode($progress),'private-') && hash_file('sha256',$trailDirectory.'/larstig.sqlite3')===$before,
+        'Trail analytics exposed pupil data or changed SQLite.');
+    rejects(fn()=>$report('foreign-trail'),404);
+    trailHide($db,'teacher-a',$trail,true);
+    check($report('trail-a')===$progress,'Archiving discarded saved progression from assignment analytics.');
+    $classroom['students']['private-pupil-0']['active']=false;
+    writeJSON(CLASSROOM_FILE,$classroom);
+    check($report('trail-a')===analyticsSuppressed(),'Trail analytics revealed a small cell after the recipient list changed.');
+    unset($db);
+} else {
+    echo "SKIP: Lärstig analytics checks require PDO SQLite.\n";
+}
+
+echo "PASS: $passed service checks, including publication, draft isolation, ownership, retries, conflicts, image choices, sort and order quizzes, the settings drift guard, classroom listing and assignment, legacy edits and analytics.\n";

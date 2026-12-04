@@ -28,6 +28,8 @@ Lärstig-nycklar med skrivrättighet kan ladda upp lärarägda bilder via `larst
 
 ## Läraråtkomst via MCP
 
+PR #51 lägger till aggregerad MCP-uppföljning för aktuella aktiva mottagare, baserad på lärstigens sparade sessioner. Syntetiska PHP-prov täcker påbörjat, avslutat, ej påbörjat, små grupper, kontoavgränsning, arkiverad historik och oförändrad SQLite-fil. Anslutning från en extern klient och bedömning av röjanderisk vid överlappande eller upprepade frågor återstår före aktivering.
+
 Läraråtkomst kan publicera, avpublicera, arkivera och återställa lärstigar och dela ut en publicerad lärstig till en klass. Publicering använder en registrerad, genomförd elevförhandsgranskning för aktuell revision. Kvittot sparas utan elevdata i en tilläggstabell till SQLite-schema 3. Följ upp publiceringen och nycklarnas åtkomst i drift efter en godkänd driftsättning.
 
 ## Skyddad testmiljö hos one.com
