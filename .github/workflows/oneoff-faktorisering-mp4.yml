@@ -1,0 +1,43 @@
+name: Upload the factorisation MP4s
+
+on:
+  push:
+    branches: [claude/oneoff-faktorisering-mp4-7175a959]
+
+permissions: {}
+
+jobs:
+  upload:
+    if: github.repository == 'ximonse/quiz-app'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify the two files
+        shell: bash
+        run: |
+          cd .oneoff-media
+          printf '%s  %s\n'             '2781f5c9f4c89debe6127831f94202c909ff64a898fc05a666ca859a3ccd7838'             'faktorisering-utbrytning-7175a959.mp4' | sha256sum --check
+          printf '%s  %s\n'             'c1e920994554acae87142943b6ca541db7a5d1dd38ac0dbbd5e3ae82e4b986d0'             'faktorisering-konjugatregeln-7175a959.mp4' | sha256sum --check
+      - name: Install SFTP client
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends lftp
+      - name: Upload both files to ximon.se
+        shell: bash
+        env:
+          SFTP_HOST: ${{ secrets.SFTP_HOST }}
+          SFTP_USER: ${{ secrets.SFTP_USER }}
+          SFTP_PASS: ${{ secrets.SFTP_PASS }}
+          SFTP_PORT: ${{ secrets.SFTP_PORT }}
+        run: |
+          lftp <<LFTP
+          set cmd:fail-exit yes
+          set net:max-retries 2
+          set sftp:auto-confirm yes
+          open -u "$SFTP_USER","$SFTP_PASS" "sftp://$SFTP_HOST:$SFTP_PORT"
+          cd /customers/a/b/a/ximon.se/httpd.www
+          put ".oneoff-media/faktorisering-utbrytning-7175a959.mp4" -o ".faktorisering-utbrytning-7175a959.upload"
+          mv ".faktorisering-utbrytning-7175a959.upload" "faktorisering-utbrytning-7175a959.mp4"
+          put ".oneoff-media/faktorisering-konjugatregeln-7175a959.mp4" -o ".faktorisering-konjugatregeln-7175a959.upload"
+          mv ".faktorisering-konjugatregeln-7175a959.upload" "faktorisering-konjugatregeln-7175a959.mp4"
+          bye
+          LFTP
