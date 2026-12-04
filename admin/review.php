@@ -19,7 +19,7 @@ function reviewImage(array $image): void {
     ?><img src="../api/question-image.php?file=<?= rawurlencode($image['file']) ?>" alt="<?= reviewEscape($image['alt']) ?>" style="<?= reviewEscape($style) ?>"><?php
 }
 ?>
-<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Granska quiz</title><link rel="stylesheet" href="../engine/image-choice.css?v=<?= filemtime(__DIR__ . '/../engine/image-choice.css') ?>"><link rel="stylesheet" href="../assets/teacher-shell.css"></head>
+<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Granska quiz</title><link rel="stylesheet" href="../engine/image-choice.css?v=<?= filemtime(__DIR__ . '/../engine/image-choice.css') ?>"><?= teacherShellStylesheet() ?></head>
 <body><main class="review-main teacher-page"><?php teacherShell('innehall',$quiz['title'],'Granska · justera · publicera'); ?><header>
 <p><?= $view['publication']==='draft'?'Inte publicerat. Elever kan inte nå quizet ännu.':($view['publication']==='pending'?'Du granskar nya ändringar. Eleverna ser fortfarande den publicerade versionen.':'Quizet är publicerat.') ?></p>
 <nav><a class="button secondary" href="<?= reviewEscape($view['edit_url']) ?>">Redigera frågor</a><a class="button secondary" href="images.php?id=<?= urlencode($id) ?>">Infobilder</a>
@@ -32,7 +32,7 @@ function reviewImage(array $image): void {
     $answer=$reverse?($item['concept']??''):($item['description']??$item['translation']??$item['answer']??'');
     $wrongAnswers=$reverse?(($item['reverse_wrong_options']??[])?:array_values(array_map(fn($v)=>$v['concept'],array_filter($quiz['items'],fn($v)=>$v['concept']!==$answer)))):($item['wrong_options']??array_filter($item['options']??[],fn($v)=>$v!==($item['answer']??'')));
 ?>
-<section class="question-card"><h2><?= $index+1 ?>. <?= reviewEscape($prompt) ?></h2>
+<section class="question-card"><h2 class="question-prompt"><?= $index+1 ?>. <?= reviewEscape($prompt) ?></h2>
 <?php if (!empty($item['image'])): $info=is_array($item['image'])?$item['image']:['file'=>$item['image'],'alt'=>$item['image_alt']??'Infobild']; ?><div class="info-image"><?php reviewImage($info); ?></div><?php endif; ?>
 <?php if ($quiz['type']==='image_choice'): ?><p><?= count(array_filter($item['choices'],fn($c)=>$c['correct']))>1?'Flera rätta bilder · eleven markerar och kontrollerar':'En rätt bild · eleven klickar och får svar' ?></p><div class="choice-grid">
 <?php foreach ($item['choices'] as $i=>$choice): ?><figure class="review-choice <?= $choice['correct']?'correct':'' ?>"><div class="review-image-frame"><?php reviewImage($choice['image']); ?></div><figcaption>Bild <?= $i+1 ?> · <?= $choice['correct']?'Rätt':'Fel' ?></figcaption></figure><?php endforeach; ?></div>

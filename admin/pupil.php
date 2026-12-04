@@ -34,7 +34,7 @@ if ($student) {
     }
 }
 ?>
-<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><?= $student?classroomEscape($student['name']):'Hitta elev' ?></title><link rel="stylesheet" href="../assets/classroom.css"><link rel="stylesheet" href="../assets/teacher-shell.css"></head><body class="classroom"><main>
+<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><?= $student?classroomEscape($student['name']):'Hitta elev' ?></title><link rel="stylesheet" href="../assets/classroom.css"><?= teacherShellStylesheet() ?></head><body class="classroom"><main>
 <?php teacherShell('klasser',$student?$student['name']:'Hitta elev',$student?'Elev':'Sök bland dina elever'); ?>
 <?php if ($student): ?><p class="shortcut">Klass: <a href="class.php?id=<?= classroomEscape(urlencode($student['class_id'])) ?>"><?= classroomEscape($classes[$student['class_id']]['name'] ?? 'Klassen') ?></a></p><?php endif; ?>
 <section class="panel"><h2>Sök elev</h2><form method="get"><label for="q">Elevens namn</label><input id="q" name="q" value="<?= classroomEscape($query) ?>" maxlength="100" autocomplete="off"><p><button class="secondary">Sök</button></p></form>

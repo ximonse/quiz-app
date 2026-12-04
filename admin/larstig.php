@@ -111,7 +111,7 @@ if ($row && $row['published'] && !$row['archived']) {
 ?>
 <!doctype html>
 <html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Lärstigar</title><link rel="stylesheet" href="../assets/vendor/tailwind-3.4.19.css"><link rel="stylesheet" href="../assets/teacher-shell.css?v=<?= filemtime(__DIR__.'/../assets/teacher-shell.css') ?>">
+<title>Lärstigar</title><link rel="stylesheet" href="../assets/vendor/tailwind-3.4.19.css"><?= teacherShellStylesheet() ?>
 <link rel="stylesheet" href="../assets/larstig-editor.css?v=<?= filemtime(__DIR__.'/../assets/larstig-editor.css') ?>">
 <link rel="stylesheet" href="../assets/larstig-hotspots.css?v=<?= filemtime(__DIR__.'/../assets/larstig-hotspots.css') ?>">
 <link rel="stylesheet" href="../assets/teacher-studio.css?v=<?= filemtime(__DIR__.'/../assets/teacher-studio.css') ?>">

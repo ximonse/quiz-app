@@ -76,13 +76,11 @@
 .studio-library :is(.text-stone-400, .text-stone-500, .text-stone-600) { color: #292524; }
 .studio-library #search-input::placeholder { color: #44403c; opacity: 1; }
 .studio-view.studio-library { font-size:15px; line-height:1.45; }
-.studio-library #library-title { font-size:26px; }
 .studio-library :is(.text-sm, [class~="text-[13.5px]"]) { font-size:16px; }
 .studio-library :is(.text-xs, [class~="text-[11px]"], [class~="text-[11.5px]"]) { font-size:14px; line-height:1.35; }
 .studio-library :is(.row-tool, .menu-items a, .menu-items button, .share-recipient small, .repeat-label) { font-size:14px; }
 .studio-library .row-tool[data-tooltip]::after { font-size:13px; }
 .studio-library .library-layout :is(h3, .library-recipients) { overflow-wrap:anywhere; }
-.studio-library .teacher-main-nav { font-size:15px; }
 .studio-library .library-filter-controls {
     display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;flex:1;
 }

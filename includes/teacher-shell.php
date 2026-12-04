@@ -9,6 +9,15 @@
 
 function teacherShellEscape($value): string { return htmlspecialchars((string)$value,ENT_QUOTES,'UTF-8'); }
 
+// En enda väg in till den gemensamma stilmallen. Sidorna laddade den tidigare
+// var för sig, och bara två av dem hade ?v=filemtime: efter en driftsättning kunde
+// därför vissa lärarvyer visa gammal cachad CSS och ett sidhuvud som såg ut som förr.
+function teacherShellStylesheet(string $prefix='../'): string {
+    $file=__DIR__.'/../assets/teacher-shell.css';
+    $version=is_file($file) ? filemtime($file) : 0;
+    return '<link rel="stylesheet" href="'.teacherShellEscape($prefix).'assets/teacher-shell.css?v='.$version.'">';
+}
+
 // Andra raden hör till fliken man står i, inte till appen som helhet: att visa
 // elevkort i quizbiblioteket och importfunktionen i klassvyn gör bara raden
 // längre utan att hjälpa. Logga ut finns överallt.
@@ -19,6 +28,14 @@ function teacherShellSideLinks(string $current): array {
         'uppfoljning'=>[['pupil.php','Hitta elev'],['cards.php','Inloggningskort']],
     ];
     return array_merge($perTab[$current] ?? [],[['../index.php?logout=1','Logga ut']]);
+}
+// Etikett vars bredd är reserverad för fetstil. Den aktiva posten är fet, och utan
+// den här reserveringen blev raden några pixlar bredare när man bytte flik, så att
+// alla poster efter den hoppade i sidled. data-label är samma text; CSS ritar den
+// i fet stil, osynlig och utan höjd, och låter den sätta bredden.
+function teacherNavLabel(string $text): string {
+    $safe=teacherShellEscape($text);
+    return '<span class="teacher-nav-label" data-label="'.$safe.'">'.$safe.'</span>';
 }
 function teacherNavigation(string $current, bool $library = false, bool $allowTrailCreation = true): void {
     $hasTrails = (bool)getenv('LARSTIG_DATA_DIR');
@@ -34,12 +51,12 @@ function teacherNavigation(string $current, bool $library = false, bool $allowTr
         <div class="teacher-kind-pills" role="group" aria-label="Innehåll">
             <?php foreach ($content as $kind => $label): ?>
                 <a href="dashboard.php<?= $kind === 'all' ? '' : '?kind='.$kind ?>"
-                    data-kind="<?= $kind === 'all' ? '' : $kind ?>"<?= $current === $kind ? ' aria-current="page"' : '' ?>><span class="teacher-nav-label"><?= $label ?></span></a>
+                    data-kind="<?= $kind === 'all' ? '' : $kind ?>"<?= $current === $kind ? ' aria-current="page"' : '' ?>><?= teacherNavLabel($label) ?></a>
             <?php endforeach; ?>
         </div>
         <div class="teacher-main-links">
-            <a href="classes.php"<?= $current === 'admin' ? ' aria-current="page"' : '' ?>><span class="teacher-nav-label">Admin</span></a>
-            <a href="followup.php"<?= $current === 'followup' ? ' aria-current="page"' : '' ?>><span class="teacher-nav-label">Uppföljning</span></a>
+            <a href="classes.php"<?= $current === 'admin' ? ' aria-current="page"' : '' ?>><?= teacherNavLabel('Admin') ?></a>
+            <a href="followup.php"<?= $current === 'followup' ? ' aria-current="page"' : '' ?>><?= teacherNavLabel('Uppföljning') ?></a>
         </div>
         <div class="teacher-nav-actions">
             <details class="teacher-nav-menu teacher-tools-menu" data-teacher-menu>

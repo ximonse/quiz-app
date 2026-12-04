@@ -26,7 +26,7 @@ if ($assignment) {
     }
 }
 ?>
-<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><?= classroomEscape($class['name']) ?></title><link rel="stylesheet" href="../assets/classroom.css"><link rel="stylesheet" href="../assets/teacher-shell.css"></head><body class="classroom"><main>
+<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><?= classroomEscape($class['name']) ?></title><link rel="stylesheet" href="../assets/classroom.css"><?= teacherShellStylesheet() ?></head><body class="classroom"><main>
 <?php teacherShell('klasser',$class['name'],'Klass'); ?>
 <p class="shortcut"><a href="cards.php?class=<?= classroomEscape(urlencode($id)) ?>">Inloggningskort för <?= classroomEscape($class['name']) ?></a></p>
 <section class="panel"><h2>Utdelat till klassen</h2>

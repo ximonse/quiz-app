@@ -140,7 +140,7 @@ $s = $quiz['settings'];
     <title>Redigera: <?= htmlspecialchars($quiz['title']) ?></title>
     <link rel="stylesheet" href="../assets/vendor/tailwind-3.4.19.css">
     <link rel="stylesheet" href="../engine/themes.css">
-    <link rel="stylesheet" href="../assets/teacher-shell.css">
+    <?= teacherShellStylesheet() ?>
     <link rel="stylesheet" href="../assets/quiz-author.css">
     <link rel="stylesheet" href="../assets/teacher-studio.css?v=<?= filemtime(__DIR__.'/../assets/teacher-studio.css') ?>">
     <link rel="stylesheet" href="../assets/studio-quiz-layout.css?v=<?= filemtime(__DIR__.'/../assets/studio-quiz-layout.css') ?>">
