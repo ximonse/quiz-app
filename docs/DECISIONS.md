@@ -25,4 +25,6 @@ Datum för v0.0 · 2026-12-01.
 
 | Visuellt lärarflöde för Lärstig och innehåll | Beställt av Simon 2026-12-04 | Momentets etikett styr radfärgen. Egna ikoner sparas i det versionerade dokumentet. Publicering behåller granskningskravet, därefter kan läraren dela till klass eller enskilda elever. QR-länkar går via elevinloggningen. |
 
+| AI-inställningar per lärarkonto | Beställt av Simon 2026-12-04 | Superadmin ger uttrycklig behörighet per lärare. Samma behörighet styr länken i lärarstudion samt alla anrop till inställningssidan. Befintliga API-nycklar behåller sin vanliga giltighet och återkallas separat. |
+
 [Granskning](ARCHITECTURE_REVIEW.md) · [Tekniska konsekvenser](ARCHITECTURE.md) · [Krav](larstig/V1_SPEC.md)

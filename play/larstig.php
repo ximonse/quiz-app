@@ -3,6 +3,18 @@ require_once __DIR__.'/../config.php';
 require_once __DIR__.'/../includes/classroom.php';
 require_once __DIR__.'/../includes/larstig.php';
 
+// Format authored prose after escaping it. Only these fixed tags can be emitted.
+$prose = static function (string $text): string {
+    $safe = htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $formatted = preg_replace(
+        ['/(?<!\*)\*\*(?![\s*])([^*\r\n]*?[^\s*])\*\*(?!\*)/u',
+         '/(?<!\*)\*(?![\s*])([^*\r\n]*?[^\s*])\*(?!\*)/u'],
+        ['<strong>$1</strong>', '<em>$1</em>'],
+        $safe
+    );
+    return $formatted ?? $safe;
+};
+
 header('Cache-Control: no-store');
 header('Referrer-Policy: no-referrer');
 $id = $_GET['id'] ?? '';
@@ -171,7 +183,7 @@ $readText = match ($block['type']) {
 $renderImage = static function (array $image) use ($escape): void { ?>
     <?php if ($image['resource']['kind'] === 'placeholder'): ?><p><?= $escape($image['resource']['note']) ?></p>
     <?php else: ?><figure class="ls-media"><img src="../api/question-image.php?file=<?= rawurlencode($image['resource']['image']['file']) ?>"
-        alt="<?= $escape($image['alt']) ?>"><?php if (isset($image['caption'])): ?><figcaption><?= $escape($image['caption']) ?></figcaption><?php endif; ?></figure><?php endif; ?>
+        alt="<?= $escape($image['alt']) ?>"><?php if (isset($image['caption'])): ?><figcaption><?= $prose($image['caption']) ?></figcaption><?php endif; ?></figure><?php endif; ?>
 <?php };
 ?>
 <!doctype html>
@@ -214,8 +226,8 @@ foreach ($document['moments'] as $step=>$entry):
 <?php if ($film): ?>
     <div class="ls-film" data-film="<?= $escape($film['id']) ?>">
     <h3><?= $escape($film['title']) ?></h3>
-    <p><?= $escape($film['instruction']) ?></p>
-    <?php if (isset($film['description'])): ?><p><?= $escape($film['description']) ?></p><?php endif; ?>
+    <p><?= $prose($film['instruction']) ?></p>
+    <?php if (isset($film['description'])): ?><p><?= $prose($film['description']) ?></p><?php endif; ?>
     <?php if ($film['resource']['kind'] === 'link'):
         $filmUrl = $film['resource']['url'];
         $filmPath = parse_url($filmUrl, PHP_URL_PATH) ?? '';
@@ -265,31 +277,31 @@ foreach ($document['moments'] as $step=>$entry):
 <?php if ($block['type'] === 'introduction'): ?>
     <div class="ls-goal-card">
         <h2 id="moment">Lektionsmål</h2>
-        <ul class="ls-goals"><?php foreach ($document['learningGoals'] as $goal): ?><li><?= $escape($goal) ?></li><?php endforeach; ?></ul>
+        <ul class="ls-goals"><?php foreach ($document['learningGoals'] as $goal): ?><li><?= $prose($goal) ?></li><?php endforeach; ?></ul>
     </div>
     <aside class="ls-opening-note" aria-labelledby="opening-note">
         <h3 id="opening-note">Tänk på</h3>
-        <p><?= $escape($block['body']) ?></p>
+        <p><?= $prose($block['body']) ?></p>
     </aside>
 <?php elseif ($block['type'] === 'conclusion'): ?>
-    <p><?= $escape($block['summary']) ?></p><p><strong><?= $escape($block['nextAction']) ?></strong></p>
+    <p><?= $prose($block['summary']) ?></p><p><strong><?= $prose($block['nextAction']) ?></strong></p>
 <?php elseif ($lessonText): ?>
     <div class="<?= $lessonImage && (!$hotspotUsesLessonImage || $revisiting) ? 'ls-reading' : '' ?>">
-        <p><?= $escape($lessonText['body']) ?></p>
+        <p><?= $prose($lessonText['body']) ?></p>
         <?php if ($lessonImage && (!$hotspotUsesLessonImage || $revisiting)) $renderImage($lessonImage); ?>
     </div>
     <?php if ($revisiting && $isQuestion): ?><p><?= $escape($readText) ?></p><?php endif; ?>
 <?php elseif ($block['type'] === 'image'): ?>
     <?php $renderImage($block); ?>
 <?php elseif ($block['type'] === 'practical'): ?>
-    <p><?= $escape($block['instruction']) ?></p>
-    <ul><?php foreach ($block['criteria'] as $criterion): ?><li><?= $escape($criterion) ?></li><?php endforeach; ?></ul>
+    <p><?= $prose($block['instruction']) ?></p>
+    <ul><?php foreach ($block['criteria'] as $criterion): ?><li><?= $prose($criterion) ?></li><?php endforeach; ?></ul>
 <?php elseif ($revisiting && $isQuestion): ?>
     <p><?= $escape($readText) ?></p>
 <?php elseif ($revisiting && $block['type'] === 'checklist'): ?>
-    <ul><?php foreach ($window['items'] ?? $block['items'] as $item): ?><li><?= $escape($item['label']) ?></li><?php endforeach; ?></ul>
+    <ul><?php foreach ($window['items'] ?? $block['items'] as $item): ?><li><?= $prose($item['label']) ?></li><?php endforeach; ?></ul>
 <?php elseif (!$isQuestion && !in_array($block['type'],['checklist','video'],true)): ?>
-    <p><?= $escape($block['body']) ?></p>
+    <p><?= $prose($block['body']) ?></p>
 <?php endif; ?>
 <?php if ($revisiting): ?>
 <?php if ($isHotspot && !$hotspotUsesLessonImage): ?>
@@ -323,7 +335,7 @@ foreach ($document['moments'] as $step=>$entry):
         <label><input type="checkbox" name="checked[]" value="<?= $escape($item['id']) ?>"
             <?= $done ? 'checked disabled' : ($pending ? 'disabled' : '') ?>
             >
-            <span><?= $escape($item['label']) ?></span>
+            <span><?= $prose($item['label']) ?></span>
         </label>
     </li>
 <?php endforeach; ?>
@@ -333,7 +345,7 @@ foreach ($document['moments'] as $step=>$entry):
 <details class="ls-extras"><summary><?= $icon('<path d="M5 12h14M12 5v14"/>') ?><span class="ls-visually-hidden">Valfria extrauppgifter</span></summary>
 <?php foreach ($extras as $item): $done = in_array($item['id'],$checked,true); ?>
 <label><input type="checkbox" name="checked[]" value="<?= $escape($item['id']) ?>" <?= $done ? 'checked disabled' : '' ?>>
-<span><?= $escape($item['label']) ?></span></label>
+<span><?= $prose($item['label']) ?></span></label>
 <?php endforeach; ?>
 </details>
 <?php endif; ?>
@@ -342,7 +354,7 @@ foreach ($document['moments'] as $step=>$entry):
     <?php foreach ($block['items'] as $item): ?>
         <label><input type="checkbox" name="checked[]" value="<?= $escape($item['id']) ?>"
             <?= in_array($item['id'],$state['checks'][$block['id']] ?? [],true) ? 'checked' : '' ?>>
-            <?= $escape($item['label']) ?><?= $item['required'] ? '' : ' (valfritt)' ?></label>
+            <?= $prose($item['label']) ?><?= $item['required'] ? '' : ' (valfritt)' ?></label>
     <?php endforeach; ?>
 <?php endif; ?>
     </fieldset>
@@ -353,8 +365,8 @@ foreach ($document['moments'] as $step=>$entry):
 <?php if ($support !== null): ?>
 <details class="ls-support"><summary>Visa undervisningstexten igen</summary>
 <?php if ($supportImage): ?>
-    <div class="ls-reading"><p><?= $escape($support) ?></p><?php $renderImage($supportImage); ?></div>
-<?php else: ?><p><?= $escape($support) ?></p><?php endif; ?>
+    <div class="ls-reading"><p><?= $prose($support) ?></p><?php $renderImage($supportImage); ?></div>
+<?php else: ?><p><?= $prose($support) ?></p><?php endif; ?>
 </details>
 <?php endif; ?>
 <?php if (!$isHotspot && $question['image'] && $question['image']['file'] !== ($lessonImage['resource']['image']['file'] ?? null)): ?>
@@ -392,7 +404,7 @@ Du kan välja ett föremål med Enter eller mellanslag och sedan välja plats.</
         <?php endforeach; ?>
     </div>
     <?php if ($hotspotUsesLessonImage && isset($lessonImage['caption'])): ?>
-    <figcaption><?= $escape($lessonImage['caption']) ?></figcaption>
+    <figcaption><?= $prose($lessonImage['caption']) ?></figcaption>
     <?php endif; ?>
 </figure>
 <h3 class="ls-question-prompt" id="trail-hotspot-prompt"><?= $escape($readText) ?></h3>
@@ -410,7 +422,7 @@ Du kan välja ett föremål med Enter eller mellanslag och sedan välja plats.</
     <strong><?= $feedback['correct'] ? 'Rätt svar' : 'Tänk efter' ?></strong>
     <?php if ($usesBoard): ?><p><?= $feedback['right'] ?> av <?= $feedback['total'] ?> <?= $questionType === 'order' ? 'i rätt ordning' : 'rätt placerade' ?>.</p><?php endif; ?>
     <?php if ($isPicture): ?><p><?= $feedback['right'] ?> rätt valda, <?= $feedback['wrong'] ?> fel valda och <?= $feedback['missed'] ?> missade.</p><?php endif; ?>
-    <p><?= $escape($feedback['correct'] ? ($block['correctFeedback'] ?? 'Du kan gå vidare.') :
+    <p><?= $prose($feedback['correct'] ? ($block['correctFeedback'] ?? 'Du kan gå vidare.') :
         ($block['incorrectFeedback'] ?? ($canRetry ? ($isHotspot && !isset($block['supportTextBlockId']) ?
             'Titta på bilden igen och jämför områdena.' : 'Tänk på vad som står i undervisningstexten.') :
             'Du kan fortsätta med frågan markerad som olöst.'))) ?></p>

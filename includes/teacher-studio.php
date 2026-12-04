@@ -47,7 +47,8 @@ function studioBar(string $view): void {
                 <a href="dashboard.php"<?= $library ? ' aria-current="page"' : '' ?>>Innehåll</a>
                 <?php if (getenv('LARSTIG_DATA_DIR')): ?><a href="larstig.php">Lärstigar</a><?php endif; ?>
                 <a href="classes.php">Klasser</a><a href="followup.php">Uppföljning</a>
-                <?php if ($library): ?><button type="button" onclick="this.closest('details').open=false;toggleInfoModal()">Så funkar appen</button><a href="ai.php">AI-anslutning</a><?php endif; ?>
+                <?php if ($library): ?><button type="button" onclick="this.closest('details').open=false;toggleInfoModal()">Så funkar appen</button><?php endif; ?>
+                <?php if ($library && teacherCanManageAiConnections()): ?><a href="ai.php">AI-anslutning</a><?php endif; ?>
                 <?php foreach (teacherShellSideLinks($library ? 'innehall' : $view) as [$href,$label]): ?>
                     <a href="<?= teacherShellEscape($href) ?>"><?= teacherShellEscape($label) ?></a>
                 <?php endforeach; ?>

@@ -11,12 +11,12 @@ const php = (args, options = {}) => execFileSync('php', args, {encoding: 'utf8',
 const phpOptions = php(['-r', 'echo in_array("sqlite", PDO::getAvailableDrivers(), true) ? "yes" : "no";']) === 'yes'
     ? [] : ['-d', 'extension_dir=' + path.join(path.dirname(php(['-r', 'echo PHP_BINARY;'])), 'ext'), '-d', 'extension=pdo_sqlite'];
 assert.equal(php([...phpOptions, '-r', 'echo in_array("sqlite", PDO::getAvailableDrivers(), true) ? "yes" : "no";']), 'yes');
-const fixture = startFixture({phpOptions, env: {LARSTIG_DATA_DIR: dbDir}});
+const fixture = startFixture({phpOptions, env: {LARSTIG_DATA_DIR: dbDir, SUPER_ADMIN_PASSWORD: 'synthetic-admin-password'}});
 const sample = {
     schemaVersion: 1, title: 'En enkel hävarm', audience: 'Årskurs 6', learningGoals: ['Förklara vad kraftarmen gör.'],
     settings: {requireCorrect: true, repeatWrongAtEnd: false},
     moments: [
-        {id: 'intro', label: 'prepare', title: 'Förbered dig', blocks: [{id: 'hello', type: 'introduction', body: 'Börja med att läsa.'}]},
+        {id: 'intro', label: 'prepare', title: 'Förbered dig', blocks: [{id: 'hello', type: 'introduction', body: 'Börja med att **läsa**.\n*Jämför* <span>två exempel</span>.'}]},
         {id: 'read', label: 'do', workIcon: 'binoculars', title: 'Längre kraftarm', blocks: [
             {id: 'text', type: 'text', body: 'Samma last kan lyftas med mindre kraft när kraftarmen är längre.'},
             {id: 'question', type: 'question', supportTextBlockId: 'text', source: {kind: 'inline', quizType: 'fact',
@@ -67,7 +67,13 @@ async function preview(page) {
     assert.equal(await page.getByRole('link',{name:'Hem',exact:true}).count(),0);
     await page.getByRole('heading',{name:'Tänk på',level:3}).waitFor();
     assert.equal(await page.locator('.ls-goals').textContent(),sample.learningGoals[0]);
-    assert.equal(await page.locator('.ls-opening-note p').textContent(),sample.moments[0].blocks[0].body);
+    const opening = page.locator('.ls-opening-note p');
+    assert.equal(await opening.locator('strong').textContent(),'läsa');
+    assert.equal(await opening.locator('em').textContent(),'Jämför');
+    assert.ok((await opening.textContent()).includes('.\n'));
+    assert.equal(await opening.evaluate(el => getComputedStyle(el).whiteSpace),'pre-line');
+    assert.equal(await opening.locator('span').count(),0);
+    assert.ok((await opening.textContent()).includes('<span>två exempel</span>'));
     const viewport = page.viewportSize();
     await page.setViewportSize({width:1024,height:768});
     await page.screenshot({path:shot('larstig-oppning-ipad.png')});
@@ -109,11 +115,48 @@ async function preview(page) {
     fs.writeFileSync(quizFile,JSON.stringify(quizzes));
     await fixture.ready();
     browser = await launch();
+    async function loginTeacher(page, username, password) {
+        await page.goto(fixture.base + '/index.php');
+        await page.fill('input[name=username]', username);
+        await page.fill('input[name=password]', password);
+        await advance(page, 'Logga in');
+    }
+    const superAdmin = await browser.newPage();
+    await loginTeacher(superAdmin, 'superadmin', 'synthetic-admin-password');
+    const createTeacher = superAdmin.locator('form').filter({has:superAdmin.locator('input[value=create_teacher]')});
+    await createTeacher.locator('[name=username]').fill('new-colleague');
+    await createTeacher.locator('[name=name]').fill('Ny kollega');
+    await createTeacher.locator('[name=password]').fill('colleague-password');
+    await advance(superAdmin, 'Skapa');
+
+    const colleague = await browser.newPage();
+    await loginTeacher(colleague, 'new-colleague', 'colleague-password');
+    assert.equal(new URL(colleague.url()).pathname,'/admin/dashboard.php');
+    await colleague.locator('.studio-nav summary').click();
+    assert.equal(await colleague.getByRole('link',{name:'AI-anslutning'}).count(),0);
+    const aiUrl = fixture.base + '/admin/ai.php';
+    assert.equal((await colleague.request.get(aiUrl)).status(),403);
+    const colleagueCsrf = await colleague.locator('input[name=csrf_token]').first().inputValue();
+    assert.equal((await colleague.request.post(aiUrl,{
+        form:{action:'create',label:'Blocked',csrf_token:colleagueCsrf}
+    })).status(),403);
+    assert.equal(await colleague.getByRole('link',{name:'Lärstigar',exact:true}).isVisible(),true);
+    await colleague.context().close();
+
+    const ownerRow = superAdmin.getByRole('row').filter({hasText:'fixture'});
+    await ownerRow.getByRole('button',{name:'Tillåt AI-inställningar'}).click();
+    await ownerRow.getByRole('button',{name:'Dölj AI-inställningar'}).waitFor();
+    await superAdmin.context().close();
+
     const teacher = await browser.newPage();
     await teacher.goto(fixture.base + '/index.php');
     await teacher.fill('input[name=username]', 'fixture');
     await teacher.fill('input[name=password]', 'pw');
     await advance(teacher, 'Logga in');
+    await teacher.locator('.studio-nav summary').click();
+    assert.equal(await teacher.getByRole('link',{name:'AI-anslutning'}).isVisible(),true);
+    await teacher.locator('.studio-nav summary').click();
+    assert.equal(await teacher.locator('#search-input').evaluate(el => getComputedStyle(el,'::placeholder').color),'rgb(68, 64, 60)');
     const libraryTags = teacher.getByRole('combobox',{name:'Tagg',exact:true});
     const librarySearch = teacher.getByRole('searchbox',{name:'Sök innehåll'});
     const sortQuizTitle = teacher.getByRole('heading',{name:'Rikena',exact:true});
@@ -133,6 +176,7 @@ async function preview(page) {
     await quizShare.getByRole('button',{name:'Avbryt',exact:true}).click();
     assert.equal(await shareButton.evaluate(el => document.activeElement === el),true);
     const tags = sortCard.locator('.workflow-item-tag');
+    assert.equal(await sortCard.locator('.text-stone-500').first().evaluate(el => getComputedStyle(el).color),'rgb(41, 37, 36)');
     assert.deepEqual(await tags.allTextContents(), ['#Ritning', '#Fysik', '#Enkla maskiner']);
     assert.equal(await libraryTags.getByRole('option',{name:'Ritning (1)',exact:true}).count(),1);
     await teacher.screenshot({path:shot('larstig-admin-library.png')});
@@ -783,7 +827,8 @@ async function preview(page) {
     const noteBounds = await previewNote.evaluate(element => {
         const range = document.createRange();
         range.selectNodeContents(element);
-        const {left, right, top, height} = range.getClientRects()[0];
+        const {left, top, height} = range.getClientRects()[0];
+        const {right} = element.querySelector('strong').getBoundingClientRect();
         return {left, right, y: top + height / 2};
     });
     await teacher.mouse.move(noteBounds.left + 1, noteBounds.y);

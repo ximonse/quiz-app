@@ -73,6 +73,8 @@
 .studio-library-dialog { max-height:88dvh; }
 .studio-library-dialog #qr-copy-image { position:relative; }
 .studio-library-dialog #qr-copy-image img { display:block; width:100%; border-radius:inherit; }
+.studio-library :is(.text-stone-400, .text-stone-500, .text-stone-600) { color: #292524; }
+.studio-library #search-input::placeholder { color: #44403c; opacity: 1; }
 .studio-library-dialog .qr-link-row .student-route { min-width:0; max-width:295px; text-align:center; color:#746e62; text-decoration:none; }
 #trail-stats-recipients a { display:block; padding:4px 0; color:#16483D; text-decoration:underline; }
 @media print { body.print-quiz-qr > .studio-library-frame, .print-quiz-qr .qr-link-row, .print-quiz-qr .qr-feedback, .print-quiz-qr .library-dialog-controls { display:none; } .print-quiz-qr #qr-modal { position:static; color:black; background:white; border:0; box-shadow:none; width:100%; max-height:none; } .print-quiz-qr #qr-modal::backdrop { background:white; } }

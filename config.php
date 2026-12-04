@@ -111,6 +111,13 @@ function getCurrentTeacherID() {
     return $_SESSION['teacher_id'] ?? null;
 }
 
+function teacherCanManageAiConnections(): bool {
+    $id = getCurrentTeacherID();
+    if ($id === null) return false;
+    $teacher = readJSON(TEACHERS_FILE)[$id] ?? [];
+    return !empty($teacher['active']) && ($teacher['manage_ai_connections'] ?? false) === true;
+}
+
 function requireSuperAdmin() {
     if (!isLoggedInAsSuperAdmin()) {
         header('Location: index.php');

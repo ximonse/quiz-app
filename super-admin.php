@@ -42,6 +42,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
+    if ($action === 'set_ai_access') {
+        $teacher_id = $_POST['teacher_id'] ?? '';
+        if (is_string($teacher_id) && isset($teachers[$teacher_id])) {
+            $allowed = ($_POST['allowed'] ?? '') === '1';
+            $teachers = updateJSONLocked(TEACHERS_FILE, function (&$current) use ($teacher_id, $allowed) {
+                if (isset($current[$teacher_id])) $current[$teacher_id]['manage_ai_connections'] = $allowed;
+                return $current;
+            });
+            $success = "Behörigheten till AI-inställningar uppdaterades.";
+        }
+    }
+
     if ($action === 'toggle_active') {
         $teacher_id = $_POST['teacher_id'] ?? '';
         if (isset($teachers[$teacher_id])) {
@@ -186,6 +198,17 @@ foreach ($stats as $quiz_stats) {
                                             <input type="hidden" name="teacher_id" value="<?= $tid ?>">
                                             <button type="submit" class="text-blue-600 hover:text-blue-800 text-sm">
                                                 <?= $teacher['active'] ? 'Inaktivera' : 'Aktivera' ?>
+                                            </button>
+                                        </form>
+
+                                        <?php $aiAllowed = ($teacher['manage_ai_connections'] ?? false) === true; ?>
+                                        <form method="POST" class="inline">
+                                            <?= $csrf_field ?>
+                                            <input type="hidden" name="action" value="set_ai_access">
+                                            <input type="hidden" name="teacher_id" value="<?= htmlspecialchars($tid) ?>">
+                                            <input type="hidden" name="allowed" value="<?= $aiAllowed ? '0' : '1' ?>">
+                                            <button type="submit" class="text-blue-600 hover:text-blue-800 text-sm">
+                                                <?= $aiAllowed ? 'Dölj AI-inställningar' : 'Tillåt AI-inställningar' ?>
                                             </button>
                                         </form>
 
