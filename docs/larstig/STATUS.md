@@ -1,5 +1,7 @@
 # Lärstig · status
 
+**2026-12-04 · Uppläsning vid långtryck.** Lärstig skickar texten till talsyntesen efter 800 ms medan fingret är kvar. Ett vanligt tryck eller klick aktiverar talsyntesen i webbläsaren. På iPad kan ett sådant tryck behövas innan första uppläsningen på en ny sida. Verifierat i Chromium med simulerad talsyntes. Hörbart ljud på fysisk iPad återstår att verifiera.
+
 **2026-12-04 · Arbetsytorna utgår från de godkända HTML-utkasten.** Innehållslistans kolumnmått, radknappar, hovertexter och dialogregler kommer från den godkända HTML-filen. Momentvyn och quizredigerarna använder utkastens Tailwind-klasser för arbetsyta, redigeringsfält och sidolista. Inter och Plus Jakarta Sans laddas lokalt. Appens ägarskap, granskning och sparande styr fortfarande handlingarna.
 
 Verifierat lokalt med npm test och Chromium för innehållslistan, QR och delning, quizskapande och quizredigering samt lärstigens arbetsflöde. Skärmbilder tagna vid iPad-bredd. Produktion och fysisk iPad återstår.

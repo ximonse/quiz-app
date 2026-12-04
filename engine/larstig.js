@@ -139,7 +139,11 @@ function initTrailForm(trailForm) {
             if (fields) fields.replaceChildren(...question.fields.map(field => sortFieldNode(field)));
             tray.replaceChildren(...question.objects.map(sortObjectNode));
             const board = DragBoard({root, containerSelector: '[data-field]',
-                onSpeak: object => speakText(object.getAttribute('aria-label'), 'sv')});
+                onSpeak: (object, onTouch) => {
+                    const text = object.getAttribute('aria-label');
+                    if (onTouch) speakTextImmediately(text, 'sv');
+                    else speakText(text, 'sv');
+                }});
             if (question.feedback) {
                 for (const id of question.feedback.order || []) {
                     line.append(tray.querySelector(`[data-id="${CSS.escape(id)}"]`));

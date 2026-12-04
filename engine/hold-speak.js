@@ -5,7 +5,7 @@
 // attachLongPress() when the text must be computed when the hold fires.
 // A hold never counts as a tap: the click that follows it is swallowed, so
 // holding on an answer option or a flashcard only reads it.
-const HOLD_SPEAK_MS = 1000, HOLD_MOVE_PX = 8;
+const HOLD_SPEAK_MS = 1000, TRAIL_HOLD_SPEAK_MS = 800, HOLD_MOVE_PX = 8;
 let holdSpokeAt = 0;
 let touchSpeechReady = false;
 let firstTouchSpeech = null;
@@ -39,19 +39,20 @@ function attachLongPress(el, speak) {
         holdSpokeAt = 0; firstTouchSpeech = null; cancel();
         if (e.button !== 0 || !e.isPrimary) return;
         const el = speakable(e); if (!el) return;
+        const isTrail = Boolean(el.closest('.larstig'));
+        if (isTrail && ttsIsMuted()) return;
         start = [e.clientX, e.clientY];
         timer = setTimeout(() => {
             timer = null; holdSpokeAt = Date.now();
-            speakOnHold(e.pointerType, fromTouchRelease => {
+            const speak = () => {
                 if (!el.isConnected || ttsIsMuted()) return;
                 const lang = el.dataset.speakLang || 'sv';
-                if (fromTouchRelease && el.closest('.larstig')) {
-                    speakTextFromGesture(el.dataset.speak, lang);
-                } else {
-                    speakText(el.dataset.speak, lang);
-                }
-            });
-        }, HOLD_SPEAK_MS);
+                if (isTrail && e.pointerType === 'touch') speakTextImmediately(el.dataset.speak, lang);
+                else speakText(el.dataset.speak, lang);
+            };
+            if (isTrail) speak();
+            else speakOnHold(e.pointerType, speak);
+        }, isTrail ? TRAIL_HOLD_SPEAK_MS : HOLD_SPEAK_MS);
     }, true);
     document.addEventListener('pointermove', e => { if (timer && Math.hypot(e.clientX - start[0], e.clientY - start[1]) > HOLD_MOVE_PX) cancel(); }, true);
     for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, cancel, true);
@@ -68,9 +69,19 @@ function attachLongPress(el, speak) {
         silent.volume = 0;
         window.speechSynthesis.speak(silent);
     }
-    // On iOS, unlock speech in the native release event. The first gesture
-    // can itself be a hold, so play its text once the finger lifts.
-    document.addEventListener('touchend', () => {
+    let trailSpeechPrimed = false;
+    function primeTrailSpeech(e) {
+        if (trailSpeechPrimed || !e.isTrusted || ttsIsMuted() || navigator.userActivation?.isActive === false) return;
+        unlockSpeech();
+        trailSpeechPrimed = true;
+    }
+    // Ordinary quizzes can defer their first touch utterance until release.
+    // Lärstig only uses release to enable later holds, never to read the text.
+    document.addEventListener('touchend', e => {
+        if (document.body?.classList.contains('larstig')) {
+            primeTrailSpeech(e);
+            return;
+        }
         unlockSpeech();
         touchSpeechReady = true;
         const speak = firstTouchSpeech;
@@ -80,9 +91,14 @@ function attachLongPress(el, speak) {
             speak(true);
         }
     }, {capture: true, once: true, passive: true});
-    document.addEventListener('mousedown', () => {
-        if (!touchSpeechReady) unlockSpeech();
-    }, {once: true});
+    if (document.body?.classList.contains('larstig')) {
+        document.addEventListener('mousedown', primeTrailSpeech);
+        document.addEventListener('click', primeTrailSpeech);
+    } else {
+        document.addEventListener('mousedown', () => {
+            if (!touchSpeechReady) unlockSpeech();
+        }, {once: true});
+    }
     const style = document.createElement('style');
     style.textContent = '[data-speak]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}';
     document.head.append(style);

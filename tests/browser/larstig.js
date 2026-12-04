@@ -799,43 +799,46 @@ async function preview(page) {
     });
     await touchContext.addInitScript(() => {
         window.spoken = [];
-        let inTouchRelease = false;
         let speechAllowed = false;
-        document.addEventListener('touchend', event => {
-            inTouchRelease = event.isTrusted;
-            setTimeout(() => { inTouchRelease = false; }, 0);
-        }, {capture: true});
+        let fingerDown = false;
+        document.addEventListener('touchstart', () => { fingerDown = true; }, {capture: true});
+        document.addEventListener('touchend', () => { fingerDown = false; }, {capture: true});
         speechSynthesis.getVoices = () => [];
         speechSynthesis.cancel = () => {};
         speechSynthesis.speak = utterance => {
-            if (inTouchRelease && utterance.text.trim()) speechAllowed = true;
-            if (speechAllowed && utterance.text.trim()) window.spoken.push(utterance.text);
+            if (utterance.volume === 0 && navigator.userActivation.isActive) speechAllowed = true;
+            if (speechAllowed && fingerDown && utterance.text.trim()) window.spoken.push(utterance.text);
         };
     });
     const touchPreview = await touchContext.newPage();
     await touchPreview.goto(teacher.url());
     const touchInput = await touchContext.newCDPSession(touchPreview);
-    async function holdWithFinger(locator, release = true) {
+    async function holdWithFinger(locator, duration) {
         await locator.scrollIntoViewIfNeeded();
         const {x, y, width, height} = await locator.boundingBox();
         await touchInput.send('Input.dispatchTouchEvent', {
             type: 'touchStart', touchPoints: [{x: x + width / 2, y: y + height / 2}]
         });
-        await touchPreview.waitForTimeout(1100);
-        if (release) await touchInput.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
+        await touchPreview.waitForTimeout(duration);
     }
     const learningGoal = touchPreview.locator('.ls-goals li').first();
     const openingNote = touchPreview.locator('.ls-opening-note p');
     const goalText = await learningGoal.textContent();
     const noteText = await openingNote.textContent();
-    await holdWithFinger(learningGoal);
-    await touchPreview.waitForFunction(() => window.spoken.length > 0);
+    const touchReadToggle = touchPreview.getByRole('button',{name:'Uppläsning',exact:true});
+    await touchReadToggle.tap();
+    await touchReadToggle.tap();
+    const releaseFinger = () => touchInput.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
+    await holdWithFinger(learningGoal, 400);
+    await releaseFinger();
+    assert.deepEqual(await touchPreview.evaluate(() => window.spoken), []);
+    await holdWithFinger(learningGoal, 900);
     assert.deepEqual(await touchPreview.evaluate(() => window.spoken), [goalText]);
-    await holdWithFinger(openingNote, false);
-    await touchPreview.waitForFunction(() => window.spoken.length > 1);
+    await releaseFinger();
+    await holdWithFinger(openingNote, 900);
     assert.deepEqual(await touchPreview.evaluate(() => window.spoken), [goalText, noteText]);
-    await touchInput.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
-    await touchPreview.getByRole('button',{name:'Uppläsning',exact:true}).tap();
+    await releaseFinger();
+    await touchReadToggle.tap();
     assert.equal(await openingNote.evaluate(el => getComputedStyle(el).userSelect), 'text');
     await touchContext.close();
     await advance(teacher);
