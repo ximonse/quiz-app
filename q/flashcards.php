@@ -222,8 +222,9 @@ $deck_json = json_encode($deck, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JS
             }
         }
     </style>
+    <link rel="stylesheet" href="../assets/larstig.css?v=<?= filemtime(__DIR__.'/../assets/larstig.css') ?>">
 <script src="../engine/result-save.js?v=1"></script></head>
-<body>
+<body class="pupil-study">
     <?php classroomPlayerBar(); ?>
     <div id="root"></div>
 
@@ -587,7 +588,7 @@ $deck_json = json_encode($deck, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JS
                                 <button
                                     onClick={handleStart}
                                     disabled={!studentName.trim()}
-                                    className="w-full bg-green-500 hover:bg-green-600 disabled:bg-gray-300 text-white font-medium py-3 rounded-lg"
+                                    className="study-primary study-action w-full bg-green-500 hover:bg-green-600 disabled:bg-gray-300 text-white font-medium py-3 rounded-lg"
                                 >
                                     Starta flashcards
                                 </button>
@@ -692,9 +693,9 @@ $deck_json = json_encode($deck, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JS
 
             return (
                 <div className="min-h-screen p-2 md:p-4" style={{background: `linear-gradient(to bottom right, var(--bg-from), var(--bg-to))`}}>
-                    <div className="max-w-2xl mx-auto py-2 compact-container">
+                    <div className="study-shell compact-container">
                         {/* Header */}
-                        <div className="rounded-xl shadow-lg p-4 mb-4 compact-header" style={{backgroundColor: 'var(--card-bg)'}}>
+                        <div className="study-header p-4 mb-4 compact-header">
                             <div className="flex justify-between items-center">
                                 <h1 className="text-xl md:text-2xl font-bold" style={{color: 'var(--text-primary)'}}>{deckData.title}</h1>
                                 <div className="flex items-center gap-3">
@@ -717,7 +718,7 @@ $deck_json = json_encode($deck, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JS
                         </div>
 
                         {/* Progress */}
-                        <div className="rounded-xl shadow-lg p-3 mb-3 compact-progress" style={{backgroundColor: 'var(--card-bg)'}}>
+                        <div className="study-progress rounded-lg p-3 mb-3 compact-progress">
                             <div className="flex justify-between items-center mb-2">
                                 <div className="text-sm" style={{color: 'var(--text-secondary)'}}>
                                     Kort kvar: {currentQueue.length} / {cards.length}
@@ -741,12 +742,12 @@ $deck_json = json_encode($deck, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JS
                         <div className={`flip-card ${isFlipped ? 'flipped' : ''}`}>
                             <div className="flip-card-inner" style={{minHeight: `${cardHeight}px`}}>
                                 {/* Front */}
-                                <div className="flip-card-front" style={{backgroundColor: 'var(--card-bg)', border: '2px solid var(--border)', minHeight: `${cardHeight}px`}}>
+                                <div className="flip-card-front" style={{backgroundColor: 'var(--card-bg)', border: '1px solid var(--border)', minHeight: `${cardHeight}px`}}>
                                     <div className="text-center">
                                         {currentCard.image && (currentCard.image_side === 'front' || !currentCard.image_side) && (
                                             <img src={`../data/images/${currentCard.image}`} alt="Flashcard" className="flashcard-image" />
                                         )}
-                                        <p className="text-4xl font-bold mb-4" style={{color: 'var(--text-primary)'}}>{currentCard.front}</p>
+                                        <p className="study-prompt mb-4" style={{color: 'var(--text-primary)'}}>{currentCard.front}</p>
                                         <button
                                             onClick={() => speakText(currentCard.front, deckLanguage)}
                                             className="bg-blue-100 hover:bg-blue-200 text-blue-600 p-3 rounded-lg"
@@ -757,12 +758,12 @@ $deck_json = json_encode($deck, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JS
                                 </div>
 
                                 {/* Back */}
-                                <div className="flip-card-back" style={{backgroundColor: 'var(--card-bg)', border: '2px solid var(--border)', minHeight: `${cardHeight}px`}}>
+                                <div className="flip-card-back" style={{backgroundColor: 'var(--card-bg)', border: '1px solid var(--border)', minHeight: `${cardHeight}px`}}>
                                     <div className="text-center">
                                         {currentCard.image && currentCard.image_side === 'back' && (
                                             <img src={`../data/images/${currentCard.image}`} alt="Flashcard" className="flashcard-image" />
                                         )}
-                                        <p className="text-4xl font-bold mb-4" style={{color: 'var(--text-primary)'}}>{currentCard.back}</p>
+                                        <p className="study-prompt mb-4" style={{color: 'var(--text-primary)'}}>{currentCard.back}</p>
                                         <button
                                             onClick={() => speakText(currentCard.back, deckLanguage)}
                                             className="bg-green-100 hover:bg-green-200 text-green-600 p-3 rounded-lg"
@@ -779,7 +780,7 @@ $deck_json = json_encode($deck, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JS
                             {!isFlipped ? (
                                 <button
                                     onClick={handleFlip}
-                                    className="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 rounded-lg text-lg"
+                                    className="study-primary study-action w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 rounded-lg text-lg"
                                 >
                                     🔄 Vänd kort
                                 </button>

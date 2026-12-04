@@ -47,9 +47,9 @@ if ($quiz && $student && $error==='') {
 <link rel="stylesheet" href="../assets/larstig.css?v=<?= filemtime(__DIR__.'/../assets/larstig.css') ?>">
 <?php if (!$showHome): ?><link rel="stylesheet" href="../assets/login.css?v=<?= filemtime(__DIR__.'/../assets/login.css') ?>"><?php endif; ?>
 </head>
-<body class="<?= $showHome ? 'larstig pupil-home-page' : 'larstig login-page' ?>"><main class="<?= $showHome ? 'ls-shell pupil-home' : 'login-shell' ?>">
+<body class="<?= $showHome ? 'larstig pupil-home-page' : 'larstig login-page' ?>"><main class="<?= $showHome ? 'ls-shell pupil-home' : 'ls-shell login-shell' ?>">
 <?php if (!$showHome): ?>
-<p class="login-brand">Quiz App</p>
+<header class="ls-header login-brand"><p>Quiz App</p></header>
 <?php $isPupilLogin = true; require __DIR__.'/../includes/login-tabs.php'; ?>
 <section class="ls-card login-panel" aria-labelledby="login-heading">
     <h1 id="login-heading">Elevinloggning</h1>
@@ -68,11 +68,13 @@ if ($quiz && $student && $error==='') {
         <label class="login-field" for="pin">PIN, fyra siffror
             <input id="pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" required <?= $qr ? 'autofocus' : '' ?>>
         </label>
-        <button type="submit" class="ls-button ls-button--primary login-submit">Logga in som elev</button>
+        <div class="ls-nav login-actions">
+            <button type="submit" class="ls-button ls-button--primary login-submit">Logga in som elev</button>
+        </div>
     </form>
 </section>
 <?php else: ?>
-<header class="ls-header ls-card"><div><p class="ls-muted">Hej <?= classroomEscape($student['name']) ?></p><h1>Mina uppgifter</h1></div><form method="post"><?= csrfField() ?><button name="action" value="logout" class="ls-button">Logga ut / byt elev</button></form></header>
+<header class="ls-header"><div><p class="ls-muted">Hej <?= classroomEscape($student['name']) ?></p><h1>Mina uppgifter</h1></div><form method="post"><?= csrfField() ?><button name="action" value="logout" class="ls-button">Logga ut / byt elev</button></form></header>
 <?php
 $dueCount=count(repetitionDueQueue($student['id']));
 if ($dueCount): ?>

@@ -1,65 +1,58 @@
 .larstig.login-page {
-    display: grid;
-    place-items: start center;
-    padding: clamp(24px, 12vh, 112px) 16px 32px;
+    padding: clamp(16px, 3vw, 32px);
 }
 
-.login-shell {
-    width: min(100%, 440px);
+.login-page .login-shell {
+    max-width: 500px;
 }
 
 .login-shell .login-brand {
-    margin-bottom: 12px;
-    color: var(--ls-accent);
-    font-weight: 650;
+    color: var(--ls-muted);
+    font-weight: 600;
+}
+
+.login-shell .login-brand p {
+    margin: 0;
 }
 
 .login-shell .login-tabs {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
-    padding: 6px;
-    background: var(--ls-subtle);
-    border: 1px solid var(--border);
-    border-bottom: 0;
-    border-radius: 10px 10px 0 0;
+    grid-auto-columns: minmax(0, 1fr);
+    overflow: visible;
 }
 
-.login-shell .login-tab {
+.login-shell .login-tab .ls-step-icon {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: center;
     gap: 8px;
+    min-height: 44px;
+    margin: 0;
     padding: 6px 12px;
-    color: var(--ls-accent);
+    font-size: 1rem;
     font-weight: 650;
-    text-decoration: none;
 }
 
-.login-shell .login-tab--teacher {
+.login-shell .login-tab--teacher .ls-step-icon {
     color: var(--ls-success);
     background: var(--ls-success-bg);
 }
 
-.login-shell .login-tab[aria-current="page"] {
-    color: #fff;
-    background: var(--ls-accent);
-    border-color: var(--ls-accent);
+.login-shell .login-tab[aria-current="page"] .ls-step-icon {
+    color: var(--ls-step-ink);
+    background: var(--ls-step-active);
 }
 
-.login-shell .login-tab--teacher[aria-current="page"],
+.login-shell .login-tab--teacher[aria-current="page"] .ls-step-icon,
 .login-shell .login-submit--teacher {
+    color: #fff;
     background: var(--ls-success);
     border-color: var(--ls-success);
 }
 
-.login-shell .login-tab:not([aria-current]):hover {
-    border-color: currentColor;
-}
-
-.login-shell .login-panel {
-    border-radius: 0 0 10px 10px;
-    box-shadow: 0 10px 20px -12px #241c1540;
+.login-shell .login-panel { font-size: 1rem; }
+.login-shell .login-actions {
+    margin-top: 4px;
+    padding-top: 12px;
 }
 
 .login-form {
@@ -88,7 +81,6 @@
 .login-field input::placeholder { color: var(--ls-muted); opacity: 1; }
 
 .login-shell .login-submit {
-    margin-top: 4px;
     padding-block: 6px;
     font-weight: 650;
 }

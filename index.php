@@ -51,8 +51,8 @@ if (isset($_GET['logout'])) {
     <link rel="stylesheet" href="assets/login.css?v=<?= filemtime(__DIR__.'/assets/login.css') ?>">
 </head>
 <body class="larstig login-page">
-    <main class="login-shell">
-        <p class="login-brand">Quiz App</p>
+    <main class="ls-shell login-shell">
+        <header class="ls-header login-brand"><p>Quiz App</p></header>
         <?php $isPupilLogin = false; require __DIR__.'/includes/login-tabs.php'; ?>
         <section class="ls-card login-panel" aria-labelledby="login-heading">
             <h1 id="login-heading">Lärarinloggning</h1>
@@ -67,7 +67,9 @@ if (isset($_GET['logout'])) {
                 <label class="login-field">Lösenord
                     <input type="password" name="password" autocomplete="current-password" required>
                 </label>
-                <button type="submit" class="ls-button ls-button--primary login-submit login-submit--teacher">Logga in som lärare</button>
+                <div class="ls-nav login-actions">
+                    <button type="submit" class="ls-button ls-button--primary login-submit login-submit--teacher">Logga in som lärare</button>
+                </div>
             </form>
         </section>
     </main>

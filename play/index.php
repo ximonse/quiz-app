@@ -17,24 +17,25 @@ if (!$quizId) {
     <title>Quiz</title>
     <link rel="stylesheet" href="../assets/vendor/tailwind-3.4.19.css">
     <link rel="stylesheet" href="../engine/themes.css">
+    <link rel="stylesheet" href="../assets/larstig.css?v=<?= filemtime(__DIR__.'/../assets/larstig.css') ?>">
 </head>
-<body class="min-h-screen bg-gradient-to-br from-[var(--bg-from)] to-[var(--bg-to)] flex items-center justify-center">
+<body class="pupil-study min-h-screen flex items-center justify-center">
 <div id="app" class="max-w-md w-full mx-auto p-4">
 <?php classroomPlayerBar(); ?>
     <!-- Name input -->
     <div id="name-screen" class="rounded-xl p-8 text-center" style="background: var(--card-bg); border: 1px solid var(--border)">
-        <h1 class="text-2xl font-bold mb-6" style="color: var(--text-primary)" id="quiz-title">Quiz</h1>
+        <h1 class="study-prompt mb-6" style="color: var(--text-primary)" id="quiz-title">Quiz</h1>
         <form onsubmit="enterQuiz(event)">
             <input type="text" id="name-input" placeholder="Ditt namn" required autofocus
                 class="w-full px-4 py-3 rounded-lg border text-center text-lg mb-4"
                 style="background: var(--card-bg); color: var(--text-primary); border-color: var(--border)">
-            <button type="submit" class="w-full py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium text-lg">Starta</button>
+            <button type="submit" class="study-primary study-action w-full py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium text-lg">Starta</button>
         </form>
     </div>
 
     <!-- Dashboard (hidden until name entered) -->
     <div id="dashboard" class="hidden space-y-4">
-        <h1 class="text-xl font-bold text-center mb-2" style="color: var(--text-primary)" id="dash-title"></h1>
+        <h1 class="study-prompt mb-2" style="color: var(--text-primary)" id="dash-title"></h1>
         <p class="text-center text-sm mb-4" style="color: var(--text-secondary)">Välj aktivitet, <span id="dash-name"></span></p>
 
         <!-- Flashcards section -->
