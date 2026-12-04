@@ -156,7 +156,10 @@ async function pupil(browser,code,url) {
         assert.ok((await classView.text()).includes('utdelad till enskild elev'));
         await stats.getByRole('button',{name:'Stäng'}).click();
         await page.context().grantPermissions(['clipboard-read','clipboard-write']);
-        await row.getByRole('button',{name:'QR-kod',exact:true}).click();
+        const qrButton= row.getByRole('button',{name:'QR-kod',exact:true});
+        await qrButton.hover();
+        assert.equal(await qrButton.evaluate(button=>getComputedStyle(button,'::after').content),'"QR-kod"');
+        await qrButton.click();
         const qr=page.getByRole('dialog',{name:'Vattnets väg'});
         const qrUrl=await qr.getByLabel('Elevlänk').inputValue();
         assert.equal(qrUrl,fixture.base+'/student/?trail='+id);

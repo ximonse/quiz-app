@@ -247,10 +247,7 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
                 $typeBadge = quizTypeRoute($type)['label'];
                 $reviewState=aiReviewState($storedQuiz);
                 $itemCount = count($quiz['items'] ?? []);
-                $resultCount = count($quiz['results'] ?? []);
                 // Inloggade elever och oinloggade spelare är två olika tal, inte ett.
-                $pupilResults = count(array_filter($quiz['results'] ?? [], fn($r) => !empty($r['student_id'])));
-                $guestResults = $resultCount - $pupilResults;
                 $reachedNames = array_values($assignedTo['quiz'][$quiz['id']] ?? []);
                 $state = $reviewState === 'pending' ? 'changed' : $reviewState;
                 // Repetition kräver rätt typ, publicerat OCH utdelat; säg vilket som fattas.
@@ -293,7 +290,7 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
                         libraryRowAction('Redigera','edit',['href'=>$editUrl]);
                         libraryRowAction('Statistik','stats',['href'=>'stats.php?id='.rawurlencode($quiz['id'])]);
                         if ($liveContent) libraryRowAction($reachedNames ? 'Dela igen' : 'Dela','share',['data-share'=>'']);
-                        else libraryRowAction('Publicera','share',['href'=>$reviewUrl.'&share=1']);
+                        elseif ($reviewState==='draft') libraryRowAction('Publicera','share',['href'=>$reviewUrl.'&share=1']);
                         if ($liveContent && (isset($liveContent['items']) || preg_match('/^[a-f0-9]+$/D',$quiz['id']))) libraryRowAction('QR-kod','qr',['data-qr'=>'../student/?quiz='.rawurlencode($quiz['id'])]);
                         ?>
                         <details class="relative" data-more>
