@@ -136,7 +136,7 @@ if (count($results) > 0) {
     <!-- Hardest questions -->
     <?php if (!empty($questionErrors)): ?>
     <div class="rounded-lg p-4 mb-6" style="background: var(--card-bg); border: 1px solid var(--border)">
-        <h2 class="font-medium mb-3" style="color: var(--text-primary)">Svåraste frågorna</h2>
+        <h2 class="font-medium mb-3">Svåraste frågorna</h2>
         <?php if (in_array($quiz['type'] ?? '', ['fact', 'glossary'], true)): ?>
         <p class="text-sm mb-3" style="color: var(--text-secondary)">Fel räknas per frågeplats. Har frågorna flyttats kan äldre fel gälla en annan fråga.</p>
         <?php endif; ?>
@@ -147,7 +147,7 @@ if (count($results) > 0) {
             $pct = count($results) > 0 ? round(($errorCount / count($results)) * 100) : 0;
         ?>
         <div class="flex items-center justify-between py-1">
-            <span class="text-sm" style="color: var(--text-primary)"><?= htmlspecialchars($label) ?></span>
+            <span class="text-sm"><?= htmlspecialchars($label) ?></span>
             <span class="text-xs px-2 py-0.5 rounded-full bg-red-100 text-red-700"><?= $errorCount ?> fel (<?= $pct ?>%)</span>
         </div>
         <?php endforeach; ?>
@@ -156,11 +156,11 @@ if (count($results) > 0) {
 
     <?php if ($objectErrors): ?>
     <div class="rounded-lg p-4 mb-6" style="background: var(--card-bg); border: 1px solid var(--border)">
-        <h2 class="font-medium mb-3" style="color: var(--text-primary)"><?= $quiz['type'] === 'order' ? 'Objekt som oftast står på fel plats' : 'Objekt som oftast hamnar fel' ?></h2>
+        <h2 class="font-medium mb-3"><?= $quiz['type'] === 'order' ? 'Objekt som oftast står på fel plats' : 'Objekt som oftast hamnar fel' ?></h2>
         <?php foreach (array_slice($objectErrors, 0, 10) as $entry):
             if ($quiz['type'] === 'order'): $position = array_search($entry['object_id'], array_column($entry['item']['objects'], 'id')); ?>
         <div class="flex items-center justify-between gap-3 py-1">
-            <div class="text-sm" style="color: var(--text-primary)"><?= htmlspecialchars(statsSortLabel($entry['item'], $entry['object_id'])) ?> <span style="color: var(--text-secondary)">→ rätt plats: <?= $position === false ? '?' : $position + 1 ?> · <?= htmlspecialchars($entry['item']['question']) ?></span></div>
+            <div class="text-sm"><?= htmlspecialchars(statsSortLabel($entry['item'], $entry['object_id'])) ?> <span style="color: var(--text-secondary)">→ rätt plats: <?= $position === false ? '?' : $position + 1 ?> · <?= htmlspecialchars($entry['item']['question']) ?></span></div>
             <span class="text-xs px-2 py-0.5 rounded-full bg-red-100 text-red-700 shrink-0"><?= $entry['count'] ?> fel</span>
         </div>
         <?php continue; endif;
@@ -170,7 +170,7 @@ if (count($results) > 0) {
         ?>
         <div class="flex items-center justify-between gap-3 py-1">
             <div>
-                <div class="text-sm" style="color: var(--text-primary)"><?= htmlspecialchars(statsSortLabel($entry['item'], $entry['object_id'])) ?> <span style="color: var(--text-secondary)">→ rätt: <?= htmlspecialchars(statsSortLabel($entry['item'], $correct)) ?></span></div>
+                <div class="text-sm"><?= htmlspecialchars(statsSortLabel($entry['item'], $entry['object_id'])) ?> <span style="color: var(--text-secondary)">→ rätt: <?= htmlspecialchars(statsSortLabel($entry['item'], $correct)) ?></span></div>
                 <div class="text-xs" style="color: var(--text-secondary)">Placerat i: <?= htmlspecialchars(implode(' · ', $places)) ?></div>
             </div>
             <span class="text-xs px-2 py-0.5 rounded-full bg-red-100 text-red-700 shrink-0"><?= $entry['count'] ?> fel</span>
@@ -197,7 +197,7 @@ if (count($results) > 0) {
 
     <!-- Recent results -->
     <div class="rounded-lg p-4 mb-6" style="background: var(--card-bg); border: 1px solid var(--border)">
-        <h2 class="font-medium mb-3" style="color: var(--text-primary)">Senaste resultat</h2>
+        <h2 class="font-medium mb-3">Senaste resultat</h2>
         <?php if (empty($results)): ?>
             <p class="text-sm" style="color: var(--text-secondary)">Inga resultat ännu.</p>
         <?php else: ?>
@@ -205,7 +205,7 @@ if (count($results) > 0) {
             <?php foreach (array_reverse(array_slice($results, -20)) as $r): ?>
                 <div class="flex items-center justify-between gap-3 py-2 border-b" style="border-color: var(--border)">
                     <div>
-                        <div class="text-sm" style="color: var(--text-primary)"><?= htmlspecialchars($r['student_name'] ?? 'Okänd') ?></div>
+                        <div class="text-sm"><?= htmlspecialchars($r['student_name'] ?? 'Okänd') ?></div>
                         <?php if ($quiz['type'] === 'image_choice'): ?>
                             <?php if (isset($r['choice_counts']['right'], $r['choice_counts']['wrong'], $r['choice_counts']['missed'])): ?>
                                 <div class="text-xs" style="color: var(--text-secondary)">Bildval: <?= (int)$r['choice_counts']['right'] ?> rätt · <?= (int)$r['choice_counts']['wrong'] ?> fel · <?= (int)$r['choice_counts']['missed'] ?> missade</div>

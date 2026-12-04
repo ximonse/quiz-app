@@ -103,9 +103,10 @@ foreach ($stats as $quiz_stats) {
     <title>Super Admin Panel</title>
     <link rel="stylesheet" href="assets/vendor/tailwind-3.4.19.css">
     <link rel="stylesheet" href="assets/teacher-shell.css?v=<?= filemtime(__DIR__.'/assets/teacher-shell.css') ?>">
+    <link rel="stylesheet" href="assets/super-admin.css?v=<?= filemtime(__DIR__.'/assets/super-admin.css') ?>">
     <script defer src="engine/teacher-navigation.js?v=<?= filemtime(__DIR__.'/engine/teacher-navigation.js') ?>"></script>
 </head>
-<body class="admin-profile bg-gradient-to-br from-blue-50 to-purple-50 min-h-screen p-4">
+<body class="admin-profile super-admin-view bg-gradient-to-br from-blue-50 to-purple-50 min-h-screen p-4">
     <div class="max-w-6xl mx-auto">
         <!-- Header -->
         <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
