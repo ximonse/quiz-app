@@ -64,6 +64,7 @@ async function saveDraft(page, document) {
 async function preview(page) {
     await page.getByRole('link',{name:'Förhandsgranska utkast'}).click();
     await page.getByRole('heading',{name:'Lektionsmål',level:2}).waitFor();
+    assert.equal(await page.getByRole('link',{name:'Hem',exact:true}).count(),0);
     await page.getByRole('heading',{name:'Tänk på',level:3}).waitFor();
     assert.equal(await page.locator('.ls-goals').textContent(),sample.learningGoals[0]);
     assert.equal(await page.locator('.ls-opening-note p').textContent(),sample.moments[0].blocks[0].body);
@@ -114,16 +115,21 @@ async function preview(page) {
     await teacher.fill('input[name=password]', 'pw');
     await advance(teacher, 'Logga in');
     const libraryTags = teacher.getByRole('combobox',{name:'Tagg',exact:true});
-    const librarySearch = teacher.getByRole('searchbox',{name:'Sök quiz'});
+    const librarySearch = teacher.getByRole('searchbox',{name:'Sök innehåll'});
     const sortQuizTitle = teacher.getByRole('heading',{name:'Rikena',exact:true});
     const factQuizTitle = teacher.getByRole('heading',{name:'Faktaquiz',exact:true});
     const sortCard = teacher.locator('#quiz-list article').filter({has:sortQuizTitle});
-    const recipients = sortCard.getByRole('list',{name:'Utdelat till'});
-    assert.deepEqual(await recipients.getByRole('listitem').allTextContents(),['Klass Testklass','Grupp Mattestöd']);
-    assert.deepEqual(await recipients.locator('strong').allTextContents(),['Testklass','Mattestöd']);
-    const badgeColors = await sortCard.locator('.workflow-badge').evaluateAll(badges =>
-        badges.slice(0,2).map(badge=>getComputedStyle(badge).backgroundColor));
-    assert.deepEqual(badgeColors,['rgb(238, 229, 255)','rgb(225, 233, 255)']);
+    const recipients = sortCard.locator('.library-recipients');
+    assert.deepEqual(await recipients.getByRole('link').allTextContents(),['Testklass','Mattestöd']);
+    assert.equal(await recipients.getByRole('link',{name:'Följ upp Klass Testklass'}).count(),1);
+    assert.equal(await recipients.getByRole('link',{name:'Följ upp Grupp Mattestöd'}).count(),1);
+    assert.equal(await sortQuizTitle.evaluate(el => getComputedStyle(el).fontWeight),'600');
+    const quizMenu = sortCard.getByLabel('Fler åtgärder för Rikena');
+    await quizMenu.click();
+    await sortCard.getByRole('button',{name:'Dela ut',exact:true}).click();
+    await sortCard.getByRole('combobox',{name:'Mottagare för Rikena'}).waitFor();
+    await sortCard.getByRole('button',{name:'Avbryt',exact:true}).click();
+    assert.equal(await quizMenu.evaluate(el => document.activeElement === el),true);
     const tags = sortCard.locator('.workflow-item-tag');
     assert.deepEqual(await tags.allTextContents(), ['Ritning', 'Fysik', 'Enkla maskiner']);
     const tagColors = await tags.evaluateAll(items => items.map(item => getComputedStyle(item).backgroundColor));
@@ -245,6 +251,26 @@ async function preview(page) {
     assert.equal(assignments.length,1);
     assert.equal(assignments[0].target_id,'class');
 
+    const mixedLibrary = await teacher.context().newPage();
+    await mixedLibrary.setViewportSize({width:1024,height:768});
+    await mixedLibrary.goto(fixture.base+'/admin/dashboard.php');
+    const library = mixedLibrary.getByRole('region',{name:'Ditt innehåll'});
+    const trailTitle = library.getByRole('heading',{name:sample.title,exact:true});
+    await trailTitle.waitFor();
+    assert.equal(await trailTitle.evaluate(el => getComputedStyle(el).fontWeight),'600');
+    await library.getByRole('heading',{name:'Rikena',exact:true}).waitFor();
+    await mixedLibrary.screenshot({path:shot('admin-unified-library-ipad.png')});
+    await library.getByRole('button',{name:'Lärstigar',exact:true}).click();
+    assert.equal(await library.getByRole('heading',{name:'Rikena',exact:true}).isVisible(),false);
+    await library.getByRole('searchbox').fill('hävarm');
+    const trailRow = library.locator('article').filter({hasText:sample.title});
+    await trailRow.getByRole('link',{name:'Följ upp Klass Testklass'}).waitFor();
+    await trailRow.getByRole('link',{name:'Redigera'}).click();
+    await mixedLibrary.getByRole('link',{name:'‹ Innehåll'}).click();
+    assert.equal(await library.getByRole('searchbox').inputValue(),'hävarm');
+    assert.equal(await library.getByRole('button',{name:'Lärstigar',exact:true}).getAttribute('aria-pressed'),'true');
+    await mixedLibrary.close();
+
     const outsider = await browser.newPage();
     await login(outsider, 'Röd Ek Vind');
     assert.equal(await outsider.getByRole('heading',{name:sample.title}).count(),0);
@@ -257,6 +283,26 @@ async function preview(page) {
     assert.equal(new URL(first.url()).searchParams.get('id'),id);
     await advance(first);
     await advance(first);
+    await first.getByRole('button',{name:'Den kortare'}).waitFor();
+    const home = first.getByRole('link',{name:'Hem',exact:true});
+    const homeTarget = await home.boundingBox();
+    const listenTarget = await first.getByRole('button',{name:'Uppläsning'}).boundingBox();
+    assert.ok(homeTarget.x >= listenTarget.x + listenTarget.width && homeTarget.y === listenTarget.y);
+    assert.ok(homeTarget.width >= 44 && homeTarget.height >= 44);
+    await home.focus();
+    await first.keyboard.press('Enter');
+    await first.getByRole('heading',{name:'Mina uppgifter',exact:true}).waitFor();
+    const resumeLink = card.getByRole('link',{name:'Fortsätt',exact:true});
+    await resumeLink.waitFor();
+    assert.ok(await resumeLink.evaluate(link => {
+        const {left, top, width, height} = link.getBoundingClientRect();
+        return height <= 34 && document.elementFromPoint(left + width / 2, top - 5) === link;
+    }));
+    await first.screenshot({path:shot('pupil-home-mobile.png'),fullPage:true});
+    await first.setViewportSize({width:1280,height:800});
+    await first.screenshot({path:shot('pupil-home-desktop.png'),fullPage:true});
+    await first.setViewportSize({width:390,height:844});
+    await card.getByRole('link',{name:'Fortsätt',exact:true}).click();
     await first.getByRole('button',{name:'Den kortare'}).waitFor();
     assert.equal(await first.getByRole('button',{name:'Nästa',exact:true}).isDisabled(),true);
     const steps = first.getByRole('list',{name:'Arbetsmoment'});

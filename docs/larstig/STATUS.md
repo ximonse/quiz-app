@@ -72,6 +72,14 @@ Lärarvyn visar titel, målgrupp och lektionsmål direkt ovanför momentlistan.
 
 Lärstigar och Dina quiz delar nu en ljus blå–lila bakgrund, rundade paneler och kompakta kortrader i lärargränssnittet. Lärstigars lista visar målgrupp och färgad status. JSON-importen visas när läraren väljer Nytt utkast. Lokalt Chromium-prov omfattar listan, import, redigering, klassutdelning och förhandsgranskning. Fysisk iPad och drift återstår för designändringen.
 
+## Gemensam innehållslista
+
+Quiz och lärstigar visas i Innehåll med gemensam sökning, status, mottagare och datum. Lärstigens tidigare list-URL fungerar fortfarande. Utdelning, granskning och redigering använder befintliga flöden. Det syntetiska webbläsarprovet kontrollerar bland annat typfilter, klassuppföljning och återgång från redigeraren med samma sökning och typfilter. Driftverifiering återstår.
+
+## Hem och Mina uppgifter
+
+**2026-12-04.** Elevvyn har en diskret Hem-länk uppe till höger. Mina uppgifter använder Lärstigens grafiska profil för uppgiftskort, knappar och filter. Uppgiftskorten har något mindre lodrätt mellanrum runt textraderna. Knapparnas synliga yta är kompakt och träffytan går utanför kanten. Pågående uppgifter har blå ton, klara grönt och repetition varmt beige. Ett syntetiskt Chromium-prov kontrollerar tangentbordsnavigation till Mina uppgifter, återupptagning från sparad position och filtrering. Layouten har granskats i mobil- och datorstorlek. Fysisk enhet och drift återstår att verifiera.
+
 ## Uppläsning vid långtryck
 
 **2026-12-04.** Synlig brödtext går att markera med mus även när uppläsningen är på. På pekskärm går texten att markera när uppläsningen är av. Om första pekgesten är ett långt tryck på en text skickas själva texten till talsyntesen när fingret lyfts. Syntetisk lärarförhandsgranskning verifierade markering med mus och rätt text vid emulerad touch. Chrome och Edge bekräftade talstart med webbläsarnas egen talsyntes i ett separat prov på syntetisk text. Fysisk iPad/Safari återstår.

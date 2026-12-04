@@ -181,7 +181,8 @@ $renderImage = static function (array $image) use ($escape): void { ?>
 <body class="larstig"><main class="ls-shell">
 <header class="ls-header"><h1><?= $escape($document['title']) ?></h1>
 <button type="button" class="ls-listen" id="trail-read" aria-label="Uppläsning" aria-pressed="true"><?= $icon('<path d="M3 9v6h4l5 4V5L7 9z"/><path class="ls-sound-on" d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/><path class="ls-sound-off" d="m16 9 6 6m0-6-6 6"/>') ?></button>
-<?php if ($preview): ?><a href="../admin/larstig.php?id=<?= $id ?>">Till utkastet</a><?php endif; ?></header>
+<?php if ($preview): ?><a class="ls-draft-link" href="../admin/larstig.php?id=<?= $id ?>">Till utkastet</a>
+<?php else: ?><a class="ls-home" href="../student/"><?= $icon('<path d="m3 10 9-7 9 7M5 9v12h14V9M10 21v-7h4v7"/>') ?>Hem</a><?php endif; ?></header>
 <?php if ($preview): ?><p>Förhandsgranskning. Du kan hoppa mellan moment och slutföra granskningen vid avslutet.</p><?php endif; ?>
 <ol class="ls-steps" aria-label="Arbetsmoment">
 <?php $start = 0;

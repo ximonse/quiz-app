@@ -8,8 +8,11 @@ if (!isLoggedInAsTeacher()) { header('Location: ../index.php'); exit; }
 header('Cache-Control: no-store');
 $teacher = getCurrentTeacherID();
 $id = is_string($_GET['id'] ?? null) ? $_GET['id'] : null;
-$listParams = array_filter(array_intersect_key($_GET, array_flip(['q', 'status', 'sort'])), 'is_string');
-$listQuery = $listParams ? '?'.http_build_query($listParams) : '';
+$listParams = array_filter(array_intersect_key($_GET, array_flip(['q', 'status', 'sort', 'library', 'kind', 'tag'])), 'is_string');
+$fromLibrary = ($listParams['library'] ?? '') === '1';
+$backParams = $listParams;
+unset($backParams['library']);
+$listQuery = $backParams ? '?'.http_build_query($backParams) : '';
 $creatingDraft = $id === null && (($_GET['new'] ?? null) === '1' || $_SERVER['REQUEST_METHOD'] === 'POST');
 $error = '';
 $row = null;
@@ -53,8 +56,7 @@ try {
         exit;
     }
     if ($id === null) {
-        $trails = trailQuery($db, 'SELECT id,draft,published,draft_revision,archived,created_at,updated_at
-            FROM trails WHERE teacher=? ORDER BY rowid DESC', [$teacher])->fetchAll(PDO::FETCH_ASSOC);
+        $trails = trailTeacherList($db,$teacher);
     }
 } catch (QuizAiError | DomainException $e) {
     http_response_code($e instanceof QuizAiError ? $e->status : 422);
@@ -63,10 +65,9 @@ try {
 $allowed = isset($trails) || $row || ($id === null && isset($db));
 $escape = 'teacherShellEscape';
 function trailAdminStatus(array $trail, string $draftLabel): array {
-    if ($trail['archived']) return ['archived', 'Arkiverad'];
-    if (!$trail['published']) return ['draft', $draftLabel];
-    if ($trail['published'] !== $trail['draft_revision']) return ['changed', 'Publicerad med nytt utkast'];
-    return ['published', 'Publicerad'];
+    $state = trailPublicationState($trail);
+    $labels = ['archived'=>'Arkiverad', 'draft'=>$draftLabel, 'changed'=>'Publicerad med nytt utkast', 'published'=>'Publicerad'];
+    return [$state, $labels[$state]];
 }
 function trailAdminDate(int $timestamp): DateTimeImmutable {
     return (new DateTimeImmutable('@'.$timestamp))->setTimezone(new DateTimeZone('Europe/Stockholm'));
@@ -109,7 +110,7 @@ if ($row && $row['published'] && !$row['archived']) {
 <?php if ($allowed): ?>
 <div class="trail-teacher">
 <?php if ($row): ?>
-    <a class="trail-button trail-back" href="larstig.php<?= $escape($listQuery) ?>">‹ Alla lärstigar</a>
+    <a class="trail-button trail-back" href="<?= ($fromLibrary ? 'dashboard.php' : 'larstig.php').$escape($listQuery) ?>"><?= $fromLibrary ? '‹ Innehåll' : '‹ Alla lärstigar' ?></a>
     <div class="trail-top trail-panel trail-overview">
         <div>
             <h1 id="trail-title"><?= $escape($document['title']) ?></h1>

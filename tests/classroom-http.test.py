@@ -539,8 +539,8 @@ return false;
     check('Glosquiz' in req(teacher,'/admin/class.php?id='+pc)[1],'Assignment from the dashboard never reached the class')
     updated_board=req(teacher,'/admin/dashboard.php')[1]
     gloss_card=re.search(r'<article\b[^>]*data-title="Glosquiz"[^>]*>[\s\S]*?</article>',updated_board)
-    check(gloss_card is not None and 'Utdelat till</span>' in gloss_card.group(0) and
-          '<li>Klass <strong>7D</strong></li>' in gloss_card.group(0),
+    check(gloss_card is not None and followup_link.group(1) in gloss_card.group(0) and
+          'aria-label="Följ upp Klass 7D">7D</a>' in gloss_card.group(0),
           'Glosquiz card lost its assigned class')
     check(req(teacher,'/admin/dashboard.php',form={'action':'assign','content':'quiz:q_gloss','target':'classes:'+pc})[0]==403,'Assigning from the dashboard without CSRF was accepted')
     # Ett publicerat quiz med ogranskade ändringar har fortfarande en levande
@@ -551,7 +551,7 @@ return false;
     staged['q_sort']['pending_document']={'title':'Sorteringsquiz, ny version'}
     (fixture/'data/quizzes.json').write_text(json.dumps(staged,ensure_ascii=False),encoding='utf-8')
     pending_board=req(teacher,'/admin/dashboard.php')[1]
-    check('Ändringar att granska' in pending_board,'Dashboard lost the pending-changes marker')
+    check('data-state="changed">Publicerat + utkast' in pending_board,'Dashboard lost the pending-changes marker')
     check(pending_board.count(blocked)==before_blocked,'A quiz with pending changes was wrongly blocked from being assigned')
     restored=json.loads((fixture/'data/quizzes.json').read_text('utf-8'))
     del restored['q_sort']['pending_document']
