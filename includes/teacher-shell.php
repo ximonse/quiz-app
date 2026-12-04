@@ -29,6 +29,14 @@ function teacherShellSideLinks(string $current): array {
     ];
     return array_merge($perTab[$current] ?? [],[['../index.php?logout=1','Logga ut']]);
 }
+// Etikett vars bredd är reserverad för fetstil. Den aktiva posten är fet, och utan
+// den här reserveringen blev raden några pixlar bredare när man bytte flik, så att
+// alla poster efter den hoppade i sidled. data-label är samma text; CSS ritar den
+// i fet stil, osynlig och utan höjd, och låter den sätta bredden.
+function teacherNavLabel(string $text): string {
+    $safe=teacherShellEscape($text);
+    return '<span class="teacher-nav-label" data-label="'.$safe.'">'.$safe.'</span>';
+}
 function teacherNavigation(string $current, bool $library = false, bool $allowTrailCreation = true): void {
     $hasTrails = (bool)getenv('LARSTIG_DATA_DIR');
     $content = $hasTrails ? ['all'=>'Alla', 'quiz'=>'Quiz', 'trail'=>'Lärstig'] : ['all'=>'Quiz'];
@@ -43,12 +51,12 @@ function teacherNavigation(string $current, bool $library = false, bool $allowTr
         <div class="teacher-kind-pills" role="group" aria-label="Innehåll">
             <?php foreach ($content as $kind => $label): ?>
                 <a href="dashboard.php<?= $kind === 'all' ? '' : '?kind='.$kind ?>"
-                    data-kind="<?= $kind === 'all' ? '' : $kind ?>"<?= $current === $kind ? ' aria-current="page"' : '' ?>><span class="teacher-nav-label"><?= $label ?></span></a>
+                    data-kind="<?= $kind === 'all' ? '' : $kind ?>"<?= $current === $kind ? ' aria-current="page"' : '' ?>><?= teacherNavLabel($label) ?></a>
             <?php endforeach; ?>
         </div>
         <div class="teacher-main-links">
-            <a href="classes.php"<?= $current === 'admin' ? ' aria-current="page"' : '' ?>><span class="teacher-nav-label">Admin</span></a>
-            <a href="followup.php"<?= $current === 'followup' ? ' aria-current="page"' : '' ?>><span class="teacher-nav-label">Uppföljning</span></a>
+            <a href="classes.php"<?= $current === 'admin' ? ' aria-current="page"' : '' ?>><?= teacherNavLabel('Admin') ?></a>
+            <a href="followup.php"<?= $current === 'followup' ? ' aria-current="page"' : '' ?>><?= teacherNavLabel('Uppföljning') ?></a>
         </div>
         <div class="teacher-nav-actions">
             <details class="teacher-nav-menu teacher-tools-menu" data-teacher-menu>

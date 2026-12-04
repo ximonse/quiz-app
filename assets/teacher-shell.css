@@ -316,6 +316,14 @@ body.teacher-content-design:has(.teacher-main-nav) {
 .teacher-main-nav .teacher-nav-label {
   display:flex;align-items:center;gap:5px;padding:1px 8px;border:1px solid transparent;border-radius:7px;
 }
+/* Den aktiva posten är fet. Utan reserverad plats för den feta texten blev raden
+   några pixlar bredare vid byte av flik, så posterna efter den hoppade i sidled.
+   Kopian i ::after ritas fet, utan höjd och osynlig, enbart för att sätta bredden;
+   kolumnriktningen håller den under texten i stället för bredvid. */
+.teacher-main-nav .teacher-nav-label[data-label] {flex-direction:column;gap:0}
+.teacher-main-nav .teacher-nav-label[data-label]::after {
+  content:attr(data-label);font-weight:600;height:0;overflow:hidden;visibility:hidden;pointer-events:none;
+}
 .teacher-main-nav a[aria-current="page"] > .teacher-nav-label {
   color:var(--admin-accent-hover);background:var(--admin-selection);font-weight:600;
 }
