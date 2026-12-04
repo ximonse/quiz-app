@@ -21,4 +21,6 @@ Datum för v0.0 · 2026-12-01.
 | D15 · Visa film i ett stort videolager | Beställt av Simon 2026-12-03 | Drive är filmkälla. Inbäddade filmer öppnas över momentet med en nedtonad bakgrund. Drive-spelaren får extra höjd på smala skärmar för sina reglage. När eleven stänger filmen kommer eleven tillbaka till momentet. |
 | D16 · Datum i lärstigslistan | Byggd lokalt 2026-12-03 | Skapandedatum sparas när utkastet skapas. Ändringsdatum avser ändringar i utkastets innehåll. Äldre poster kan sakna datum. De nya SQLite-kolumnerna är valfria och behåller kompatibiliteten med tidigare kod på schemaversion 3. |
 
+| Quizredigerarnas frågelista | Beställt av Simon 2026-12-04 | Faktaquiz och glosquiz visar en fråga i taget med en numrerad lista till vänster. Frågor kan ordnas innan de sparas för granskning. Vid omordning följer bild och övriga frågefält med utan att publicerad version ändras. Äldre frågestatistik bygger på dåvarande placering. |
+
 [Granskning](ARCHITECTURE_REVIEW.md) · [Tekniska konsekvenser](ARCHITECTURE.md) · [Krav](larstig/V1_SPEC.md)
