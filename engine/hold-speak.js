@@ -37,12 +37,19 @@ function attachLongPress(el, speak) {
     const speakable = e => e.target.closest && e.target.closest('[data-speak]');
     document.addEventListener('pointerdown', e => {
         holdSpokeAt = 0; firstTouchSpeech = null; cancel();
+        if (e.button !== 0 || !e.isPrimary) return;
         const el = speakable(e); if (!el) return;
         start = [e.clientX, e.clientY];
         timer = setTimeout(() => {
             timer = null; holdSpokeAt = Date.now();
-            speakOnHold(e.pointerType, () => {
-                if (el.isConnected && !ttsIsMuted()) speakText(el.dataset.speak, el.dataset.speakLang || 'sv');
+            speakOnHold(e.pointerType, fromTouchRelease => {
+                if (!el.isConnected || ttsIsMuted()) return;
+                const lang = el.dataset.speakLang || 'sv';
+                if (fromTouchRelease && el.closest('.larstig')) {
+                    speakTextFromGesture(el.dataset.speak, lang);
+                } else {
+                    speakText(el.dataset.speak, lang);
+                }
             });
         }, HOLD_SPEAK_MS);
     }, true);
@@ -51,7 +58,10 @@ function attachLongPress(el, speak) {
     document.addEventListener('touchcancel', () => { firstTouchSpeech = null; }, true);
     document.addEventListener('keydown', () => { holdSpokeAt = 0; }, true);
     document.addEventListener('click', e => { if (holdSpokeAt && holdSpeakSwallowsClick()) { holdSpokeAt = 0; e.preventDefault(); e.stopPropagation(); } }, true);
-    document.addEventListener('contextmenu', e => { if (speakable(e)) e.preventDefault(); });
+    document.addEventListener('contextmenu', e => {
+        const el = speakable(e);
+        if (el && getComputedStyle(el).userSelect === 'none') e.preventDefault();
+    });
     function unlockSpeech() {
         if (!('speechSynthesis' in window)) return;
         const silent = new SpeechSynthesisUtterance(' ');
@@ -67,7 +77,7 @@ function attachLongPress(el, speak) {
         firstTouchSpeech = null;
         if (speak) {
             holdSpokeAt = Date.now();
-            speak();
+            speak(true);
         }
     }, {capture: true, once: true, passive: true});
     document.addEventListener('mousedown', () => {

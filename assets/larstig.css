@@ -100,6 +100,19 @@
 .larstig .ls-listen:hover, .larstig .ls-extras summary:hover { background: var(--ls-subtle); }
 .larstig .ls-listen[aria-pressed="true"] .ls-sound-off,
 .larstig .ls-listen[aria-pressed="false"] .ls-sound-on { display: none; }
+.larstig [data-speak]:is(h1, h2, h3, p, li, figcaption, strong) {
+    -webkit-user-select: text;
+    user-select: text;
+}
+@media (pointer: coarse) {
+    .larstig:not([data-read-muted]) [data-speak]:is(h1, h2, h3, p, li, figcaption, strong) {
+        -webkit-user-select: none;
+        user-select: none;
+    }
+}
+.larstig[data-read-muted] [data-speak]:is(h1, h2, h3, p, li, figcaption, strong) {
+    -webkit-touch-callout: default;
+}
 .larstig .ls-extras summary::-webkit-details-marker { display: none; }
 .larstig .ls-extras[open] summary svg path { d: path("M5 12h14"); }
 .larstig .ls-film { margin-bottom: 20px; }

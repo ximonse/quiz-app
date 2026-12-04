@@ -74,6 +74,8 @@ Lärstigar och Dina quiz delar nu en ljus blå–lila bakgrund, rundade paneler 
 
 ## Uppläsning vid långtryck
 
+**2026-12-04.** Synlig brödtext går att markera med mus även när uppläsningen är på. På pekskärm går texten att markera när uppläsningen är av. Om första pekgesten är ett långt tryck på en text skickas själva texten till talsyntesen när fingret lyfts. Syntetisk lärarförhandsgranskning verifierade markering med mus och rätt text vid emulerad touch. Chrome och Edge bekräftade talstart med webbläsarnas egen talsyntes i ett separat prov på syntetisk text. Fysisk iPad/Safari återstår.
+
 **2026-12-03.** Om det första fingertrycket är ett långtryck spelas den berörda texten upp när eleven lyfter fingret. Efter den första pekgesten startar uppläsningen medan fingret hålls kvar. Högtalaren växlar uppläsningen av och på. Lokala Chromium-prov med syntetisk talsyntes verifierade exakt text för långtryck på lektionsmål och startinstruktion, ljudreglaget samt långtryck utan valt svar i Lärstig och Quiz. Faktiskt ljud på fysisk iPad/Safari återstår att verifiera.
 
 ## Lärtext med bild

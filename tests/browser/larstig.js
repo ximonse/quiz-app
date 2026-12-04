@@ -730,6 +730,19 @@ async function preview(page) {
     assert.equal(snapshot.kind,'inline');
     assert.equal(snapshot.item.concept,'Fotosyntes');
     await teacher.goto(fixture.base + '/play/larstig.php?id='+authored.id+'&preview=1');
+    const previewNote = teacher.locator('.ls-opening-note p');
+    const noteBounds = await previewNote.evaluate(element => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        const {left, right, top, height} = range.getClientRects()[0];
+        return {left, right, y: top + height / 2};
+    });
+    await teacher.mouse.move(noteBounds.left + 1, noteBounds.y);
+    await teacher.mouse.down();
+    await teacher.mouse.move(noteBounds.right - 1, noteBounds.y, {steps: 8});
+    await teacher.mouse.up();
+    assert.match(await teacher.evaluate(() => getSelection().toString()), /med att läsa/);
+    await teacher.screenshot({path:shot('larstig-selected-text.png')});
     const touchContext = await browser.newContext({
         hasTouch: true,
         viewport: {width: 390, height: 720},
@@ -746,7 +759,7 @@ async function preview(page) {
         speechSynthesis.getVoices = () => [];
         speechSynthesis.cancel = () => {};
         speechSynthesis.speak = utterance => {
-            if (inTouchRelease) speechAllowed = true;
+            if (inTouchRelease && utterance.text.trim()) speechAllowed = true;
             if (speechAllowed && utterance.text.trim()) window.spoken.push(utterance.text);
         };
     });
@@ -773,6 +786,8 @@ async function preview(page) {
     await touchPreview.waitForFunction(() => window.spoken.length > 1);
     assert.deepEqual(await touchPreview.evaluate(() => window.spoken), [goalText, noteText]);
     await touchInput.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
+    await touchPreview.getByRole('button',{name:'Uppläsning',exact:true}).tap();
+    assert.equal(await openingNote.evaluate(el => getComputedStyle(el).userSelect), 'text');
     await touchContext.close();
     await advance(teacher);
     await advance(teacher,'Växter gör socker av ljus');
