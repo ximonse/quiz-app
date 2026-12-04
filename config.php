@@ -2,10 +2,61 @@
 // Starta output buffering FÖRST för att förhindra headers-problem
 ob_start();
 
-// Sessionshantering
+// Sessionshantering.
+//
+// Lärare loggades ut så fort de lämnade webbläsarfönstret. Ingen kod gjorde det:
+// PHP:s standardkaka saknar livslängd och dör när webbläsaren avslutar sin session,
+// och på delat webbhotell städar andra sajters skräpsamling sessionsfilerna i den
+// gemensamma katalogen. Båda delarna åtgärdas här.
+//
+// Elever rörs inte: deras inloggning har en egen åtta timmars gräns i
+// includes/classroom.php och behåller en kaka som dör med webbläsarsessionen, så att
+// nästa elev på en delad surfplatta inte hamnar i föregående elevs konto.
+define('TEACHER_SESSION_LIFETIME', 30 * 24 * 3600);
+
+function sessionCookieOptions(int $lifetime = 0): array {
+    return [
+        'lifetime' => $lifetime,
+        'path' => '/',
+        'secure' => !empty($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS']) !== 'off',
+        'httponly' => true,
+        // Lax, inte Strict: elevernas QR-länkar är toppnivåanrop från en annan sajt.
+        'samesite' => 'Lax',
+    ];
+}
+
+// Lärarens kaka sätts om vid varje anrop, så att 30 dagarna räknas från senaste besöket.
+// session_regenerate_id() återutfärdar kakan med standardvärden, alltså utan livslängd,
+// så den här måste köras efter varje sådant anrop i ett lärarflöde.
+function rememberTeacherSession(): void {
+    if (headers_sent()) return;
+    // Superadmin är kontot med mest behörighet och behåller en kaka som dör med
+    // webbläsarsessionen.
+    if (!empty($_SESSION['super_admin'])) return;
+    if (empty($_SESSION['teacher_id'])) return;
+    $options = sessionCookieOptions();
+    unset($options['lifetime']);
+    $options['expires'] = time() + TEACHER_SESSION_LIFETIME;
+    setcookie(session_name(), session_id(), $options);
+}
+
 if (session_status() === PHP_SESSION_NONE) {
+    // Egen katalog, spärrad för webben, så att webbhotellets gemensamma städning inte
+    // raderar inloggningarna. Faller tillbaka på PHP:s standard om katalogen saknas
+    // eller inte går att skriva i, t.ex. i testmiljön som pekar ut en egen katalog.
+    $sessionDir = __DIR__ . '/data/sessions';
+    if (is_dir($sessionDir) && is_writable($sessionDir)) {
+        session_save_path($sessionDir);
+    }
+    ini_set('session.gc_maxlifetime', (string)TEACHER_SESSION_LIFETIME);
+    // På värdar där sannolikheten är noll skulle filerna annars ligga kvar för alltid.
+    ini_set('session.gc_probability', '1');
+    ini_set('session.gc_divisor', '100');
+    ini_set('session.use_strict_mode', '1');
+    session_set_cookie_params(sessionCookieOptions());
     session_start();
 }
+rememberTeacherSession();
 
 // Super admin password is loaded from env or config.local.php.
 $super_admin_password = getenv('SUPER_ADMIN_PASSWORD');
