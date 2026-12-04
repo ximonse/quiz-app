@@ -118,6 +118,52 @@ return false;
     teacher_csrf = csrf(teacher, '/index.php')
     status, text, _ = req(teacher, '/index.php', form={'username':'fixture','password':'fixture-pass','csrf_token':teacher_csrf})
     check(status == 200 and 'Klasser' in text, 'Teacher login failed')
+
+    def mcp(method, params=None, key=None):
+        headers = {'Authorization': 'Bearer ' + key} if key else {}
+        status, body, _ = req(teacher, '/api/mcp.php',
+                              payload={'jsonrpc':'2.0','id':1,'method':method,'params':params or {}}, headers=headers)
+        return status, json.loads(body)
+
+    check(mcp('tools/list')[0] == 401, 'MCP accepted a teacher session without a bearer key')
+    check(mcp('tools/list', key='qa_' + '0'*64)[0] == 401, 'MCP accepted an unknown bearer key')
+    status, page, _ = req(teacher, '/admin/ai.php', form={'csrf_token':teacher_csrf,'action':'create',
+                         'label':'Synthetic analytics','scope':'analytics','write':'on'})
+    match = re.search(r'<code class="secret">(qa_[a-f0-9]{64})</code>', page)
+    check(status == 200 and match, 'Admin did not issue an analytics key')
+    analytics_key = match.group(1)
+    token_file = fixture / 'data/ai-tokens.json'
+    tokens = json.loads(token_file.read_text('utf-8'))
+    token_id, record = next(iter(tokens.items()))
+    check(record['scope'] == 'analytics' and record['write'] is False and analytics_key not in token_file.read_text('utf-8'),
+          'Analytics key was writable or its secret was stored')
+    status, initialization = mcp('initialize', {'protocolVersion':'2025-06-18'}, analytics_key)
+    check(status == 200 and initialization['result']['protocolVersion'] == '2025-06-18', 'MCP initialization failed')
+    status, catalog = mcp('tools/list', key=analytics_key)
+    check(status == 200 and {tool['name'] for tool in catalog['result']['tools']} ==
+          {'analytics_quizzes','analytics_quiz_results','analytics_question_stats','analytics_assignments','analytics_assignment_progress'},
+          'Analytics advertised tools outside its scope or missed an analytics tool')
+    _, quizzes = mcp('tools/call', {'name':'analytics_quizzes','arguments':{}}, analytics_key)
+    check(not quizzes['result']['isError'] and 'q_fixture' in json.dumps(quizzes) and 'q_other' not in json.dumps(quizzes),
+          'Analytics MCP list did not isolate the owning teacher')
+    for tool, arguments in [('quiz_create', {}), ('classroom_roster', {}), ('teacher_quiz_results', {}),
+                            ('larstig_list', {}), ('analytics_question_stats', {'id':'q_other'}),
+                            ('analytics_quizzes', {'student_id':'synthetic'})]:
+        status, denied = mcp('tools/call', {'name':tool,'arguments':arguments}, analytics_key)
+        check(status == 200 and denied['result']['isError'] and 'structuredContent' not in denied['result'],
+              'MCP analytics allowed an out-of-scope call: ' + tool)
+    for path in ['/api/ai.php','/api/ai-action.php/quiz_search']:
+        check(req(teacher, path, payload={'tool':'quiz_search','arguments':{}},
+                  headers={'Authorization':'Bearer ' + analytics_key})[0] == 403,
+              'Analytics bearer escaped into a Quiz-only endpoint')
+    _, page, _ = req(teacher, '/admin/ai.php', form={'csrf_token':teacher_csrf,'action':'create',
+                     'label':'Synthetic Quiz key','scope':'quiz'})
+    quiz_key = re.search(r'<code class="secret">(qa_[a-f0-9]{64})</code>', page).group(1)
+    _, denied = mcp('tools/call', {'name':'analytics_quizzes','arguments':{}}, quiz_key)
+    check(denied['result']['isError'], 'A Quiz key was allowed to use the analytics scope')
+    req(teacher, '/admin/ai.php', form={'csrf_token':teacher_csrf,'action':'revoke','id':token_id})
+    check(mcp('tools/list', key=analytics_key)[0] == 401, 'A revoked analytics key still worked')
+
     for diagnostic in ['test-upload.php', 'test-error.php', 'test-stats.php']:
         check(req(client(), '/' + diagnostic)[0] == 410, 'Public diagnostic is available: ' + diagnostic)
     # A valid raster named .php must be stored as a raster, never with its supplied suffix.
