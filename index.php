@@ -10,7 +10,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // Kolla super admin
     if ($username === 'superadmin' && $password === SUPER_ADMIN_PASSWORD) {
         session_regenerate_id(true);
-        unset($_SESSION['pupil']);
+        // Rensa de andra rollerna: ett kvarglömt teacher_id skulle annars följa med.
+        unset($_SESSION['pupil'], $_SESSION['teacher_id'], $_SESSION['teacher_name']);
         $_SESSION['super_admin'] = true;
         header('Location: super-admin.php');
         exit;
@@ -23,7 +24,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $teacher['active'] &&
             password_verify($password, $teacher['password_hash'])) {
             session_regenerate_id(true);
-            unset($_SESSION['pupil']);
+            // Rensa de andra rollerna. Ett kvarglömt super_admin skulle dessutom hindra
+            // den långlivade lärarkakan, eftersom superadmin håller en sessionskaka.
+            unset($_SESSION['pupil'], $_SESSION['super_admin']);
             $_SESSION['teacher_id'] = $tid;
             $_SESSION['teacher_name'] = $teacher['name'];
             // session_regenerate_id() ovan återutfärdade kakan utan livslängd.

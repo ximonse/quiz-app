@@ -45,7 +45,7 @@ if (session_status() === PHP_SESSION_NONE) {
     // raderar inloggningarna. Faller tillbaka på PHP:s standard om katalogen saknas
     // eller inte går att skriva i, t.ex. i testmiljön som pekar ut en egen katalog.
     $sessionDir = __DIR__ . '/data/sessions';
-    if (is_dir($sessionDir) && is_writable($sessionDir) && !ini_get('session.save_path')) {
+    if (is_dir($sessionDir) && is_writable($sessionDir)) {
         session_save_path($sessionDir);
     }
     ini_set('session.gc_maxlifetime', (string)TEACHER_SESSION_LIFETIME);
