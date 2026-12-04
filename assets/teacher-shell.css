@@ -78,7 +78,7 @@ body.teacher-workflow{background:#f3f5f8;color:#1f2937;font:16px/1.45 system-ui,
 .teacher-workflow .workflow-heading{
   display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;margin-bottom:8px;
 }
-.teacher-workflow .workflow-heading h2{margin:0;font-size:20px;font-weight:700;letter-spacing:-.015em}
+.teacher-workflow .workflow-heading h2{margin:0;font-size:20px;font-weight:600;letter-spacing:-.015em}
 .teacher-workflow #quiz-count{margin-left:4px;font-weight:500;font-size:14px}
 .teacher-workflow .workflow-toolbar,.teacher-workflow .workflow-assign-controls{
   display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-bottom:8px;
@@ -92,7 +92,7 @@ body.teacher-workflow{background:#f3f5f8;color:#1f2937;font:16px/1.45 system-ui,
 .teacher-workflow .workflow-item{border-top:1px solid #e0e5ed;padding:7px 0}
 .teacher-workflow .workflow-row{display:flex;align-items:center;justify-content:space-between;gap:8px 18px}
 .teacher-workflow .workflow-info{min-width:0}
-.teacher-workflow .workflow-info h3{margin:0;font-size:16px;font-weight:650;line-height:1.35;overflow-wrap:anywhere}
+.teacher-workflow .workflow-info h3{margin:0;font-size:16px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
 .teacher-workflow .workflow-meta,.teacher-workflow .workflow-muted{color:#526176;font-size:14px}
 .teacher-workflow .workflow-meta{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 9px}
 .teacher-workflow .workflow-actions{display:flex;align-items:center;flex-wrap:wrap;gap:3px 9px;flex-shrink:0}
@@ -235,3 +235,111 @@ body.teacher-content-design {
 
 .teacher-workflow .workflow-tag-filter{display:flex;align-items:center;gap:8px;max-width:100%}
 .teacher-workflow #tag-select{width:12rem;min-width:0;max-width:100%;text-overflow:ellipsis}
+/* Shared application navigation. Workspace headings and actions sit below it. */
+:is(body:has(.teacher-main-nav),body.admin-profile) {
+  --admin-bg:#f4f1ea;
+  --admin-paper:#fff;
+  --admin-ink:#1c1917;
+  --admin-muted:#51493f;
+  --admin-line:#ded8cc;
+  --admin-accent:#1d5b4e;
+  --admin-accent-hover:#16483d;
+  --admin-selection:#e8f2ee;
+  --admin-shadow:0 6px 12px -8px #2c201933;
+  --bg-from:var(--admin-bg);--bg-to:var(--admin-bg);
+  --bg:var(--admin-bg);--paper:var(--admin-paper);--ink:var(--admin-ink);--muted:var(--admin-muted);
+  --accent:var(--admin-accent);--blue:var(--admin-accent);--line:var(--admin-line);--shadow:var(--admin-shadow);
+}
+@media screen {
+  :is(body:has(.teacher-main-nav),body.admin-profile) {background:var(--admin-bg);color:var(--admin-ink);}
+  body > .teacher-main-workspace:has(.teacher-main-nav) {
+    box-sizing:border-box;width:min(100%,1152px);max-width:1152px;margin-inline:auto;
+    padding:12px clamp(10px,2.4vw,24px) 24px;
+  }
+}
+:is(body:has(.teacher-main-nav),body.admin-profile) :is(h1,h2,h3) {font-weight:600}
+:is(body:has(.teacher-main-nav),body.admin-profile) th[data-sort] {font-weight:600}
+body:has(.teacher-main-nav) :is(.panel,.workflow-panel,.trail-panel,.question-card) {
+  background:var(--admin-paper);border-color:var(--admin-line);box-shadow:var(--admin-shadow);
+}
+body.teacher-content-design:has(.teacher-main-nav) {
+  --content-primary:var(--admin-accent);--content-primary-hover:var(--admin-accent-hover);
+  --content-border:var(--admin-line);--content-card:#faf9f6;--content-shadow:var(--admin-shadow);
+}
+.classroom:has(.teacher-main-nav) a:not(.teacher-main-nav *, .button) {color:var(--admin-accent)}
+.classroom:has(.teacher-main-nav) form button:not(.secondary,.teacher-sort-heading),
+.classroom:has(.teacher-main-nav) .button:not(.secondary) {
+  border-color:var(--admin-accent);background:var(--admin-accent);color:#fff;
+}
+.admin-profile :is(.bg-blue-500,.bg-blue-600,.bg-green-500,.bg-green-600) {
+  background-color:var(--admin-accent);
+}
+.admin-profile :is(.bg-blue-500,.bg-blue-600,.bg-green-500,.bg-green-600):hover {
+  background-color:var(--admin-accent-hover);
+}
+.teacher-main-nav[aria-label] {
+  display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;
+  margin:0 0 12px;padding:2px 10px;border:1px solid var(--admin-line);border-radius:12px;
+  background:var(--admin-paper);color:var(--admin-ink);font:14px/1.35 Inter,system-ui,sans-serif;
+}
+.teacher-main-nav .teacher-brand {font-weight:600;white-space:nowrap}
+.teacher-main-nav :is(.teacher-kind-pills,.teacher-main-links,.teacher-nav-actions) {
+  display:flex;align-items:center;gap:3px;flex-shrink:0;
+}
+.teacher-main-nav .teacher-kind-pills {position:relative;isolation:isolate;padding-inline:2px}
+.teacher-main-nav .teacher-kind-pills::before {
+  content:"";position:absolute;z-index:-1;inset:50% 0 auto;height:26px;
+  transform:translateY(-50%);border-radius:9px;background:var(--admin-bg);pointer-events:none;
+}
+.teacher-main-nav .teacher-nav-actions {margin-inline-start:auto;gap:5px}
+/* The inner label controls the visible height. Touch rules apply to the control around it. */
+.teacher-main-nav :is(a,summary,button) {
+  box-sizing:border-box;display:flex;align-items:center;min-height:28px;padding:0;
+  border:0;border-radius:7px;background:none;color:inherit;font:inherit;text-decoration:none;white-space:nowrap;
+}
+.teacher-main-nav .teacher-nav-label {
+  display:flex;align-items:center;gap:5px;padding:1px 8px;border:1px solid transparent;border-radius:7px;
+}
+.teacher-main-nav a[aria-current="page"] > .teacher-nav-label {
+  color:var(--admin-accent-hover);background:var(--admin-selection);font-weight:600;
+}
+.teacher-main-nav :is(a,summary,button):focus-visible {outline:2px solid var(--admin-accent);outline-offset:1px}
+.teacher-main-nav :is(a,button):hover > .teacher-nav-label {background:var(--admin-selection)}
+.teacher-main-nav details.teacher-nav-menu {position:relative;margin:0}
+.teacher-main-nav .teacher-nav-menu summary {list-style:none;cursor:pointer}
+.teacher-main-nav .teacher-nav-menu summary::-webkit-details-marker {display:none}
+.teacher-main-nav .teacher-nav-menu summary > .teacher-nav-label {background:var(--admin-bg);border-color:var(--admin-line)}
+.teacher-main-nav .teacher-create-menu summary > .teacher-nav-label {
+  background:var(--admin-accent);color:white;border-color:var(--admin-accent);font-weight:600;
+}
+.teacher-main-nav .teacher-create-menu summary:hover > .teacher-nav-label {background:var(--admin-accent-hover)}
+.teacher-main-nav .teacher-nav-options {
+  position:absolute;z-index:45;inset:calc(100% + 5px) 0 auto auto;min-width:max-content;
+  padding:4px;border:1px solid var(--admin-line);border-radius:8px;background:var(--admin-paper);box-shadow:var(--admin-shadow);
+}
+.teacher-main-nav .teacher-nav-options button {
+  width:100%;text-align:left;
+}
+.teacher-main-nav .teacher-nav-options .teacher-nav-label {width:100%}
+body:has(.teacher-main-nav) .teacher-shell {
+  background:none;border:0;border-radius:0;box-shadow:none;margin:0 0 10px;
+}
+body:has(.teacher-main-nav) .teacher-shell .teacher-shell-top {padding:0}
+body:has(.teacher-main-nav) .teacher-shell h1 {font-size:22px;font-weight:600}
+
+th[data-sort] button.teacher-sort-heading, .library-sort-heading {
+  appearance:none;display:block;width:100%;min-height:28px;border:0;border-radius:0;padding:0;background:none;color:inherit;
+  font:inherit;text-align:inherit;cursor:pointer;
+}
+.library-sort-heading {font-weight:600}
+th[data-sort][aria-sort="ascending"] > button::after,.library-column[data-direction="asc"] > button::after {content:" ↑"}
+th[data-sort][aria-sort="descending"] > button::after,.library-column[data-direction="desc"] > button::after {content:" ↓"}
+@media (max-width:660px) {
+  .teacher-main-nav .teacher-brand {display:none}
+  .teacher-main-nav[aria-label] {column-gap:5px;padding-inline:5px}
+  .teacher-main-nav :is(a,summary), .teacher-main-nav .teacher-nav-options button {min-height:44px}
+}
+@media (pointer:coarse) {
+  .teacher-main-nav :is(a,summary), .teacher-main-nav .teacher-nav-options button {min-height:44px}
+  th[data-sort] button.teacher-sort-heading, .library-sort-heading {min-height:44px}
+}

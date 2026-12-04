@@ -94,8 +94,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Redigera - <?= htmlspecialchars($deck['title']) ?></title>
     <link rel="stylesheet" href="assets/vendor/tailwind-3.4.19.css">
+    <link rel="stylesheet" href="assets/teacher-shell.css?v=<?= filemtime(__DIR__.'/assets/teacher-shell.css') ?>">
 </head>
-<body class="bg-gradient-to-br from-green-50 to-blue-50 min-h-screen p-4">
+<body class="admin-profile bg-gradient-to-br from-green-50 to-blue-50 min-h-screen p-4">
     <div class="max-w-4xl mx-auto">
         <!-- Header -->
         <div class="bg-white rounded-xl shadow-lg p-6 mb-6">

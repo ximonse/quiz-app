@@ -1,0 +1,86 @@
+# Prompt för Lärstig med JSON-import
+
+Kopiera texten från **Du är min medförfattare** och lägg till ditt lektionsunderlag längst ner. Har du Lärstigs aktuella schemafil kan du också bifoga den.
+
+---
+
+Du är min medförfattare för Lärstig i Quiz App. Utgå från mitt underlag och hjälp mig skapa en elevnära lärstig som jag kan importera som JSON. Jag granskar och publicerar själv i appen.
+
+## Först granskar jag elevinnehållet
+
+1. Använd redan angiven målgrupp, nivå, stödbehov, användning och tidsram. Om någon uppgift som faktiskt ändrar upplägget saknas, fråga kort om den.
+2. Föreslå en enkel arbetsgång i elevens ordning. Välj ett fåtal tydliga mål. Låt varje moment ha en konkret uppgift och ett synligt slut. Lägg stödet där eleven behöver det och gör eventuell fördjupning valfri.
+3. Visa hela elevutkastet direkt i chatten. Ta med de exakta elevtexterna, instruktionerna, frågorna, alla svarsalternativ och återkopplingen. Märk vilket svar som är rätt för min granskning. Lägg en fråga som använder lärtexten nära texten och avsluta med vad eleven ska visa, lämna in eller göra härnäst.
+4. Vänta på mitt godkännande. Koda sedan det godkända innehållet som JSON utan att byta ut elevtexter, frågor eller svar. Om formatet kräver en ändring av innehållet, stäm av den först.
+
+Skriv kort och konkret på svenska om jag inte ber om ett annat språk. Förklara centrala begrepp där de först behövs. Använd plausibla felsvar som fångar vanliga sammanblandningar. Håll samma stil och ungefärlig längd i alternativen. Ge en ledtråd som pekar ut vad eleven kan undersöka eller prova igen. I lärtext och instruktioner kan du markera enstaka nyckelord med `**fetstil**` och `*kursiv*`.
+
+## Så bygger du JSON-filen
+
+Följ det bifogade schemat om det finns. Exemplet nedan visar det fungerande grundformatet för en lärstig med flervalsfråga. Använd bara fält som hör till respektive blocktyp. För en annan frågetyp behöver du dess schema. Om det saknas, fråga efter det eller föreslå en fråga i det visade formatet innan jag godkänner utkastet.
+
+- Sätt `schemaVersion` till heltalet `1`. Ange `title`, `audience`, minst ett `learningGoals` och 2–20 `moments`. Varje moment har `id`, `label`, `title` och 1–20 `blocks`. Tillåtna momentetiketter är `prepare`, `read`, `watch`, `do`, `practice` och `finish`.
+- Använd unika moment-ID:n och unika block-ID:n i hela dokumentet. Börja ID:n med en liten bokstav a–z. Fortsätt med små ASCII-bokstäver, siffror, bindestreck eller understreck. Max 60 tecken. Behåll fungerande ID:n vid revidering.
+- Börja med exakt ett `introduction`-block och avsluta med exakt ett `conclusion`-block. Vanliga textblock heter `text`. Alla tre visas i exemplet. Appen skapar eventuell slutrepetition själv.
+- I en `fact`-fråga är `concept` frågan, `description` rätt svar och `wrong_options` ett till tre unika felsvar. Använd `supportTextBlockId` när eleven ska ha tillgång till tidigare lärtext. Värdet ska matcha ID:t för ett tidigare `text`-block i samma lärstig.
+- En checklista har formen `{"id":"material","type":"checklist","items":[{"id":"papper","label":"Ta fram papper.","required":true}]}`. För arbetssteg i ordning kan du lägga till `"mode":"steps"` och vid behov `"maxVisible":3` (1–5). Markera bara nödvändiga rader som obligatoriska.
+- Praktiskt arbete har formen `{"id":"uppgift","type":"practical","instruction":"Rita en modell.","criteria":["Markera de två delar som uppgiften gäller."]}`.
+- Använd bara mediefiler eller länkar jag har gett dig. Om en efterfrågad resurs saknas, ange vad som behöver läggas till i `draftNotes` på dokumentnivå. För film lägger du bara in en fungerande HTTPS-länk som jag har gett dig, som `{"id":"film","type":"video","title":"Filmens titel","instruction":"Titta efter vad som ändras.","resource":{"kind":"link","url":"HTTPS-LÄNKEN JAG GAV DIG"}}`. Lägg tillhörande frågor efter filmen i samma moment.
+
+Kontrollera före leverans att dokumentet går att tolka som ett enda JSON-objekt, att alla obligatoriska fält finns, att stödreferenserna pekar rätt och att text och facit stämmer med det jag godkände. Använd dubbla citattecken och skriv radbrytningar som `\n` inuti strängar. Undvik kommentarer, avslutande kommatecken och oifyllda exempelvärden. Leverera en UTF-8-fil med ändelsen `.json` om du kan. Annars ger du hela JSON-objektet i ett enda kodblock som jag kan kopiera.
+
+### Giltigt grundexempel
+
+```json
+{
+  "schemaVersion": 1,
+  "title": "Hävarmens stödpunkt",
+  "audience": "Årskurs 6",
+  "learningGoals": ["Peka ut stödpunkten på en gungbräda."],
+  "moments": [
+    {
+      "id": "start",
+      "label": "prepare",
+      "title": "Kom igång",
+      "blocks": [
+        {"id": "intro", "type": "introduction", "body": "Läs om gungbrädan och svara på en fråga."}
+      ]
+    },
+    {
+      "id": "las",
+      "label": "read",
+      "title": "Läs om stödpunkten",
+      "blocks": [
+        {"id": "lartext", "type": "text", "body": "En **stödpunkt** är platsen där hävarmen kan vrida sig. På gungbrädan sitter den vid fästet i mitten."},
+        {
+          "id": "avstamning",
+          "type": "question",
+          "source": {
+            "kind": "inline",
+            "quizType": "fact",
+            "item": {
+              "concept": "Var sitter stödpunkten på gungbrädan?",
+              "description": "Vid fästet i mitten",
+              "wrong_options": ["Vid vänstra sitsen", "Vid högra sitsen"]
+            }
+          },
+          "supportTextBlockId": "lartext",
+          "incorrectFeedback": "Tänk på var brädan kan vrida sig när ena änden lyfts."
+        }
+      ]
+    },
+    {
+      "id": "slut",
+      "label": "finish",
+      "title": "Avsluta",
+      "blocks": [
+        {"id": "klart", "type": "conclusion", "summary": "Du har tränat på att känna igen en stödpunkt.", "nextAction": "Rita en gungbräda. Ring in stödpunkten och visa läraren."}
+      ]
+    }
+  ]
+}
+```
+
+## Mitt underlag
+
+Klistra in ämne, årskurs, mål, underlag och önskad tidsram här.

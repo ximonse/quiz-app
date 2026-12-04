@@ -1,8 +1,13 @@
 <?php
 require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../includes/teacher-shell.php';
-require_once __DIR__ . '/../ai/auth.php';
+header('Cache-Control: no-store');
 if (!isLoggedInAsTeacher()) { header('Location: ../index.php'); exit; }
+if (!teacherCanManageAiConnections()) {
+    http_response_code(403);
+    exit('Du saknar behörighet till AI-anslutningar.');
+}
+require_once __DIR__ . '/../ai/auth.php';
 $teacherId=getCurrentTeacherID(); $secret=null; $error='';
 try {
     if ($_SERVER['REQUEST_METHOD']==='POST') {
@@ -17,7 +22,6 @@ try {
     }
     $tokens=array_filter(aiRead(aiTokenFile()),fn($token)=>$token['teacher_id']===$teacherId);
 } catch (QuizAiError $e) { $error=$e->getMessage(); $tokens=[]; }
-header('Cache-Control: no-store');
 function aiEscape($value) { return htmlspecialchars((string)$value,ENT_QUOTES,'UTF-8'); }
 ?>
 <!doctype html>
@@ -30,13 +34,13 @@ function aiEscape($value) { return htmlspecialchars((string)$value,ENT_QUOTES,'U
 <style>
 body{font:16px/1.55 system-ui;background:#f5f7fb;color:#172033;margin:0}
 main{max-width:760px;margin:auto;padding:24px}
-section{background:white;border:1px solid #dce2ec;border-radius:12px;padding:20px;margin:18px 0}
+section{background:white;border:1px solid var(--admin-line);border-radius:12px;padding:20px;margin:18px 0}
 h1,h2{line-height:1.25}h2{margin-top:0}
 input[type=text]{padding:10px;border:1px solid #aab6c8;border-radius:6px;width:min(95%,480px)}
-button{padding:10px 16px;background:#245bb2;color:white;border:0;border-radius:6px;cursor:pointer}
-button:hover{background:#194685}button:focus-visible,a:focus-visible{outline:3px solid #f7b53b;outline-offset:2px}
+button{padding:10px 16px;background:var(--admin-accent);color:white;border:0;border-radius:6px;cursor:pointer}
+button:hover{background:var(--admin-accent-hover)}button:focus-visible,a:focus-visible{outline:3px solid #f7b53b;outline-offset:2px}
 code{overflow-wrap:anywhere}label{display:block;margin:12px 0}li{margin:10px 0}
-pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f4f9;border:1px solid #dce2ec;border-radius:8px;padding:14px;font:14px/1.5 ui-monospace,monospace}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f4f9;border:1px solid var(--admin-line);border-radius:8px;padding:14px;font:14px/1.5 ui-monospace,monospace}
 .note{background:#fff7df;border-left:4px solid #d99800;padding:12px 14px;border-radius:4px}
 .error{color:#a31919}.secret{display:block;background:#f1f4f9;padding:12px;border-radius:6px}
 </style>

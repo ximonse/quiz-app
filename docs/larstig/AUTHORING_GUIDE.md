@@ -30,6 +30,10 @@ Version 1 accepteras uttryckligen. Okända versioner och blocktyper avvisas med 
 
 Hävarmsexemplet visar sju författade moment och en åttonde arbetsfas när repetition behöver genereras. Illustrationer och film har avsiktligt inga uppdiktade resurslänkar.
 
+## Skapa JSON utan MCP
+
+Använd [prompten för JSON-import](JSON_PROMPT.md). Klistra in det godkända JSON-objektet under Skapa → Lärstig → Redigera JSON och spara utkastet. Elevens brödtext kan innehålla `**fetstil**`, `*kursiv*` och radbrytningar.
+
 ## Åtkomst via MCP
 
 Använd `larstig_upload_image` för att ladda upp en bild med Lärstig-nyckeln. Lägg filnamnet från svaret och en alt-text i utkastet där bildreferenser stöds. Varje lyckad uppladdning skapar en bildfil som ägs av läraren.

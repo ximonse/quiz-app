@@ -26,7 +26,8 @@
 .larstig h1, .larstig h2, .larstig h3 { margin: 0 0 12px; line-height: 1.25; letter-spacing: -.02em; font-weight: 500; }
 .larstig #moment, .larstig .ls-question-prompt { font-family: Georgia, "Times New Roman", serif; }
 .larstig #moment { font-size: clamp(1.8rem, 3.8vw, 2.45rem); }
-.larstig p { margin: 0 0 12px; max-width: 68ch; white-space: pre-line; }
+.larstig p { margin: 0 0 12px; max-width: 68ch; }
+.larstig :is(p, .ls-card li, .ls-card figcaption, #trail-materials label) { white-space: pre-line; }
 .larstig a { color: #315d82; }
 .larstig .ls-card { padding: clamp(16px, 3vw, 28px); border: 1px solid var(--border); border-radius: 10px; background: var(--ls-surface); }
 .larstig .ls-muted { color: var(--ls-muted); font-size: .875rem; }

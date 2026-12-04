@@ -121,9 +121,9 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
     <link rel="stylesheet" href="../assets/studio-library-layout.css?v=<?= filemtime(__DIR__ . '/../assets/studio-library-layout.css') ?>">
 </head>
 <body class="studio-view studio-library min-h-screen flex flex-col text-[13.5px] leading-snug">
-<main class="studio-library-frame w-full max-w-6xl mx-auto px-3 sm:px-5 pt-3 pb-8 flex-1">
+<main class="teacher-main-workspace studio-library-frame w-full max-w-6xl mx-auto px-3 sm:px-5 pt-3 pb-8 flex-1">
 
-    <?php studioBar('library'); ?>
+    <?php studioBar('library', !$trailError); ?>
 
     <!-- Info-modal: hjälp för att komma igång -->
     <div id="info-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" onclick="if (event.target === this) toggleInfoModal()">
@@ -181,32 +181,14 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
 
 
     <!-- Teacher content library -->
-    <div class="flex items-center justify-between gap-3 mb-2.5">
-        <h1 id="library-title" class="text-xl sm:text-2xl font-bold tracking-tight text-stone-900">Innehåll</h1>
-        <?php if ($trailConfigured): ?>
-        <details class="menu relative shrink-0" data-more>
-            <summary class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-pine-600 hover:bg-pine-700 shadow-2xs transition-colors select-none cursor-pointer"><?= studioIcon('plus') ?> Skapa nytt <?= studioIcon('chevron') ?></summary>
-            <div class="menu-items absolute right-0 mt-1.5 w-44 p-1 rounded-xl bg-white border border-sand-200 shadow-lg z-30 space-y-0.5">
-                <a href="create.php">Nytt quiz</a>
-                <?php if (!$trailError): ?><a href="larstig.php?new=1&amp;library=1#trail-editor-form" data-library-link>Ny lärstig</a><?php endif; ?>
-            </div>
-        </details>
-        <?php else: ?><a href="create.php" class="workflow-primary">Skapa quiz</a><?php endif; ?>
-    </div>
+    <h1 id="library-title" class="text-xl sm:text-2xl font-bold tracking-tight text-stone-900 mb-2.5">Innehåll</h1>
     <?php if ($trailError): ?><p role="status" class="mb-2 text-sm text-gray-700"><?= $e($trailError) ?></p><?php endif; ?>
     <section class="bg-white rounded-xl border border-sand-200 shadow-xs overflow-visible" aria-label="Ditt innehåll">
         <div class="px-3 py-2.5 border-b border-sand-200 bg-sand-50/70 rounded-t-xl flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
-            <?php if ($trailConfigured): ?>
-            <div class="library-types inline-flex items-center p-0.5 rounded-lg bg-sand-200/85 border border-sand-300/70 self-start shrink-0" role="group" aria-label="Innehållstyp">
-                <button type="button" data-kind="" aria-pressed="false" class="px-2.5 py-1 rounded-md text-xs font-medium text-stone-600 hover:text-stone-900 transition-all aria-[pressed=true]:bg-white aria-[pressed=true]:text-stone-900 aria-[pressed=true]:font-semibold aria-[pressed=true]:shadow-2xs">Alla</button>
-                <button type="button" data-kind="quiz" aria-pressed="true" class="px-2.5 py-1 rounded-md text-xs font-medium text-stone-600 hover:text-stone-900 transition-all aria-[pressed=true]:bg-white aria-[pressed=true]:text-stone-900 aria-[pressed=true]:font-semibold aria-[pressed=true]:shadow-2xs">Quiz</button>
-                <button type="button" data-kind="trail" aria-pressed="false" class="px-2.5 py-1 rounded-md text-xs font-medium text-stone-600 hover:text-stone-900 transition-all aria-[pressed=true]:bg-white aria-[pressed=true]:text-stone-900 aria-[pressed=true]:font-semibold aria-[pressed=true]:shadow-2xs">Lärstigar</button>
-            </div>
-            <?php endif; ?>
-            <div class="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-1.5 flex-1 lg:justify-end">
+            <div class="library-filter-controls">
                 <?php if ($myQuizzes || $trails): ?>
                 <label for="search-input" class="sr-only"><?= $trailConfigured ? 'Sök innehåll' : 'Sök quiz' ?></label>
-                <span class="relative col-span-2 sm:w-52"><?= studioIcon('search','w-3.5 h-3.5 text-stone-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none') ?><input type="search" id="search-input" oninput="filterQuizzes()" placeholder="Sök titel, ämne, etikett …" class="w-full pl-8 pr-2.5 py-1 rounded-lg border border-sand-300 bg-white text-xs text-stone-900 placeholder:text-stone-400 focus:border-pine-600 focus:ring-2 focus:ring-pine-600/15 focus:outline-none"></span>
+                <span class="relative col-span-2 sm:w-52"><?= studioIcon('search','w-3.5 h-3.5 text-stone-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none') ?><input type="search" id="search-input" oninput="filterQuizzes()" placeholder="Sök titel, ämne, tagg" class="w-full pl-8 pr-2.5 py-1 rounded-lg border border-sand-300 bg-white text-xs text-stone-900 placeholder:text-stone-400 focus:border-pine-600 focus:ring-2 focus:ring-pine-600/15 focus:outline-none"></span>
                 <div class="min-w-0"><label for="status-select" class="sr-only">Status</label>
                 <select id="status-select" onchange="filterQuizzes()" class="w-full px-2.5 py-1 rounded-lg border border-sand-300 bg-white text-xs text-stone-800 focus:border-pine-600 focus:ring-2 focus:ring-pine-600/15 focus:outline-none cursor-pointer">
                     <option value="">Alla statusar</option>
@@ -215,12 +197,17 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
                 <div class="col-span-2 sm:col-span-1 order-4 min-w-0"><label for="sort-select" class="sr-only">Sortera</label>
                 <select id="sort-select" onchange="sortQuizzes()" class="w-full px-2.5 py-1 rounded-lg border border-sand-300 bg-white text-xs text-stone-800 focus:border-pine-600 focus:ring-2 focus:ring-pine-600/15 focus:outline-none cursor-pointer">
                     <option value="updated-desc">Senast ändrade</option>
+                    <option value="updated-asc">Tidigast ändrade</option>
                     <option value="created-desc">Nyast först</option>
                     <option value="created-asc">Äldst först</option>
                     <option value="title-asc">Titel A-Ö</option>
                     <option value="title-desc">Titel Ö-A</option>
                     <option value="type">Typ</option>
                     <option value="subject">Ämne</option>
+                    <option value="status-asc">Status A–Ö</option>
+                    <option value="status-desc">Status Ö–A</option>
+                    <option value="recipients-desc">Flest utdelningar</option>
+                    <option value="recipients-asc">Minst utdelningar</option>
                 </select></div>
                 <?php if ($tagOptions): ?>
                 <div class="workflow-tag-filter order-3 min-w-0">
@@ -239,7 +226,13 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
         <?php if (!$myQuizzes && !$trails): ?>
             <p class="text-sm text-gray-700">Här visas innehållet du skapar.</p>
         <?php else: ?>
-        <div class="hidden md:grid library-layout items-center gap-3 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-stone-500 border-b border-sand-200 bg-sand-50/40" aria-hidden="true"><span>Titel &amp; innehåll</span><span>Status</span><span>Utdelad till</span><span class="hidden lg:block">Ändrad</span><span class="text-right">Åtgärder</span></div>
+        <div class="hidden md:grid library-layout items-center gap-3 px-3.5 py-1.5 text-[11px] font-bold text-stone-500 border-b border-sand-200 bg-sand-50/40">
+            <span class="library-column"><button type="button" class="library-sort-heading" data-library-sort="title" data-sort-first="asc">Titel &amp; innehåll</button></span>
+            <span class="library-column"><button type="button" class="library-sort-heading" data-library-sort="status" data-sort-first="asc">Status</button></span>
+            <span class="library-column"><button type="button" class="library-sort-heading" data-library-sort="recipients" data-sort-first="desc">Utdelad till</button></span>
+            <span class="library-column hidden lg:block"><button type="button" class="library-sort-heading" data-library-sort="updated" data-sort-first="desc">Ändrad</button></span>
+            <span class="text-right">Åtgärder</span>
+        </div>
         <div id="quiz-list" class="divide-y divide-sand-200/80">
             <?php foreach ($myQuizzes as $quiz):
                 $storedQuiz=$quiz; $quiz=aiEffectiveQuiz($quiz);
@@ -262,7 +255,7 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
                 $playUrl = '../play/index.php?id=' . urlencode($quiz['id']);
             ?>
             <article class="library-record px-3.5 py-2 hover:bg-sand-50/90 transition-colors md:grid library-layout md:items-center md:gap-3" data-content="quiz:<?= $e($quiz['id']) ?>" data-assigned="<?= $e(json_encode(array_keys($assignedTo['quiz'][$quiz['id']] ?? []))) ?>"
-                 data-kind="quiz" data-state="<?= $state ?>" data-created="<?= $created ?>" data-updated="<?= $updated ?>"
+                 data-kind="quiz" data-state="<?= $state ?>" data-status-label="<?= $e($stateLabels[$state]) ?>" data-recipients="<?= count($reachedNames) ?>" data-created="<?= $created ?>" data-updated="<?= $updated ?>"
                  data-title="<?= htmlspecialchars($quiz['title']) ?>"
                  data-type="<?= $e($type) ?>"
                  data-subject="<?= $subject ?>"
@@ -322,7 +315,7 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
                 $recipients = array_values($assignedTo['trail'][$trail['id']] ?? []);
                 $trailMeta = array_filter(['Lärstig',$document['theme'] ?? '',$document['audience'] ?? '',count($document['moments'] ?? []).' moment']);
             ?>
-            <article class="library-record px-3.5 py-2 hover:bg-sand-50/90 transition-colors md:grid library-layout md:items-center md:gap-3" data-content="trail:<?= $e($trail['id']) ?>" data-assigned="<?= $e(json_encode(array_keys($assignedTo['trail'][$trail['id']] ?? []))) ?>" data-kind="trail" data-state="<?= $state ?>" data-created="<?= $created ?>" data-updated="<?= $updated ?>"
+            <article class="library-record px-3.5 py-2 hover:bg-sand-50/90 transition-colors md:grid library-layout md:items-center md:gap-3" data-content="trail:<?= $e($trail['id']) ?>" data-assigned="<?= $e(json_encode(array_keys($assignedTo['trail'][$trail['id']] ?? []))) ?>" data-kind="trail" data-state="<?= $state ?>" data-status-label="<?= $e($stateLabels[$state]) ?>" data-recipients="<?= count($recipients) ?>" data-created="<?= $created ?>" data-updated="<?= $updated ?>"
                      data-title="<?= $e($document['title'] ?? '') ?>" data-type="Lärstig" data-subject="<?= $e($document['theme'] ?? '') ?>"
                      data-tags="" data-audience="<?= $e($document['audience'] ?? '') ?>">
                     <div class="flex items-center gap-2.5 min-w-0">
@@ -383,9 +376,20 @@ function sortQuizzes() {
     const rows = [...list.children];
     const val = document.getElementById('sort-select').value;
 
+    const [field, direction] = val.split('-');
+    const order = direction === 'desc' ? -1 : 1;
     rows.sort((a, b) => {
         switch (val) {
-            case 'updated-desc': return Number(b.dataset.updated) - Number(a.dataset.updated);
+            case 'updated-desc':
+            case 'updated-asc': {
+                const left = Number(a.dataset.updated);
+                const right = Number(b.dataset.updated);
+                return left && right ? order * (left - right) : Number(!left) - Number(!right);
+            }
+            case 'status-asc':
+            case 'status-desc': return order * a.dataset.statusLabel.localeCompare(b.dataset.statusLabel, 'sv');
+            case 'recipients-asc':
+            case 'recipients-desc': return order * (Number(a.dataset.recipients) - Number(b.dataset.recipients));
             case 'created-desc': return Number(b.dataset.created) - Number(a.dataset.created);
             case 'created-asc': return Number(a.dataset.created) - Number(b.dataset.created);
             case 'title-asc': return a.dataset.title.localeCompare(b.dataset.title, 'sv');
@@ -396,6 +400,13 @@ function sortQuizzes() {
         }
     });
     rows.forEach(row => list.appendChild(row));
+    for (const heading of document.querySelectorAll('[data-library-sort]')) {
+        const active = field === heading.dataset.librarySort;
+        const column = heading.closest('.library-column');
+        column.dataset.direction = active ? direction : '';
+        const label = heading.textContent;
+        heading.setAttribute('aria-label', active ? label + (direction === 'asc' ? ', stigande' : ', fallande') : label);
+    }
     updateLibraryUrl();
 }
 
@@ -406,8 +417,8 @@ document.addEventListener('click', function (event) {
     });
 });
 
-const libraryKindButtons = [...document.querySelectorAll('.library-types [data-kind]')];
-const defaultLibraryKind = libraryKindButtons.length ? 'quiz' : '';
+const libraryKindButtons = [...document.querySelectorAll('.teacher-kind-pills [data-kind]')];
+const defaultLibraryKind = '';
 let libraryKind = defaultLibraryKind;
 
 function filterQuizzes() {
@@ -457,7 +468,10 @@ function updateLibraryUrl() {
 
 function selectLibraryKind(kind) {
     libraryKind = kind;
-    for (const button of libraryKindButtons) button.setAttribute('aria-pressed', String(kind === button.dataset.kind));
+    for (const button of libraryKindButtons) {
+        if (kind === button.dataset.kind) button.setAttribute('aria-current', 'page');
+        else button.removeAttribute('aria-current');
+    }
     filterQuizzes();
 }
 
@@ -475,7 +489,20 @@ if (document.getElementById('quiz-list')) {
     const kind = params.get('kind') === 'all' ? '' : params.get('kind');
     selectLibraryKind(libraryKindButtons.some(button => button.dataset.kind === kind) ? kind : defaultLibraryKind);
     sortQuizzes();
-    for (const button of libraryKindButtons) button.addEventListener('click', () => selectLibraryKind(button.dataset.kind));
+    for (const heading of document.querySelectorAll('[data-library-sort]')) {
+        heading.addEventListener('click', () => {
+            const field = heading.dataset.librarySort;
+            const selected = sort.value === field + '-asc' || sort.value === field + '-desc';
+            const direction = selected ? (sort.value.endsWith('-asc') ? 'desc' : 'asc') : heading.dataset.sortFirst;
+            sort.value = field + '-' + direction;
+            sortQuizzes();
+        });
+    }
+    for (const button of libraryKindButtons) button.addEventListener('click', event => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        selectLibraryKind(button.dataset.kind);
+    });
     document.getElementById('library-reset').addEventListener('click', () => {
         search.value = '';
         status.value = '';

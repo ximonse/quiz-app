@@ -2,6 +2,8 @@
 
 The connection runs on the PHP quiz host. It works with a remote AI client supporting API actions or Streamable HTTP MCP with a Bearer key. The Quiz scope can find and read quizzes, save new quizzes and edits for review, upload pictures, and publish a specified version when the user explicitly requests it. It has no access to pupil results.
 
+A super admin must enable **Tillåt AI-inställningar** for each teacher who needs to manage connections. This includes existing accounts. Issued API keys follow their existing expiry and revocation rules.
+
 ## Teacher MCP access
 
 Issue a separate key with **Läraråtkomst** in **AI-koppling** to use the tools below. The key can read the owner's class roster and pupil results. Enable write access for management operations. Existing Quiz and Lärstig keys retain their original scope. Teacher access is available through Streamable HTTP MCP.

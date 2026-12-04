@@ -348,9 +348,10 @@ foreach ($my_quizzes as $qid => $quiz) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Lärar-admin - <?= htmlspecialchars($teacher_name) ?></title>
     <link rel="stylesheet" href="assets/vendor/tailwind-3.4.19.css">
+    <link rel="stylesheet" href="assets/teacher-shell.css?v=<?= filemtime(__DIR__.'/assets/teacher-shell.css') ?>">
     <script src="assets/vendor/qrcode-1.0.0.min.js"></script>
 </head>
-<body class="bg-gradient-to-br from-blue-50 to-purple-50 min-h-screen p-4">
+<body class="admin-profile bg-gradient-to-br from-blue-50 to-purple-50 min-h-screen p-4">
     <div class="max-w-6xl mx-auto">
         <!-- Header -->
         <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
@@ -1281,7 +1282,7 @@ VIKTIGT: Svara ENDAST med CSV-text. Inga kodblock, inga förklaringar, bara CSV-
                                         <h3 class="text-lg font-bold <?= $text_class ?>"><?= htmlspecialchars($quiz['title']) ?></h3>
                                     </div>
                                     <p class="text-sm <?= $is_active ? 'text-gray-500' : 'text-gray-400' ?>">
-                                        <?= count($quiz['questions']) ?> frågor •
+                                        <?= count($quiz['questions'] ?? $quiz['items'] ?? []) ?> frågor •
                                         Skapad <?= date('Y-m-d', strtotime($quiz['created'])) ?>
                                         <?php if (!$is_active): ?>
                                             • <span class="text-red-500 font-medium">INAKTIV</span>

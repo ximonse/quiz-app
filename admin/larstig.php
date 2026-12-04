@@ -116,7 +116,7 @@ if ($row && $row['published'] && !$row['archived']) {
 <link rel="stylesheet" href="../assets/larstig-hotspots.css?v=<?= filemtime(__DIR__.'/../assets/larstig-hotspots.css') ?>">
 <link rel="stylesheet" href="../assets/teacher-studio.css?v=<?= filemtime(__DIR__.'/../assets/teacher-studio.css') ?>">
 <link rel="stylesheet" href="../assets/studio-moment-layout.css?v=<?= filemtime(__DIR__.'/../assets/studio-moment-layout.css') ?>">
-<body class="trail-teacher-page teacher-content-design<?= $row || $creatingDraft ? ' studio-view' : '' ?>"><main class="<?= $row || $creatingDraft ? 'studio-frame' : 'teacher-page' ?>">
+<body class="trail-teacher-page teacher-content-design<?= $row || $creatingDraft ? ' studio-view' : '' ?>"><main class="teacher-main-workspace <?= $row || $creatingDraft ? 'studio-frame' : 'teacher-page' ?>">
 <?php if ($row || $creatingDraft) studioBar('trail'); else teacherShell('larstigar','Lärstigar'); ?>
 <?php if ($error): ?><p class="trail-alert" role="alert"><?= $escape($error) ?></p><?php endif; ?>
 <?php if ($allowed): ?>

@@ -31,7 +31,7 @@ if ($assignment) {
 <p class="shortcut"><a href="cards.php?class=<?= classroomEscape(urlencode($id)) ?>">Inloggningskort för <?= classroomEscape($class['name']) ?></a></p>
 <section class="panel"><h2>Utdelat till klassen</h2>
 <?php if (!$assignments): ?><p>Inget utdelat till den här klassen ännu.</p><?php else: ?>
-<div class="table-wrap"><table><thead><tr><th>Uppgift</th><th>Typ</th><th>Utdelad</th></tr></thead><tbody>
+<div class="table-wrap"><table><thead><tr><th data-sort="text">Uppgift</th><th data-sort="text">Typ</th><th data-sort="date">Utdelad</th></tr></thead><tbody>
 <?php foreach ($assignments as $aid=>$a): ?>
 <tr<?= $aid===$selected?' class="chosen"':'' ?>><td><a href="?id=<?= classroomEscape(urlencode($id)) ?>&amp;assignment=<?= classroomEscape(urlencode($aid)) ?>"><?= classroomEscape($a['title']) ?></a><?= $a['target_type']==='students' ? ' <span class="muted">Enskild elev</span>' : ($a['via_group']!=='' ? ' <span class="muted">via grupp '.classroomEscape($a['via_group']).'</span>' : '') ?></td><td><?= classroomEscape(classroomKindLabel($a['kind'])) ?></td><td><?= classroomEscape((new DateTimeImmutable($a['created']))->setTimezone(new DateTimeZone('Europe/Stockholm'))->format('Y-m-d')) ?></td></tr>
 <?php endforeach; ?></tbody></table></div><?php endif; ?></section>
@@ -46,7 +46,7 @@ if ($assignment) {
 <?php endif; endif; ?>
 <?php classroomPracticeTable('Elev',$rows); ?></section>
 <?php elseif ($assignments): ?><p class="muted">Välj en uppgift ovan för att se hur klassens elever övat.</p><?php endif; ?>
-<section class="panel"><h2>Elever i klassen</h2><div class="table-wrap"><table><thead><tr><th>Elev</th><th>Inloggning</th></tr></thead><tbody>
+<section class="panel"><h2>Elever i klassen</h2><div class="table-wrap"><table><thead><tr><th data-sort="text">Elev</th><th data-sort="text">Inloggning</th></tr></thead><tbody>
 <?php foreach ($members as $sid=>$s): ?><tr><td><a href="pupil.php?id=<?= classroomEscape(urlencode($sid)) ?>"><?= classroomEscape($s['name']) ?></a><?= empty($s['active'])?' <span class="muted">(borttagen)</span>':'' ?></td><td><?= classroomEscape($s['code']) ?></td></tr><?php endforeach; ?>
 <?php if (!$members): ?><tr><td colspan="2">Inga elever i klassen.</td></tr><?php endif; ?></tbody></table></div></section>
 </main></body></html>

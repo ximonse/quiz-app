@@ -42,6 +42,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
+    if ($action === 'set_ai_access') {
+        $teacher_id = $_POST['teacher_id'] ?? '';
+        if (is_string($teacher_id) && isset($teachers[$teacher_id])) {
+            $allowed = ($_POST['allowed'] ?? '') === '1';
+            $teachers = updateJSONLocked(TEACHERS_FILE, function (&$current) use ($teacher_id, $allowed) {
+                if (isset($current[$teacher_id])) $current[$teacher_id]['manage_ai_connections'] = $allowed;
+                return $current;
+            });
+            $success = "Behörigheten till AI-inställningar uppdaterades.";
+        }
+    }
+
     if ($action === 'toggle_active') {
         $teacher_id = $_POST['teacher_id'] ?? '';
         if (isset($teachers[$teacher_id])) {
@@ -90,8 +102,10 @@ foreach ($stats as $quiz_stats) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Super Admin Panel</title>
     <link rel="stylesheet" href="assets/vendor/tailwind-3.4.19.css">
+    <link rel="stylesheet" href="assets/teacher-shell.css?v=<?= filemtime(__DIR__.'/assets/teacher-shell.css') ?>">
+    <script defer src="engine/teacher-navigation.js?v=<?= filemtime(__DIR__.'/engine/teacher-navigation.js') ?>"></script>
 </head>
-<body class="bg-gradient-to-br from-blue-50 to-purple-50 min-h-screen p-4">
+<body class="admin-profile bg-gradient-to-br from-blue-50 to-purple-50 min-h-screen p-4">
     <div class="max-w-6xl mx-auto">
         <!-- Header -->
         <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
@@ -150,11 +164,11 @@ foreach ($stats as $quiz_stats) {
                 <table class="w-full">
                     <thead class="bg-gray-50">
                         <tr>
-                            <th class="px-4 py-3 text-left text-sm font-medium text-gray-700">Namn</th>
-                            <th class="px-4 py-3 text-left text-sm font-medium text-gray-700">Användarnamn</th>
-                            <th class="px-4 py-3 text-left text-sm font-medium text-gray-700">Antal quizzes</th>
-                            <th class="px-4 py-3 text-left text-sm font-medium text-gray-700">Status</th>
-                            <th class="px-4 py-3 text-left text-sm font-medium text-gray-700">Skapad</th>
+                            <th data-sort="text" class="px-4 py-3 text-left text-sm font-medium text-gray-700">Namn</th>
+                            <th data-sort="text" class="px-4 py-3 text-left text-sm font-medium text-gray-700">Användarnamn</th>
+                            <th data-sort="number" class="px-4 py-3 text-left text-sm font-medium text-gray-700">Antal quizzes</th>
+                            <th data-sort="text" class="px-4 py-3 text-left text-sm font-medium text-gray-700">Status</th>
+                            <th data-sort="date" class="px-4 py-3 text-left text-sm font-medium text-gray-700">Skapad</th>
                             <th class="px-4 py-3 text-left text-sm font-medium text-gray-700">Åtgärder</th>
                         </tr>
                     </thead>
@@ -186,6 +200,17 @@ foreach ($stats as $quiz_stats) {
                                             <input type="hidden" name="teacher_id" value="<?= $tid ?>">
                                             <button type="submit" class="text-blue-600 hover:text-blue-800 text-sm">
                                                 <?= $teacher['active'] ? 'Inaktivera' : 'Aktivera' ?>
+                                            </button>
+                                        </form>
+
+                                        <?php $aiAllowed = ($teacher['manage_ai_connections'] ?? false) === true; ?>
+                                        <form method="POST" class="inline">
+                                            <?= $csrf_field ?>
+                                            <input type="hidden" name="action" value="set_ai_access">
+                                            <input type="hidden" name="teacher_id" value="<?= htmlspecialchars($tid) ?>">
+                                            <input type="hidden" name="allowed" value="<?= $aiAllowed ? '0' : '1' ?>">
+                                            <button type="submit" class="text-blue-600 hover:text-blue-800 text-sm">
+                                                <?= $aiAllowed ? 'Dölj AI-inställningar' : 'Tillåt AI-inställningar' ?>
                                             </button>
                                         </form>
 
