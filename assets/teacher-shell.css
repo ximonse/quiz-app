@@ -357,7 +357,7 @@ body:has(.teacher-main-nav) .teacher-shell .teacher-shell-top {padding:0}
    (Plus Jakarta Sans, system-ui och Tailwinds ui-sans-serif) och tre textfärger.
    Nivåerna här är tagna ur vyer som redan är godkända: 20px från Uppföljnings
    panelrubrik och 16px från Innehålls listrubrik.
-   Undantagna: sidlistornas små etiketter i studiovyerna, som inte är rubriker, och
+   Undantagna: sidlistornas små etiketter i studiovyerna, som inte är rubriker,
    och frågetexten i granskningsvyn, som är elevens egen text och inte en rubrik.
    Elevvyer saknar huvudmenyn och berörs därför inte alls. */
 body:has(.teacher-main-nav) h2:not(.quiz-question-sidebar h2,.trail-sidebar h2,.question-prompt) {
