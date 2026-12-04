@@ -7,7 +7,8 @@ function analyticsTools(): array {
     $defs=[
         'analytics_quizzes'=>['List owned quiz IDs and titles.',[],[]],
         'analytics_quiz_results'=>['Aggregate recorded classroom attempts for one owned quiz. Counts are not first-attempt accuracy.', ['id'=>$id],['id']],
-        'analytics_assignment_progress'=>['Aggregate recorded progress for one owned assignment, including Lärstig where supported.', ['assignment_id'=>$id],['assignment_id']],
+        'analytics_question_stats'=>['Recorded errors by historical zero-based question index; not error rates.', ['id'=>$id],['id']],
+        'analytics_assignment_progress'=>['Aggregate recorded completion for one owned assignment; coverage depends on classroom records.', ['assignment_id'=>$id],['assignment_id']],
     ];
     $out=[];
     foreach($defs as $name=>[$description,$properties,$required]) {
@@ -32,6 +33,36 @@ function analyticsCall(array $actor,string $name,array $args): array {
         return ['quizzes'=>$rows];
     }
     $data=aiClassroomRead();
+    if ($name==='analytics_question_stats') {
+        $id=aiText($args['id'],'id',100);
+        $quiz=aiOwn(aiRead(QUIZZES_FILE),$id,$teacher);
+        $modern=isset($quiz['items']);
+        $stats=$modern ? [] : aiRead(STATS_FILE);
+        $records=$modern ? ($quiz['results']??[]) : ($stats[$id]['attempts']??[]);
+        $cohort=[]; $counts=[];
+        foreach($records as $row) {
+            if (!is_array($row)) continue;
+            $sid=$row['student_id']??null;
+            if (!is_string($sid) || ($data['students'][$sid]['teacher_id']??null)!==$teacher) continue;
+            $errors=$modern ? ($row['errors']??null) : ($row['question_errors']??null);
+            if (!is_array($errors)) continue;
+            $cohort[$sid]=true;
+            foreach($errors as $key=>$error) {
+                $index=$modern ? (is_array($error)?($error['item_index']??null):null) : $key;
+                $n=$modern ? 1 : $error;
+                if ((!is_int($index) && !(is_string($index)&&ctype_digit($index))) || (int)$index<0 || (int)$index>10000 || !is_int($n) || $n<=0) continue;
+                $counts[(int)$index][$sid]=($counts[(int)$index][$sid]??0)+$n;
+            }
+        }
+        $rows=[];
+        foreach($counts as $index=>$byPupil) {
+            if(count($byPupil)<5 || count($cohort)-count($byPupil)<5) continue;
+            $rows[]=['question_index'=>$index,'recorded_errors'=>array_sum($byPupil),'pupils_with_recorded_errors'=>count($byPupil)];
+        }
+        usort($rows,fn($a,$b)=>$b['recorded_errors']<=>$a['recorded_errors']);
+        return ['source'=>$modern?'saved_results':'legacy_statistics','questions'=>$rows,
+            'limitations'=>['Only verified pupil IDs and records with error data. Small cells suppressed. Historical indices may not match current questions. No exposure denominator or first-attempt accuracy. Empty output does not imply no errors.']];
+    }
     $assignmentId=null;
     if ($name==='analytics_quiz_results') {
         $id=aiText($args['id'],'id',100);
