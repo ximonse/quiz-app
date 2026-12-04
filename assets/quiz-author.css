@@ -184,4 +184,3 @@
 }
 .quiz-author-type[aria-pressed="true"] { background: var(--quiz-tint); border-color: #71998a; }
 .quiz-author-page #items-editor .quiz-wrong-options input { width: 100%; }
-

@@ -93,4 +93,3 @@ const concepts=quizzes=>quizzes.map(item=>item.concept);
   console.log('PASS: quiz create/edit, keyboard, mouse, emulated tablet touch, CSV, responsive width, draft persistence, image and reverse options.');
  } finally { await browser.close(); }
 })().catch(err=>{console.error(err);process.exitCode=1;}).finally(()=>fx.stop());
-
