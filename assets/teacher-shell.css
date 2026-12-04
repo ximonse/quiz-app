@@ -1,3 +1,15 @@
+/* Typsnitten låg i teacher-studio.css, som bara biblioteket och redigerarna
+   laddar. Menyn ber om Inter överallt, så övriga lärarvyer föll tillbaka på
+   system-ui och fick ett annat typsnitt i samma sidhuvud. Filerna ligger i
+   repot, inget nytt beroende. */
+@font-face {
+    font-family:Inter; font-style:normal; font-weight:400 700; font-display:swap;
+    src:url('studio-fonts/inter-v20-latin.woff2') format('woff2');
+}
+@font-face {
+    font-family:'Plus Jakarta Sans'; font-style:normal; font-weight:600 700; font-display:swap;
+    src:url('studio-fonts/plus-jakarta-sans-v12-latin.woff2') format('woff2');
+}
 /* Gemensam header för lärarsidorna. Allt är scopat till .teacher-shell, så filen
    kan laddas bredvid både classroom.css och Tailwind utan att röra något annat. */
 
@@ -332,7 +344,10 @@ body:has(.teacher-main-nav) .teacher-shell .teacher-shell-top {padding:0}
 /* En storlek på sidhuvudets rubrik, oavsett om vyn ritar den via teacherShell,
    biblioteket eller en studio-arbetsyta. Ligger sist i filen och är scopad till
    sidor med huvudmenyn, så studiostilmallarna inte sätter en egen storlek. */
-body:has(.teacher-main-nav) :is(.teacher-shell h1,#library-title,.studio-workbench-head h1) {font-size:26px;font-weight:600;line-height:1.25}
+body:has(.teacher-main-nav) :is(.teacher-shell h1,#library-title,.studio-workbench-head h1) {
+  font:600 26px/1.25 'Plus Jakarta Sans',Inter,system-ui,sans-serif;
+  letter-spacing:-.025em;color:var(--admin-ink);
+}
 
 th[data-sort] button.teacher-sort-heading, .library-sort-heading {
   appearance:none;display:block;width:100%;min-height:28px;border:0;border-radius:0;padding:0;background:none;color:inherit;
