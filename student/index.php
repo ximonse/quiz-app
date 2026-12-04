@@ -47,7 +47,7 @@ if ($quiz && $student && $error==='') {
 <link rel="stylesheet" href="../assets/larstig.css?v=<?= filemtime(__DIR__.'/../assets/larstig.css') ?>">
 <?php if (!$showHome): ?><link rel="stylesheet" href="../assets/login.css?v=<?= filemtime(__DIR__.'/../assets/login.css') ?>"><?php endif; ?>
 </head>
-<body class="<?= $showHome ? 'larstig' : 'larstig login-page' ?>"><main class="<?= $showHome ? 'ls-shell pupil-home' : 'login-shell' ?>">
+<body class="<?= $showHome ? 'larstig pupil-home-page' : 'larstig login-page' ?>"><main class="<?= $showHome ? 'ls-shell pupil-home' : 'login-shell' ?>">
 <?php if (!$showHome): ?>
 <p class="login-brand">Quiz App</p>
 <?php $isPupilLogin = true; require __DIR__.'/../includes/login-tabs.php'; ?>
@@ -72,7 +72,7 @@ if ($quiz && $student && $error==='') {
     </form>
 </section>
 <?php else: ?>
-<header class="ls-header"><div><p class="ls-muted">Hej <?= classroomEscape($student['name']) ?></p><h1>Mina uppgifter</h1></div><form method="post"><?= csrfField() ?><button name="action" value="logout" class="ls-button">Logga ut / byt elev</button></form></header>
+<header class="ls-header ls-card"><div><p class="ls-muted">Hej <?= classroomEscape($student['name']) ?></p><h1>Mina uppgifter</h1></div><form method="post"><?= csrfField() ?><button name="action" value="logout" class="ls-button">Logga ut / byt elev</button></form></header>
 <?php
 $dueCount=count(repetitionDueQueue($student['id']));
 if ($dueCount): ?>
@@ -109,9 +109,9 @@ foreach ($cards as $c) {
 // Vanligast först, lika vanliga i bokstavsordning.
 uasort($cloud,fn($x,$y)=>[$y['count'],$x['label']]<=>[$x['count'],$y['label']]);
 ?>
-<?php if ($cards): ?><div class="sort-bar">
+<?php if ($cards): ?><div class="ls-card sort-bar">
 <label for="sort">Sortera</label><select id="sort"><option value="todo">Ogjorda först</option><option value="new">Nyaste först</option><option value="subject">Ämne</option><option value="tags">Etiketter</option><option value="type">Typ</option></select>
-<span class="pupil-search" id="search-box" hidden><label for="search">Sök</label><input id="search" type="search" placeholder="ämne, etikett eller namn" autocomplete="off" autocapitalize="none"></span>
+<span class="pupil-search" id="search-box" hidden><label for="search">Sök</label><input id="search" type="search" placeholder="Namn, ämne, etikett" autocomplete="off" autocapitalize="none"></span>
 </div>
 <?php if ($cloud): ?><div class="tag-cloud" id="tag-cloud" hidden><span class="tag-cloud-label">Etiketter</span>
 <?php foreach ($cloud as $key=>$entry): ?><button type="button" class="tag-pick" data-tag="<?= classroomEscape($key) ?>" data-label="<?= classroomEscape($entry['label']) ?>" aria-pressed="false"><?= classroomEscape($entry['label']) ?> <span class="tag-count"><?= (int)$entry['count'] ?></span></button><?php endforeach; ?>

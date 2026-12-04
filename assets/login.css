@@ -5,13 +5,12 @@
 }
 
 .login-shell {
-    --login-teacher: #166044;
-    --login-teacher-light: #edf5f0;
     width: min(100%, 440px);
 }
 
 .login-shell .login-brand {
     margin-bottom: 12px;
+    color: var(--ls-accent);
     font-weight: 650;
 }
 
@@ -32,13 +31,14 @@
     justify-content: space-between;
     gap: 8px;
     padding: 6px 12px;
+    color: var(--ls-accent);
     font-weight: 650;
     text-decoration: none;
 }
 
 .login-shell .login-tab--teacher {
-    color: var(--login-teacher);
-    background: var(--login-teacher-light);
+    color: var(--ls-success);
+    background: var(--ls-success-bg);
 }
 
 .login-shell .login-tab[aria-current="page"] {
@@ -49,8 +49,8 @@
 
 .login-shell .login-tab--teacher[aria-current="page"],
 .login-shell .login-submit--teacher {
-    background: var(--login-teacher);
-    border-color: var(--login-teacher);
+    background: var(--ls-success);
+    border-color: var(--ls-success);
 }
 
 .login-shell .login-tab:not([aria-current]):hover {
@@ -59,11 +59,7 @@
 
 .login-shell .login-panel {
     border-radius: 0 0 10px 10px;
-    box-shadow: 0 8px 18px -10px #25343e30;
-}
-
-.login-shell h1 {
-    font-size: clamp(1.5rem, 3.5vw, 2rem);
+    box-shadow: 0 10px 20px -12px #30243c42;
 }
 
 .login-form {
@@ -81,7 +77,7 @@
     width: 100%;
     min-height: 44px;
     padding: 6px 10px;
-    border: 1px solid #7e919d;
+    border: 1px solid var(--entry-control-border);
     border-radius: 6px;
     background: var(--ls-surface);
     color: inherit;
@@ -89,10 +85,7 @@
     font-weight: 400;
 }
 
-.login-field input:focus-visible {
-    outline: 3px solid #315d82;
-    outline-offset: 3px;
-}
+.login-field input::placeholder { color: var(--ls-muted); opacity: 1; }
 
 .login-shell .login-submit {
     margin-top: 4px;
