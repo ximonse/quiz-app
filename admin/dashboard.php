@@ -2,7 +2,7 @@
 // The teacher's quiz and learning trail library.
 require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../ai/quiz-service.php';
-require_once __DIR__ . '/../includes/teacher-shell.php';
+require_once __DIR__ . '/../includes/teacher-studio.php';
 require_once __DIR__ . '/../includes/classroom-admin.php';
 require_once __DIR__ . '/../includes/quiz-tags.php';
 require_once __DIR__ . '/../includes/larstig.php';
@@ -93,12 +93,12 @@ $libraryIcon = static function (bool $trail): string {
     $shape = $trail
         ? '<circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h6"/>'
         : '<rect x="5" y="4" width="14" height="16" rx="2"/><path d="m8 9 1 1 2-2m2 1h3m-8 6 1 1 2-2m2 1h3"/>';
-    return '<span class="library-icon'.($trail ? ' library-icon-trail' : '').'"><svg viewBox="0 0 24 24" aria-hidden="true">'.$shape.'</svg></span>';
+    return '<span class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border '.($trail ? 'bg-sky-50 text-sky-700 border-sky-200/80' : 'bg-pine-50 text-pine-700 border-pine-200/80').'"><svg class="studio-icon w-3.5 h-3.5" viewBox="0 0 24 24" aria-hidden="true">'.$shape.'</svg></span>';
 };
 $renderRecipients = static function (array $recipients, bool $published) use ($e): void {
     if (!$recipients) { echo $published ? 'Inte utdelad' : '–'; return; }
     echo implode(', ', array_map(static fn(array $recipient): string =>
-        '<a href="followup.php?assignment='.rawurlencode((string)$recipient['id']).'" aria-label="Följ upp '.$e($recipient['type'].' '.$recipient['name']).'">'.$e($recipient['name']).'</a>',
+        '<a class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold bg-pine-50 text-pine-800 border border-pine-200 hover:bg-pine-100" href="followup.php?assignment='.rawurlencode((string)$recipient['id']).'" aria-label="Följ upp '.$e($recipient['type'].' '.$recipient['name']).'">'.$e($recipient['name']).'</a>',
         $recipients));
 };
 $dashboardMessage = $_SESSION['dashboard_message'] ?? ''; unset($_SESSION['dashboard_message']);
@@ -116,14 +116,14 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
     <title>Innehåll</title>
     <link rel="stylesheet" href="../assets/vendor/tailwind-3.4.19.css">
     <script src="../assets/vendor/qrcode-1.0.0.min.js"></script>
-    <link rel="stylesheet" href="../engine/themes.css">
     <link rel="stylesheet" href="../assets/teacher-shell.css?v=<?= filemtime(__DIR__ . '/../assets/teacher-shell.css') ?>">
-    <link rel="stylesheet" href="../assets/teacher-library.css?v=<?= filemtime(__DIR__ . '/../assets/teacher-library.css') ?>">
+    <link rel="stylesheet" href="../assets/teacher-studio.css?v=<?= filemtime(__DIR__ . '/../assets/teacher-studio.css') ?>">
+    <link rel="stylesheet" href="../assets/studio-library-layout.css?v=<?= filemtime(__DIR__ . '/../assets/studio-library-layout.css') ?>">
 </head>
-<body class="teacher-workflow teacher-content-design min-h-screen">
-<div class="teacher-page">
+<body class="studio-view studio-library min-h-screen flex flex-col text-[13.5px] leading-snug">
+<main class="studio-library-frame w-full max-w-6xl mx-auto px-3 sm:px-5 pt-3 pb-8 flex-1">
 
-    <?php teacherShell('innehall','Innehåll'); ?>
+    <?php studioBar('library'); ?>
 
     <!-- Info-modal: hjälp för att komma igång -->
     <div id="info-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" onclick="if (event.target === this) toggleInfoModal()">
@@ -181,12 +181,12 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
 
 
     <!-- Teacher content library -->
-    <div class="library-heading">
-        <h2 id="library-title">Ditt innehåll</h2>
+    <div class="flex items-center justify-between gap-3 mb-2.5">
+        <h1 id="library-title" class="text-xl sm:text-2xl font-bold tracking-tight text-stone-900">Innehåll</h1>
         <?php if ($trailConfigured): ?>
-        <details class="library-create relative" data-more>
-            <summary class="workflow-primary">+ Skapa nytt</summary>
-            <div class="library-menu">
+        <details class="menu relative shrink-0" data-more>
+            <summary class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-pine-600 hover:bg-pine-700 shadow-2xs transition-colors select-none cursor-pointer"><?= studioIcon('plus') ?> Skapa nytt <?= studioIcon('chevron') ?></summary>
+            <div class="menu-items absolute right-0 mt-1.5 w-44 p-1 rounded-xl bg-white border border-sand-200 shadow-lg z-30 space-y-0.5">
                 <a href="create.php">Nytt quiz</a>
                 <?php if (!$trailError): ?><a href="larstig.php?new=1&amp;library=1#trail-editor-form" data-library-link>Ny lärstig</a><?php endif; ?>
             </div>
@@ -194,26 +194,26 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
         <?php else: ?><a href="create.php" class="workflow-primary">Skapa quiz</a><?php endif; ?>
     </div>
     <?php if ($trailError): ?><p role="status" class="mb-2 text-sm text-gray-700"><?= $e($trailError) ?></p><?php endif; ?>
-    <section class="workflow-panel teacher-library" aria-labelledby="library-title">
-        <div class="library-toolbar">
+    <section class="bg-white rounded-xl border border-sand-200 shadow-xs overflow-visible" aria-label="Ditt innehåll">
+        <div class="px-3 py-2.5 border-b border-sand-200 bg-sand-50/70 rounded-t-xl flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
             <?php if ($trailConfigured): ?>
-            <div class="library-types" role="group" aria-label="Innehållstyp">
-                <button type="button" data-kind="" aria-pressed="false">Alla</button>
-                <button type="button" data-kind="quiz" aria-pressed="true">Quiz</button>
-                <button type="button" data-kind="trail" aria-pressed="false">Lärstigar</button>
+            <div class="library-types inline-flex items-center p-0.5 rounded-lg bg-sand-200/85 border border-sand-300/70 self-start shrink-0" role="group" aria-label="Innehållstyp">
+                <button type="button" data-kind="" aria-pressed="false" class="px-2.5 py-1 rounded-md text-xs font-medium text-stone-600 hover:text-stone-900 transition-all aria-[pressed=true]:bg-white aria-[pressed=true]:text-stone-900 aria-[pressed=true]:font-semibold aria-[pressed=true]:shadow-2xs">Alla</button>
+                <button type="button" data-kind="quiz" aria-pressed="true" class="px-2.5 py-1 rounded-md text-xs font-medium text-stone-600 hover:text-stone-900 transition-all aria-[pressed=true]:bg-white aria-[pressed=true]:text-stone-900 aria-[pressed=true]:font-semibold aria-[pressed=true]:shadow-2xs">Quiz</button>
+                <button type="button" data-kind="trail" aria-pressed="false" class="px-2.5 py-1 rounded-md text-xs font-medium text-stone-600 hover:text-stone-900 transition-all aria-[pressed=true]:bg-white aria-[pressed=true]:text-stone-900 aria-[pressed=true]:font-semibold aria-[pressed=true]:shadow-2xs">Lärstigar</button>
             </div>
             <?php endif; ?>
-            <div class="library-filters">
+            <div class="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-1.5 flex-1 lg:justify-end">
                 <?php if ($myQuizzes || $trails): ?>
-                <label for="search-input" class="content-visually-hidden"><?= $trailConfigured ? 'Sök innehåll' : 'Sök quiz' ?></label>
-                <input type="search" id="search-input" oninput="filterQuizzes()" placeholder="Sök titel, ämne eller etikett" class="workflow-search">
-                <label for="status-select" class="content-visually-hidden">Status</label>
-                <select id="status-select" onchange="filterQuizzes()">
+                <label for="search-input" class="sr-only"><?= $trailConfigured ? 'Sök innehåll' : 'Sök quiz' ?></label>
+                <span class="relative col-span-2 sm:w-52"><?= studioIcon('search','w-3.5 h-3.5 text-stone-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none') ?><input type="search" id="search-input" oninput="filterQuizzes()" placeholder="Sök titel, ämne, etikett …" class="w-full pl-8 pr-2.5 py-1 rounded-lg border border-sand-300 bg-white text-xs text-stone-900 placeholder:text-stone-400 focus:border-pine-600 focus:ring-2 focus:ring-pine-600/15 focus:outline-none"></span>
+                <div class="min-w-0"><label for="status-select" class="sr-only">Status</label>
+                <select id="status-select" onchange="filterQuizzes()" class="w-full px-2.5 py-1 rounded-lg border border-sand-300 bg-white text-xs text-stone-800 focus:border-pine-600 focus:ring-2 focus:ring-pine-600/15 focus:outline-none cursor-pointer">
                     <option value="">Alla statusar</option>
                     <?php foreach ($stateLabels as $key => $label): ?><option value="<?= $key ?>"><?= $e($label) ?></option><?php endforeach; ?>
-                </select>
-                <label for="sort-select" class="content-visually-hidden">Sortera</label>
-                <select id="sort-select" onchange="sortQuizzes()" class="text-sm px-2 py-1 border border-gray-500 rounded">
+                </select></div>
+                <div class="col-span-2 sm:col-span-1 order-4 min-w-0"><label for="sort-select" class="sr-only">Sortera</label>
+                <select id="sort-select" onchange="sortQuizzes()" class="w-full px-2.5 py-1 rounded-lg border border-sand-300 bg-white text-xs text-stone-800 focus:border-pine-600 focus:ring-2 focus:ring-pine-600/15 focus:outline-none cursor-pointer">
                     <option value="updated-desc">Senast ändrade</option>
                     <option value="created-desc">Nyast först</option>
                     <option value="created-asc">Äldst först</option>
@@ -221,11 +221,11 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
                     <option value="title-desc">Titel Ö-A</option>
                     <option value="type">Typ</option>
                     <option value="subject">Ämne</option>
-                </select>
+                </select></div>
                 <?php if ($tagOptions): ?>
-                <div class="workflow-tag-filter">
-                    <label for="tag-select" class="workflow-muted">Tagg</label>
-                    <select id="tag-select" onchange="filterQuizzes()">
+                <div class="workflow-tag-filter order-3 min-w-0">
+                    <label for="tag-select" class="sr-only">Tagg</label>
+                    <select id="tag-select" onchange="filterQuizzes()" class="w-full px-2.5 py-1 rounded-lg border border-sand-300 bg-white text-xs text-stone-800 focus:border-pine-600 focus:ring-2 focus:ring-pine-600/15 focus:outline-none cursor-pointer">
                         <option value="">Alla taggar</option>
                         <?php foreach ($tagOptions as $key => $entry): ?>
                             <option value="<?= htmlspecialchars($key) ?>"><?= htmlspecialchars($entry['label']) ?> (<?= $entry['count'] ?>)</option>
@@ -239,8 +239,8 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
         <?php if (!$myQuizzes && !$trails): ?>
             <p class="text-sm text-gray-700">Här visas innehållet du skapar.</p>
         <?php else: ?>
-        <div class="library-grid library-columns" aria-hidden="true"><span>Titel</span><span>Status</span><span>Utdelad till</span><span class="library-date">Ändrad</span><span></span></div>
-        <div id="quiz-list">
+        <div class="hidden md:grid library-layout items-center gap-3 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-stone-500 border-b border-sand-200 bg-sand-50/40" aria-hidden="true"><span>Titel &amp; innehåll</span><span>Status</span><span>Utdelad till</span><span class="hidden lg:block">Ändrad</span><span class="text-right">Åtgärder</span></div>
+        <div id="quiz-list" class="divide-y divide-sand-200/80">
             <?php foreach ($myQuizzes as $quiz):
                 $storedQuiz=$quiz; $quiz=aiEffectiveQuiz($quiz);
                 $type = $quiz['type'] ?? 'glossary';
@@ -261,29 +261,29 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
                 $editUrl = quizTypeRoute($type)['editor'].'?id='.urlencode($quiz['id']);
                 $playUrl = '../play/index.php?id=' . urlencode($quiz['id']);
             ?>
-            <article class="workflow-item" data-content="quiz:<?= $e($quiz['id']) ?>" data-assigned="<?= $e(json_encode(array_keys($assignedTo['quiz'][$quiz['id']] ?? []))) ?>"
+            <article class="library-record px-3.5 py-2 hover:bg-sand-50/90 transition-colors md:grid library-layout md:items-center md:gap-3" data-content="quiz:<?= $e($quiz['id']) ?>" data-assigned="<?= $e(json_encode(array_keys($assignedTo['quiz'][$quiz['id']] ?? []))) ?>"
                  data-kind="quiz" data-state="<?= $state ?>" data-created="<?= $created ?>" data-updated="<?= $updated ?>"
                  data-title="<?= htmlspecialchars($quiz['title']) ?>"
                  data-type="<?= $e($type) ?>"
                  data-subject="<?= $subject ?>"
                  data-tags="<?= htmlspecialchars(implode(',', array_keys($tags))) ?>">
-                <div class="library-grid quiz-row">
-                    <div class="library-entry">
+                    <div class="flex items-center gap-2.5 min-w-0">
                         <?= $libraryIcon(false) ?>
-                        <div>
-                            <h3 class="library-name"><a href="<?= $e($editUrl) ?>"><?= $e($quiz['title']) ?></a></h3>
-                            <p class="library-meta"><?= $e($typeBadge) ?><?= $subject ? ' · '.$subject : '' ?><?= !empty($quiz['grade']) ? ' · '.$e($quiz['grade']) : '' ?> · <?= $itemCount ?> <?= $itemCount === 1 ? ($type === 'glossary' ? 'glosa' : 'fråga') : $itemWord ?></p>
+                        <div class="min-w-0 flex-1"><div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                            <h3 class="font-display font-bold text-[13.5px] text-stone-900 leading-tight"><a href="<?= $e($editUrl) ?>"><?= $e($quiz['title']) ?></a></h3>
+                            <p class="text-[11.5px] text-stone-500"><?= $e($typeBadge) ?><?= $subject ? ' · '.$subject : '' ?><?= !empty($quiz['grade']) ? ' · '.$e($quiz['grade']) : '' ?> · <?= $itemCount ?> <?= $itemCount === 1 ? ($type === 'glossary' ? 'glosa' : 'fråga') : $itemWord ?></p>
+                            </div><div class="flex flex-wrap items-center gap-x-1.5 leading-none mt-0.5">
                             <?php foreach ($tags as $key => $tag): ?>
-                                <span class="workflow-badge workflow-item-tag" data-tone="<?= crc32((string)$key) & 7 ?>" title="<?= $e($tag) ?>"><?= $e($tag) ?></span>
+                                <span class="workflow-item-tag text-[11px] text-stone-400" title="<?= $e($tag) ?>">#<?= $e($tag) ?></span>
                             <?php endforeach; ?>
-                        </div>
+                        </div></div>
                     </div>
-                    <div class="library-state"><span class="library-badge" data-state="<?= $state ?>"><?= $stateLabels[$state] ?></span>
-                        <?php if ($repetitionOn): ?><span class="library-meta"><?= $reachedNames && $liveContent ? 'Repetition' : ($liveContent ? 'Repetition: inte utdelad' : 'Repetition: inte publicerat') ?></span><?php endif; ?>
+                    <div class="mt-1.5 md:mt-0 pl-9 md:pl-0 min-w-0"><?php libraryStatusBadge($state,$stateLabels[$state]); ?>
+                        <?php if ($repetitionOn): ?><span class="block text-[11px] text-stone-500"><?= $reachedNames && $liveContent ? 'Repetition' : ($liveContent ? 'Repetition: inte utdelad' : 'Repetition: inte publicerat') ?></span><?php endif; ?>
                     </div>
-                    <div class="library-recipients"><?php $renderRecipients($reachedNames, (bool)$liveContent); ?></div>
-                    <time class="library-date"<?= $updated ? ' datetime="'.date('Y-m-d', $updated).'"' : '' ?>><?= $libraryDate($updated) ?: '–' ?></time>
-                    <div class="library-actions">
+                    <div class="library-recipients flex flex-wrap items-center gap-1 pl-9 md:pl-0 text-[11.5px] text-stone-400"><?php $renderRecipients($reachedNames, (bool)$liveContent); ?></div>
+                    <time class="hidden lg:block text-[11.5px] text-stone-500"<?= $updated ? ' datetime="'.date('Y-m-d', $updated).'"' : '' ?>><?= $libraryDate($updated) ?: '–' ?></time>
+                    <div class="mt-1.5 md:mt-0 library-row-tools">
 
                         <?php
                         $reviewUrl = 'review.php?id='.rawurlencode($quiz['id']);
@@ -293,9 +293,9 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
                         elseif ($reviewState==='draft') libraryRowAction('Publicera','share',['href'=>$reviewUrl.'&share=1']);
                         if ($liveContent && (isset($liveContent['items']) || preg_match('/^[a-f0-9]+$/D',$quiz['id']))) libraryRowAction('QR-kod','qr',['data-qr'=>'../student/?quiz='.rawurlencode($quiz['id'])]);
                         ?>
-                        <details class="relative" data-more>
-                            <summary class="library-more" aria-label="Fler åtgärder för <?= $e($quiz['title']) ?>">&#8943;</summary>
-                            <div class="library-menu">
+                        <details class="relative menu" data-more>
+                            <summary class="row-tool icon-only cursor-pointer" aria-label="Fler åtgärder för <?= $e($quiz['title']) ?>">&#8943;</summary>
+                            <div class="menu-items absolute right-0 mt-1.5 w-44 p-1 rounded-xl bg-white border border-sand-200 shadow-lg z-30 space-y-0.5">
                             <a href="<?= $e($reviewUrl) ?>"<?= $reviewState !== 'published' ? ' aria-label="Granska och publicera"' : '' ?>>Granska</a>
                             <?php if ($reviewState==='published'): ?>
                             <button type="button" data-library-copy="<?= $e($playUrl) ?>" class="block w-full text-left text-sm px-2 py-1 rounded hover:bg-gray-100">Dela fritt: kopiera länk</button>
@@ -310,7 +310,6 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
                         </div>
                     </details>
                 </div>
-            </div>
             </article>
             <?php endforeach; ?>
             <?php foreach ($trails as $trail):
@@ -323,19 +322,18 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
                 $recipients = array_values($assignedTo['trail'][$trail['id']] ?? []);
                 $trailMeta = array_filter(['Lärstig',$document['theme'] ?? '',$document['audience'] ?? '',count($document['moments'] ?? []).' moment']);
             ?>
-            <article class="workflow-item" data-content="trail:<?= $e($trail['id']) ?>" data-assigned="<?= $e(json_encode(array_keys($assignedTo['trail'][$trail['id']] ?? []))) ?>" data-kind="trail" data-state="<?= $state ?>" data-created="<?= $created ?>" data-updated="<?= $updated ?>"
+            <article class="library-record px-3.5 py-2 hover:bg-sand-50/90 transition-colors md:grid library-layout md:items-center md:gap-3" data-content="trail:<?= $e($trail['id']) ?>" data-assigned="<?= $e(json_encode(array_keys($assignedTo['trail'][$trail['id']] ?? []))) ?>" data-kind="trail" data-state="<?= $state ?>" data-created="<?= $created ?>" data-updated="<?= $updated ?>"
                      data-title="<?= $e($document['title'] ?? '') ?>" data-type="Lärstig" data-subject="<?= $e($document['theme'] ?? '') ?>"
                      data-tags="" data-audience="<?= $e($document['audience'] ?? '') ?>">
-                <div class="library-grid quiz-row">
-                    <div class="library-entry">
+                    <div class="flex items-center gap-2.5 min-w-0">
                         <?= $libraryIcon(true) ?>
-                        <div><h3 class="library-name"><a href="<?= $e($link) ?>" data-library-link><?= $e($document['title'] ?? '') ?></a></h3>
-                        <p class="library-meta"><?= $e(implode(' · ', $trailMeta)) ?></p></div>
+                        <div class="min-w-0 flex-1"><div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5"><h3 class="font-display font-bold text-[13.5px] text-stone-900 leading-tight"><a href="<?= $e($link) ?>" data-library-link><?= $e($document['title'] ?? '') ?></a></h3>
+                        <p class="text-[11.5px] text-stone-500"><?= $e(implode(' · ', $trailMeta)) ?></p></div></div>
                     </div>
-                    <div class="library-state"><span class="library-badge" data-state="<?= $state ?>"><?= $stateLabels[$state] ?></span></div>
-                    <div class="library-recipients"><?php $renderRecipients($recipients, (bool)$trail['published']); ?></div>
-                    <time class="library-date"<?= $updated ? ' datetime="'.date('Y-m-d', $updated).'"' : '' ?>><?= $libraryDate($updated) ?: '–' ?></time>
-                    <div class="library-actions">
+                    <div class="mt-1.5 md:mt-0 pl-9 md:pl-0 min-w-0"><?php libraryStatusBadge($state,$stateLabels[$state]); ?></div>
+                    <div class="library-recipients flex flex-wrap items-center gap-1 pl-9 md:pl-0 text-[11.5px] text-stone-400"><?php $renderRecipients($recipients, (bool)$trail['published']); ?></div>
+                    <time class="hidden lg:block text-[11.5px] text-stone-500"<?= $updated ? ' datetime="'.date('Y-m-d', $updated).'"' : '' ?>><?= $libraryDate($updated) ?: '–' ?></time>
+                    <div class="mt-1.5 md:mt-0 library-row-tools">
 
                         <?php
                         libraryRowAction($state === 'archived' ? 'Öppna' : 'Redigera','edit',['href'=>$link,'data-library-link'=>'']);
@@ -348,9 +346,9 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
                         }
                         ?>
                         <?php if ($state !== 'archived'): ?>
-                            <details class="relative" data-more>
-                                <summary class="library-more" aria-label="Fler åtgärder för <?= $e($document['title'] ?? '') ?>">&#8943;</summary>
-                                <div class="library-menu">
+                            <details class="relative menu" data-more>
+                                <summary class="row-tool icon-only cursor-pointer" aria-label="Fler åtgärder för <?= $e($document['title'] ?? '') ?>">&#8943;</summary>
+                                <div class="menu-items absolute right-0 mt-1.5 w-44 p-1 rounded-xl bg-white border border-sand-200 shadow-lg z-30 space-y-0.5">
                                     <a href="<?= $e($play.'&preview=1') ?>">Förhandsgranska utkast</a>
                                     <?php if ($trail['published']): ?>
                                     <a href="<?= $e('../student/?trail='.rawurlencode($trail['id'])) ?>">Elevlänk</a>
@@ -360,14 +358,13 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
                             </details>
                         <?php endif; ?>
                     </div>
-                </div>
             </article>
             <?php endforeach; ?>
         </div>
-        <p id="quiz-no-results" class="workflow-muted" hidden>Inget innehåll matchar de valda filtren.</p>
-        <div class="library-footer"><span id="quiz-count" aria-live="polite"><?= count($myQuizzes) + count($trails) ?></span> objekt
-            <button type="button" id="library-reset" class="workflow-link" hidden>Rensa filter</button></div>
-        <p id="library-feedback" class="workflow-muted" role="status"><?php if ($assignmentReceipt): ?>
+        <p id="quiz-no-results" class="py-7 px-4 text-center text-xs text-stone-700" hidden>Inget innehåll matchar de valda filtren.</p>
+        <div class="px-3.5 py-2 border-t border-sand-200 bg-sand-50/70 rounded-b-xl flex items-center justify-between gap-3 text-xs text-stone-600"><div>Visar <span id="quiz-count" aria-live="polite"><?= count($myQuizzes) + count($trails) ?></span> av <?= count($myQuizzes) + count($trails) ?> objekt</div>
+            <button type="button" id="library-reset" class="px-2.5 py-1 rounded-md text-[11.5px] font-semibold text-pine-700 bg-pine-50 border border-pine-200 hover:bg-pine-100" hidden>Rensa filter</button></div>
+        <p id="library-feedback" class="px-3.5 text-xs text-pine-700 empty:hidden" role="status"><?php if ($assignmentReceipt): ?>
             <?= $e('Utdelad till '.implode(', ',array_column($assignmentReceipt,'name')).'.') ?>
             <?php foreach ($assignmentReceipt as $entry): ?>
                 <a href="followup.php?assignment=<?= rawurlencode($entry['id']) ?>">Följ upp utdelningen</a>
@@ -375,11 +372,7 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
         <?php endif; ?></p>
         <?php endif; ?>
     </section>
-    <div class="workflow-toolbar workflow-footer">
-        <button type="button" onclick="toggleInfoModal()" class="workflow-link">Så funkar appen</button>
-        <a href="ai.php" class="inline-block px-4 py-2 rounded-lg bg-white border border-blue-200 text-blue-700 hover:bg-blue-50 font-medium text-sm">ai-api</a>
-    </div>
-</div>
+</main>
 
 <?php libraryDialogs($targets); ?>
 

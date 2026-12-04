@@ -500,14 +500,27 @@
         edit(parent, block, 'incorrectFeedback', 'Återkoppling vid felsvar', 'textarea', true);
     }
 
+    const hints = {"introduction":"Sätter sammanhang och väcker nyfikenhet inför momentet.","text":"Förklarar begrepp och samband på elevens nivå.","image":"Visuellt stöd med beskrivande alternativtext för tillgänglighet.","video":"Kort videoklipp med tydlig tittinstruktion till eleven.","practical":"Aktivitet där eleven skapar, testar eller undersöker.","checklist":"Steg-för-steg-stöd som hjälper eleven hålla struktur.","question":"Kontrollfråga för att befästa förståelsen.","conclusion":"Sammanfattar lärandet och visar vägen vidare."};
     const names = {introduction:'Introduktion', text:'Undervisningstext', checklist:'Checklista', image:'Bild',
         video:'Film', practical:'Praktisk uppgift', question:'Fråga', conclusion:'Avslutning'};
-    function blockFields(parent, block, precedingBlocks) {
+    function blockFields(parent, block, precedingBlocks, index) {
         const questionName = block.type === 'question' && questionTypes.find(([type]) => type === block.source.quizType)?.[1];
-        const panel = group(parent, questionName || names[block.type] || block.type);
-        panel.classList.add('trail-block-editor');
+        const title = questionName || names[block.type] || block.type;
+        const panel = add(parent, 'section');
+        panel.className = 'trail-block-editor trail-block rounded-2xl border border-sand-200 bg-white p-5 shadow-2xs space-y-4 transition-shadow hover:shadow-sm';
         panel.dataset.blockId = block.id;
-        if (questionName) panel.firstElementChild.prepend(window.trailMomentIcons.render({icon:{name:questionIcons[block.source.quizType] ?? 'question'}}));
+        panel.setAttribute('role','group');
+        panel.setAttribute('aria-label',title);
+        const top = add(panel, 'div');
+        top.className = 'trail-block-top flex items-start justify-between gap-3 pb-3 border-b border-sand-100';
+        const titleGroup = add(top, 'div');
+        titleGroup.className = 'space-y-0.5';
+        const groupTitle = add(titleGroup, 'div');
+        groupTitle.className = 'flex items-center gap-2';
+        add(groupTitle, 'span','Block ' + (index + 1)).className = 'text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-sand-100 text-stone-600';
+        if (questionName) groupTitle.append(window.trailMomentIcons.render({icon:{name:questionIcons[block.source.quizType] ?? 'question'}}));
+        add(groupTitle, 'h3', title).className = 'text-base font-bold text-stone-900';
+        if (hints[block.type]) add(titleGroup,'p',hints[block.type]).className = 'text-xs text-stone-500';
         if (block.type === 'question') {
             question(panel, block);
             {
@@ -591,6 +604,7 @@
     }
 
 
+    const momentPalette = {"intro":["bg-amber-100/90 text-amber-900 border-amber-200","bg-amber-50/60"],"prepare":["bg-stone-200/80 text-stone-800 border-stone-300","bg-stone-50"],"read":["bg-sky-100/90 text-sky-900 border-sky-200","bg-sky-50/50"],"watch":["bg-indigo-100/90 text-indigo-900 border-indigo-200","bg-indigo-50/50"],"do":["bg-emerald-100/90 text-emerald-900 border-emerald-200","bg-emerald-50/50"],"practice":["bg-orange-100/90 text-orange-900 border-orange-200","bg-orange-50/50"],"finish":["bg-teal-100/90 text-teal-900 border-teal-200","bg-teal-50/50"]};
     const questionIcons = {fact:'fact', glossary:'glossary', sort:'sort', order:'order',
         image_choice:'image_choice', image_hotspot:'image_hotspot'};
     const fixedMoment = moment => moment.blocks.some(block => block.type === 'introduction' || block.type === 'conclusion');
@@ -704,19 +718,30 @@
         edit(planFields, draft, 'audience', 'Målgrupp');
         lines(planFields, draft, 'learningGoals', 'Lektionsmål, ett per rad');
         const sidebar = add(root, 'aside');
-        sidebar.className = 'trail-panel trail-sidebar';
-        add(sidebar, 'h2', 'Moment');
+        sidebar.className = 'trail-sidebar bg-sand-50/90 border-b md:border-b-0 md:border-r border-sand-200 p-4 flex flex-col gap-3.5 md:rounded-bl-2xl';
+        const listHead = add(sidebar, 'div');
+        listHead.className = 'flex items-center justify-between';
+        add(listHead, 'h2', 'Moment').className = 'text-sm font-bold uppercase tracking-wider text-stone-600';
+        add(listHead, 'span', draft.moments.length + ' st').className = 'text-xs font-medium text-stone-500 bg-sand-200/70 px-2 py-0.5 rounded-full';
         const picker = add(sidebar, 'details');
         picker.className = 'trail-add-menu';
-        add(picker, 'summary', '+ Lägg till');
+        const summary = add(picker, 'summary', '+ Lägg till');
+        summary.className = 'w-full inline-flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold text-white bg-pine-600 hover:bg-pine-700 cursor-pointer';
+        const arrow = document.createElementNS('http://www.w3.org/2000/svg','svg');
+        arrow.setAttribute('class','studio-icon chevron');
+        arrow.setAttribute('viewBox','0 0 24 24');
+        arrow.setAttribute('aria-hidden','true');
+        arrow.innerHTML = '<path d="m6 9 6 6 6-6"/>';
+        summary.append(arrow);
         const choices = add(picker, 'div');
         const list = add(sidebar, 'ol');
+        list.className = 'trail-order flex md:flex-col gap-2 overflow-x-auto md:overflow-visible pb-1 md:pb-0';
         const moveStatus = add(sidebar, 'p');
         moveStatus.id = 'trail-move-status';
         moveStatus.className = 'trail-sr-only';
         moveStatus.setAttribute('role', 'status');
         const workspace = add(root, 'section');
-        workspace.className = 'trail-panel trail-workspace';
+        workspace.className = 'trail-workspace p-5 sm:p-7 lg:p-8 min-w-0 bg-white md:rounded-br-2xl';
         workspace.setAttribute('aria-label', 'Redigera utkast');
         const current = draft.moments.find(moment => moment.id === activeId) ?? draft.moments[0];
         activeId = current.id;
@@ -791,7 +816,9 @@
         draft.moments.forEach((moment, index) => {
             const row = add(list, 'li');
             const tone = () => moment.blocks[0].type === 'introduction' ? 'intro' : moment.label;
+            row.className = 'shrink-0 md:shrink rounded-xl border transition-all duration-150';
             row.dataset.kind = tone();
+            row.classList.add(momentPalette[tone()][1]);
             const title = () => moment.title || 'Moment ' + (index + 1);
             const selector = action(row, '', () => {
                 if (activeId === moment.id) return;
@@ -811,11 +838,18 @@
             if (moment !== current) return;
             selector.setAttribute('aria-current', 'true');
             const panel = workspace;
-            const heading = add(panel, 'h2', title());
+        const heading = add(panel, 'div');
+            heading.className = 'studio-moment-heading flex flex-wrap items-center justify-between gap-3 pb-5 mb-6 border-b border-sand-200';
+            const headingLeft = add(heading, 'div');
+            headingLeft.className = 'flex items-center gap-3';
+            add(headingLeft, 'span', 'Moment ' + (index + 1) + ' av ' + draft.moments.length).className = 'px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-sand-100 text-stone-700 border border-sand-200';
+            const kindBadge = add(headingLeft, 'span', momentTypes.find(([value]) => value === moment.label)?.[1] ?? 'Moment');
+            kindBadge.className = 'studio-moment-badge px-2.5 py-1 rounded-full text-xs font-semibold border';
+            kindBadge.dataset.kind = tone();
+            kindBadge.classList.add(...momentPalette[tone()][0].split(' '));
             const setup = add(panel, 'div');
-            setup.className = 'trail-moment-setup';
+            setup.className = 'trail-moment-setup grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_170px_auto] items-end gap-3 p-5 rounded-2xl bg-sand-50/80 border border-sand-200';
             edit(setup, moment, 'title', 'Momentets titel').addEventListener('input', () => {
-                heading.textContent = title();
                 label.firstChild.textContent = title();
                 grip?.setAttribute('aria-label', 'Flytta ' + title());
             });
@@ -825,7 +859,13 @@
             };
             field(setup, 'Typ av moment', moment.label, value => {
                 moment.label = value;
+                const previousTone = row.dataset.kind;
                 row.dataset.kind = tone();
+                row.classList.replace(momentPalette[previousTone][1],momentPalette[tone()][1]);
+                kindBadge.classList.remove(...momentPalette[previousTone][0].split(' '));
+                kindBadge.classList.add(...momentPalette[tone()][0].split(' '));
+                kindBadge.textContent = momentTypes.find(([key]) => key === value)?.[1] ?? 'Moment';
+                kindBadge.dataset.kind = tone();
                 if (value !== 'do') delete moment.workIcon;
                 updateIcon();
             }, momentTypes);
@@ -836,16 +876,20 @@
                 sync();
                 updateIcon();
             }));
+            const iconField = add(setup, 'div');
+            add(iconField, 'span', 'Ikon').className = 'block text-xs font-semibold uppercase tracking-wide text-stone-600';
+            iconField.append(iconButton);
+            iconButton.className = 'studio-btn mt-1.5';
             iconButton.setAttribute('aria-label', 'Byt momentikon');
             iconButton.title = 'Byt momentikon';
             updateIcon();
 
             const preceding = draft.moments.slice(0,index).flatMap(entry => entry.blocks);
             moment.blocks.forEach((block, blockIndex) => {
-                const fields = blockFields(panel, block, preceding.concat(moment.blocks.slice(0, blockIndex)));
+                const fields = blockFields(panel, block, preceding.concat(moment.blocks.slice(0, blockIndex)), blockIndex);
                 if (['introduction','conclusion'].includes(block.type)) return;
-                const controls = add(fields, 'div');
-                controls.className = 'trail-block-actions';
+                const controls = add(fields.firstElementChild, 'div');
+                controls.className = 'trail-block-actions flex items-center gap-1 shrink-0';
                 function moveBlock(offset) {
                     const to = blockIndex + offset;
                     const order = moment.blocks.slice();
@@ -871,7 +915,7 @@
             });
 
             if (!fixedMoment(moment)) {
-                removeButton(panel, 'Ta bort moment', 'Ta bort momentet och alla dess frågor från utkastet?', () => {
+                removeButton(heading, 'Ta bort moment', 'Ta bort momentet och alla dess frågor från utkastet?', () => {
                     const removedIds = new Set(moment.blocks.map(block => block.id));
                     draft.moments.splice(index, 1);
                     for (const block of draft.moments.flatMap(entry => entry.blocks)) {

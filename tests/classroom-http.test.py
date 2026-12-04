@@ -549,9 +549,9 @@ return false;
     staged['q_sort']['pending_document']={'title':'Sorteringsquiz, ny version'}
     (fixture/'data/quizzes.json').write_text(json.dumps(staged,ensure_ascii=False),encoding='utf-8')
     pending_board=req(teacher,'/admin/dashboard.php')[1]
-    check('data-state="changed">Publicerat + utkast' in pending_board,'Dashboard lost the pending-changes marker')
     pending_card=re.search(r'<article\b[^>]*data-title="Sorteringsquiz, ny version"[^>]*>[\s\S]*?</article>',pending_board)
     check(pending_card is not None and 'data-share' in pending_card.group(0),'A quiz with pending changes was wrongly blocked from being assigned')
+    check('data-state="changed"' in pending_card.group(0) and '>Publicerat + utkast<' in pending_card.group(0),'Dashboard lost the pending-changes marker')
     restored=json.loads((fixture/'data/quizzes.json').read_text('utf-8'))
     del restored['q_sort']['pending_document']
     (fixture/'data/quizzes.json').write_text(json.dumps(restored,ensure_ascii=False),encoding='utf-8')

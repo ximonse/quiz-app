@@ -123,7 +123,7 @@ async function preview(page) {
     assert.deepEqual(await recipients.getByRole('link').allTextContents(),['Testklass','Mattestöd']);
     assert.equal(await recipients.getByRole('link',{name:'Följ upp Klass Testklass'}).count(),1);
     assert.equal(await recipients.getByRole('link',{name:'Följ upp Grupp Mattestöd'}).count(),1);
-    assert.equal(await sortQuizTitle.evaluate(el => getComputedStyle(el).fontWeight),'600');
+    assert.equal(await sortQuizTitle.evaluate(el => getComputedStyle(el).fontWeight),'700');
     const shareButton = sortCard.getByRole('button',{name:'Dela igen',exact:true});
     await shareButton.click();
     const quizShare = teacher.getByRole('dialog',{name:'Rikena'});
@@ -133,9 +133,7 @@ async function preview(page) {
     await quizShare.getByRole('button',{name:'Avbryt',exact:true}).click();
     assert.equal(await shareButton.evaluate(el => document.activeElement === el),true);
     const tags = sortCard.locator('.workflow-item-tag');
-    assert.deepEqual(await tags.allTextContents(), ['Ritning', 'Fysik', 'Enkla maskiner']);
-    const tagColors = await tags.evaluateAll(items => items.map(item => getComputedStyle(item).backgroundColor));
-    assert.notEqual(tagColors[0], tagColors[1]);
+    assert.deepEqual(await tags.allTextContents(), ['#Ritning', '#Fysik', '#Enkla maskiner']);
     assert.equal(await libraryTags.getByRole('option',{name:'Ritning (1)',exact:true}).count(),1);
     await teacher.screenshot({path:shot('larstig-admin-library.png')});
     await teacher.setViewportSize({width:390,height:844});
@@ -153,6 +151,7 @@ async function preview(page) {
     assert.equal(await factQuizTitle.isVisible(),true);
     assert.equal(await sortQuizTitle.isVisible(),false);
     await librarySearch.fill('');
+    await teacher.locator('.studio-nav summary').click();
     const trailTab = teacher.getByRole('navigation',{name:'Huvudmeny'}).getByRole('link',{name:'Lärstigar',exact:true});
     await trailTab.click();
     assert.equal(new URL(teacher.url()).pathname,'/admin/larstig.php');
@@ -230,7 +229,7 @@ async function preview(page) {
     assert.deepEqual(rows(), {sessions: [], attempts: []});
     await advance(teacher, 'Publicera granskad version');
     await teacher.getByRole('link',{name:'Elevlänk'}).waitFor();
-    assert.equal(await teacher.locator('.trail-overview .trail-badge').innerText(),'Publicerad');
+    assert.equal(await teacher.locator('.studio-trail-head [data-state]').innerText(),'Publicerad');
     const assignPanel = teacher.getByRole('region',{name:'Dela ut lärstigen'});
     const classChoice = assignPanel.getByLabel('Klass');
     assert.equal(await classChoice.getByRole('option',{name:'Testklass · 0 elever'}).isDisabled(), true);
@@ -261,7 +260,7 @@ async function preview(page) {
     assert.equal(await trailTitle.isVisible(),false);
     await library.getByRole('button',{name:'Alla',exact:true}).click();
     await trailTitle.waitFor();
-    assert.equal(await trailTitle.evaluate(el => getComputedStyle(el).fontWeight),'600');
+    assert.equal(await trailTitle.evaluate(el => getComputedStyle(el).fontWeight),'700');
     await library.getByRole('heading',{name:'Rikena',exact:true}).waitFor();
     await mixedLibrary.screenshot({path:shot('admin-unified-library-ipad.png')});
     await library.getByRole('button',{name:'Lärstigar',exact:true}).click();
@@ -270,7 +269,7 @@ async function preview(page) {
     const trailRow = library.locator('article').filter({hasText:sample.title});
     await trailRow.getByRole('link',{name:'Följ upp Klass Testklass'}).waitFor();
     await trailRow.getByRole('link',{name:'Redigera'}).click();
-    await mixedLibrary.getByRole('link',{name:'‹ Innehåll'}).click();
+    await mixedLibrary.getByRole('link',{name:'Innehåll',exact:true}).click();
     assert.equal(await library.getByRole('searchbox').inputValue(),'hävarm');
     assert.equal(await library.getByRole('button',{name:'Lärstigar',exact:true}).getAttribute('aria-pressed'),'true');
     await mixedLibrary.close();

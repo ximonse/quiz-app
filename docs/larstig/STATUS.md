@@ -1,5 +1,10 @@
 # Lärstig · status
 
+**2026-12-04 · Arbetsytorna utgår från de godkända HTML-utkasten.** Innehållslistans kolumnmått, radknappar, hovertexter och dialogregler kommer från den godkända HTML-filen. Momentvyn och quizredigerarna använder utkastens Tailwind-klasser för arbetsyta, redigeringsfält och sidolista. Inter och Plus Jakarta Sans laddas lokalt. Appens ägarskap, granskning och sparande styr fortfarande handlingarna.
+
+Verifierat lokalt med npm test och Chromium för innehållslistan, QR och delning, quizskapande och quizredigering samt lärstigens arbetsflöde. Skärmbilder tagna vid iPad-bredd. Produktion och fysisk iPad återstår.
+
+
 **2026-12-04 · Samlad visuell release lokalt.** Mina uppgifter, innehållslistan och momentvyn är samlade på samma gren. Moment kan ordnas och få egna beskurna ikoner. Publicering behåller granskningssteget. Delningsdialogen kan tilldela lärstigar till klasser eller enskilda elever. QR-kod med elevinloggning kan kopieras som PNG.
 
 Verifierat lokalt i Chromium med syntetiska mottagare, inklusive avvisad mottagare från annan lärare, samlad delning, bevarad text vid byte av momenttyp, kvadratisk beskärning, QR-inloggning och deduplicering i Mina uppgifter. Webbläsarens bildmeny vid långtryck och visning på fysisk iPad återstår att prova.

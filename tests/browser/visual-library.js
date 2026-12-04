@@ -158,10 +158,10 @@ async function pupil(browser,code,url) {
         await page.context().grantPermissions(['clipboard-read','clipboard-write']);
         const qrButton= row.getByRole('button',{name:'QR-kod',exact:true});
         await qrButton.hover();
-        assert.equal(await qrButton.evaluate(button=>getComputedStyle(button,'::after').content),'"QR-kod"');
+        assert.equal(await qrButton.locator('xpath=..').locator('.action-tooltip').evaluate(node=>getComputedStyle(node).visibility),'visible');
         await qrButton.click();
         const qr=page.getByRole('dialog',{name:'Vattnets väg'});
-        const qrUrl=await qr.getByLabel('Elevlänk').inputValue();
+        const qrUrl=await qr.getByRole('link',{name:'Elevlänk'}).getAttribute('href');
         assert.equal(qrUrl,fixture.base+'/student/?trail='+id);
         assert.match(await qr.getByRole('img').getAttribute('src'),/^data:image\/png;base64,/);
         await qr.getByRole('button',{name:'Kopiera QR-koden som bild'}).click();

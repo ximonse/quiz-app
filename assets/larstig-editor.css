@@ -80,15 +80,8 @@
 .trail-sidebar ol { display:grid; gap:.35rem; padding:3px; margin:.6rem 0 0; max-height:27rem; overflow:auto; list-style:none; }
 .trail-sidebar li {
     position:relative; display:flex; align-items:stretch; min-width:0; border:1px solid #e2dcd0;
-    border-radius:8px; background:var(--moment-tint,#f6f5f2);
+    border-radius:8px;
 }
-.trail-sidebar li[data-kind="intro"] { --moment-tint:#fff4d9; }
-.trail-sidebar li[data-kind="prepare"] { --moment-tint:#f0ede7; }
-.trail-sidebar li[data-kind="read"] { --moment-tint:#eaf4fb; }
-.trail-sidebar li[data-kind="watch"] { --moment-tint:#eeeffb; }
-.trail-sidebar li[data-kind="do"] { --moment-tint:#eaf5ee; }
-.trail-sidebar li[data-kind="practice"] { --moment-tint:#fff0e2; }
-.trail-sidebar li[data-kind="finish"] { --moment-tint:#e8f4f0; }
 .trail-sidebar li:has([aria-current]) { border-color:#71998a; box-shadow:0 1px 3px #18352a20; }
 .trail-sidebar li button[data-moment-id] { flex:1; min-width:0; width:auto; background:transparent; color:#25362e; overflow-wrap:anywhere; }
 .trail-sidebar li button[data-moment-id] small { display:block; font-size:.72rem; color:#52635a; font-weight:400; }

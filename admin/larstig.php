@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__.'/../config.php';
-require_once __DIR__.'/../includes/teacher-shell.php';
+require_once __DIR__.'/../includes/teacher-studio.php';
 require_once __DIR__.'/../includes/larstig-import.php';
 require_once __DIR__.'/../includes/classroom-admin.php';
 
@@ -111,59 +111,46 @@ if ($row && $row['published'] && !$row['archived']) {
 ?>
 <!doctype html>
 <html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Lärstigar</title><link rel="stylesheet" href="../assets/teacher-shell.css?v=<?= filemtime(__DIR__.'/../assets/teacher-shell.css') ?>">
+<title>Lärstigar</title><link rel="stylesheet" href="../assets/vendor/tailwind-3.4.19.css"><link rel="stylesheet" href="../assets/teacher-shell.css?v=<?= filemtime(__DIR__.'/../assets/teacher-shell.css') ?>">
 <link rel="stylesheet" href="../assets/larstig-editor.css?v=<?= filemtime(__DIR__.'/../assets/larstig-editor.css') ?>">
 <link rel="stylesheet" href="../assets/larstig-hotspots.css?v=<?= filemtime(__DIR__.'/../assets/larstig-hotspots.css') ?>">
-<body class="trail-teacher-page teacher-content-design"><main class="teacher-page">
-<?php teacherShell('larstigar','Lärstigar'); ?>
+<link rel="stylesheet" href="../assets/teacher-studio.css?v=<?= filemtime(__DIR__.'/../assets/teacher-studio.css') ?>">
+<link rel="stylesheet" href="../assets/studio-moment-layout.css?v=<?= filemtime(__DIR__.'/../assets/studio-moment-layout.css') ?>">
+<body class="trail-teacher-page teacher-content-design<?= $row || $creatingDraft ? ' studio-view' : '' ?>"><main class="<?= $row || $creatingDraft ? 'studio-frame' : 'teacher-page' ?>">
+<?php if ($row || $creatingDraft) studioBar('trail'); else teacherShell('larstigar','Lärstigar'); ?>
 <?php if ($error): ?><p class="trail-alert" role="alert"><?= $escape($error) ?></p><?php endif; ?>
 <?php if ($allowed): ?>
 <div class="trail-teacher">
+<?php if ($row || $creatingDraft): ?><div class="studio-trail-workbench bg-white rounded-2xl border border-sand-200 shadow-sm overflow-visible"><?php endif; ?>
 <?php if ($row): ?>
-    <a class="trail-button trail-back" href="<?= ($fromLibrary ? 'dashboard.php' : 'larstig.php').$escape($listQuery) ?>"><?= $fromLibrary ? '‹ Innehåll' : '‹ Alla lärstigar' ?></a>
-    <div class="trail-top trail-panel trail-overview">
-        <div>
-            <h1 id="trail-title"><?= $escape($document['title']) ?></h1>
-            <?php [$state, $status] = trailAdminStatus($row, 'Opublicerat utkast'); ?>
-            <p class="trail-state"><span class="trail-badge" data-state="<?= $state ?>"><?= $status ?></span>
-                <?php if ($document['audience'] !== ''): ?> · <?= $escape($document['audience']) ?><?php endif; ?></p>
+    <header class="studio-trail-head px-4 sm:px-6 py-4 border-b border-sand-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 bg-sand-50/60 rounded-t-2xl">
+        <div class="flex items-start sm:items-center gap-3 min-w-0">
+            <a class="studio-btn studio-btn-back" href="<?= ($fromLibrary ? 'dashboard.php' : 'larstig.php').$escape($listQuery) ?>"><?= studioIcon('back') ?> <?= $fromLibrary ? 'Innehåll' : 'Alla lärstigar' ?></a>
+            <div class="hidden sm:block h-6 w-px bg-sand-200" aria-hidden="true"></div>
+            <div class="min-w-0">
+                <div class="flex items-center gap-2.5 flex-wrap">
+                    <h1 id="trail-title" class="text-lg sm:text-xl font-bold text-stone-900 truncate" title="<?= $escape($document['title']) ?>"><?= $escape($document['title']) ?></h1>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-pine-50 text-pine-700 border border-pine-100">Lärstig</span>
+                </div>
+            <?php [$state, $status] = trailAdminStatus($row, 'Utkast · Sparat'); ?>
+            <p class="mt-1.5 flex flex-wrap items-center gap-2 text-xs"><span class="studio-mini" data-state="<?= $state ?>"><?= $status ?></span></p>
+            </div>
         </div>
-        <div class="trail-actions">
+        <div class="studio-actions flex flex-wrap items-center gap-2 sm:gap-2.5 shrink-0">
             <?php if ($showEditor && !$row['archived']): ?>
-            <button type="button" class="trail-button" id="trail-settings" aria-controls="trail-plan" aria-expanded="false">Inställningar</button>
+            <button type="button" class="studio-btn" id="trail-settings" aria-controls="trail-plan" aria-expanded="false"><?= studioIcon('settings') ?> Inställningar</button>
+            <button class="studio-btn" form="trail-editor-form" name="action" value="save"><?= studioIcon('save') ?> Spara utkast</button>
             <?php if ($row['published']): ?>
-            <a class="trail-button" href="dashboard.php?<?= $escape(http_build_query(['kind'=>'trail','share'=>'trail:'.$id])) ?>">Dela</a>
+            <a class="studio-btn studio-btn-muted" href="dashboard.php?<?= $escape(http_build_query(['kind'=>'trail','share'=>'trail:'.$id])) ?>"><?= studioIcon('publish') ?> Dela</a>
             <?php else: ?>
-            <a class="trail-button" href="#trail-publication">Publicera</a>
+            <a class="studio-btn studio-btn-muted" href="#trail-publication"><?= studioIcon('publish') ?> Publicera &amp; dela</a>
             <?php endif; ?>
             <?php endif; ?>
-            <a class="trail-button" id="trail-preview" href="../play/larstig.php?id=<?= $escape($id) ?>&amp;preview=1<?= $shareAfterPublish ? '&amp;share=1' : '' ?>">Förhandsgranska utkast</a>
-            <?php if ($showEditor): ?><button class="trail-button trail-primary" form="trail-editor-form" name="action" value="save">Spara utkast</button><?php endif; ?>
+            <a class="studio-btn studio-btn-accent" id="trail-preview" href="../play/larstig.php?id=<?= $escape($id) ?>&amp;preview=1<?= $shareAfterPublish ? '&amp;share=1' : '' ?>" aria-label="Förhandsgranska utkast"><?= studioIcon('preview') ?> Förhandsgranska</a>
         </div>
-    </div>
+    </header>
     <p id="trail-editor-status" class="trail-state" role="status" hidden></p>
-    <?php if ($row['published'] && !$row['archived']): ?>
-    <section id="trail-assignment" class="trail-panel trail-assignment" aria-labelledby="trail-assignment-heading">
-        <h2 id="trail-assignment-heading">Dela ut lärstigen</h2>
-        <?php if ($assignmentReceipt): ?>
-            <p role="status">Utdelad till <?= $escape($assignmentReceipt['target_name']) ?> · <?= (int)$assignmentReceipt['recipients'] ?> <?= $assignmentReceipt['recipients']===1 ? 'elev' : 'elever' ?>.
-            <a href="followup.php?assignment=<?= $escape(rawurlencode($assignmentReceipt['assignment']['id'])) ?>">Följ upp utdelningen</a></p>
-        <?php endif; ?>
-        <?php if ($classSizes): ?>
-        <form method="post" class="trail-management">
-            <?= csrfField() ?>
-            <label for="trail-class">Klass</label>
-            <select id="trail-class" name="class_id" required>
-                <option value="">Välj klass</option>
-                <?php foreach ($classes as $classId=>$class): $size=$classSizes[$classId] ?? 0; ?>
-                <option value="<?= $escape($classId) ?>"<?= $size===0 ? ' disabled' : '' ?>><?= $escape($class['name']) ?> · <?= $size ?> <?= $size===1 ? 'elev' : 'elever' ?></option>
-                <?php endforeach; ?>
-            </select>
-            <button type="submit" class="trail-button trail-primary" name="action" value="assign">Dela ut</button>
-        </form>
-        <?php else: ?><p>Lägg till elever i en klass under <a href="classes.php">Klasser</a> för att kunna dela ut.</p><?php endif; ?>
-    </section>
-    <?php endif; ?>
+
 <?php else: ?>
     <section class="trail-list trail-panel" aria-labelledby="trail-list-heading">
         <div class="trail-top"><h1 id="trail-list-heading">Dina lärstigar</h1><a class="trail-button trail-primary" data-trail-detail href="larstig.php?new=1#trail-editor-form">Nytt utkast</a></div>
@@ -250,17 +237,40 @@ if ($row && $row['published'] && !$row['archived']) {
 <?php if (!empty($row['archived'])): ?>
     <form method="post"><?= csrfField() ?><button class="trail-button" name="action" value="restore">Återställ som utkast</button></form>
 <?php elseif ($showEditor && ($row || $creatingDraft)): ?>
+    <?php if (!$row): ?><header class="studio-workbench-head flex items-center justify-between gap-3"><h1>Ny lärstig</h1><button class="studio-btn studio-btn-accent" form="trail-editor-form" name="action" value="save"><?= studioIcon('save') ?> Spara utkast</button></header><?php endif; ?>
     <form method="post" id="trail-editor-form"><?= csrfField() ?>
         <input type="hidden" name="revision" value="<?= $escape($row['draft_revision'] ?? '') ?>">
-        <div id="trail-fields" class="trail-fields" data-images="<?= $escape(json_encode($ownedImages ?? [])) ?>" data-icons="<?= $escape(json_encode(trailIconLibrary())) ?>" hidden></div>
+        <div id="trail-fields" class="trail-fields studio-trail-grid grid grid-cols-1 md:grid-cols-[280px_minmax(0,1fr)] lg:grid-cols-[305px_minmax(0,1fr)]" data-images="<?= $escape(json_encode($ownedImages ?? [])) ?>" data-icons="<?= $escape(json_encode(trailIconLibrary())) ?>" hidden></div>
         <details id="trail-json" class="trail-panel trail-advanced" open>
             <summary>Redigera JSON</summary>
             <p><label for="document">Lärstig som JSON</label></p>
             <textarea id="document" name="document" rows="16" required><?= $escape($input) ?></textarea>
         </details>
-        <?php if (!$row): ?><p><button class="trail-button trail-primary" name="action" value="save">Spara utkast</button></p><?php endif; ?>
     </form>
 <?php elseif ($row || $creatingDraft): ?><pre><?= $escape($input) ?></pre><?php endif; ?>
+<?php if ($row || $creatingDraft): ?></div><?php endif; ?>
+    <?php if ($row['published'] && !$row['archived']): ?>
+    <section id="trail-assignment" class="trail-panel trail-assignment" aria-labelledby="trail-assignment-heading">
+        <h2 id="trail-assignment-heading">Dela ut lärstigen</h2>
+        <?php if ($assignmentReceipt): ?>
+            <p role="status">Utdelad till <?= $escape($assignmentReceipt['target_name']) ?> · <?= (int)$assignmentReceipt['recipients'] ?> <?= $assignmentReceipt['recipients']===1 ? 'elev' : 'elever' ?>.
+            <a href="followup.php?assignment=<?= $escape(rawurlencode($assignmentReceipt['assignment']['id'])) ?>">Följ upp utdelningen</a></p>
+        <?php endif; ?>
+        <?php if ($classSizes): ?>
+        <form method="post" class="trail-management">
+            <?= csrfField() ?>
+            <label for="trail-class">Klass</label>
+            <select id="trail-class" name="class_id" required>
+                <option value="">Välj klass</option>
+                <?php foreach ($classes as $classId=>$class): $size=$classSizes[$classId] ?? 0; ?>
+                <option value="<?= $escape($classId) ?>"<?= $size===0 ? ' disabled' : '' ?>><?= $escape($class['name']) ?> · <?= $size ?> <?= $size===1 ? 'elev' : 'elever' ?></option>
+                <?php endforeach; ?>
+            </select>
+            <button type="submit" class="trail-button trail-primary" name="action" value="assign">Dela ut</button>
+        </form>
+        <?php else: ?><p>Lägg till elever i en klass under <a href="classes.php">Klasser</a> för att kunna dela ut.</p><?php endif; ?>
+    </section>
+    <?php endif; ?>
 <?php if ($row && !$row['archived']): ?>
     <div class="trail-management" id="trail-publication">
         <?php if ($shareAfterPublish && !$row['published'] && ($_SESSION['trail_preview_complete'][$id] ?? null) !== $row['draft_revision']): ?>

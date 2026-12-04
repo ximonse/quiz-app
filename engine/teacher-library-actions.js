@@ -96,7 +96,10 @@
         context.drawImage(data,24,24);
         image.src = canvas.toDataURL('image/png');
         pngBlob = new Promise(resolve => canvas.toBlob(resolve,'image/png'));
-        link.value = url;
+        link.href = url;
+        link.textContent = url;
+        document.getElementById('qr-caption').textContent = path.includes('../student/') ? 'QR-kod med elevinloggning' : 'QR-kod';
+        qr.querySelector('.library-qr-options').open = false;
         note.textContent = '';
         document.getElementById('qr-modal-title').textContent = title;
         const download = document.getElementById('qr-modal-download');
@@ -126,14 +129,14 @@
             note.textContent = 'QR-koden är kopierad.';
         } catch { note.textContent = 'Använd Spara bild för att hämta QR-koden.'; }
     });
-    link.addEventListener('focus', () => link.select());
     document.getElementById('qr-copy-link').addEventListener('click', async () => {
         try {
-            await navigator.clipboard.writeText(link.value);
+            await navigator.clipboard.writeText(link.href);
             note.textContent = 'Länken är kopierad.';
         } catch { link.focus(); }
     });
     document.getElementById('qr-print').addEventListener('click', () => {
+        qr.querySelector('.library-qr-options').open = false;
         document.body.classList.add('print-quiz-qr');
         window.addEventListener('afterprint', () => document.body.classList.remove('print-quiz-qr'),{once:true});
         window.print();
