@@ -12,7 +12,7 @@ $quiz=null;
 if ($quizId!=='') {
     require_once __DIR__.'/../ai/publication.php';
     $quiz=is_string($quizId) ? readJSON(QUIZZES_FILE)[$quizId] ?? null : null;
-    if (!$quiz || !isset($quiz['items']) || !aiPublished($quiz) || ($quiz['active'] ?? true)===false) {
+    if (!$quiz || (!isset($quiz['items']) && !preg_match('/^[a-f0-9]+$/D',$quizId)) || !aiPublished($quiz) || ($quiz['active'] ?? true)===false) {
         http_response_code(404);
         exit('Quizet är inte tillgängligt. Kontakta din lärare.');
     }
@@ -21,7 +21,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
     requireValidCsrf();
     if (($_POST['action'] ?? '')==='logout') {
         unset($_SESSION['pupil']); session_regenerate_id(true);
-        header('Location: ./'.($quiz ? '?quiz='.rawurlencode($quizId) : ''), true, 303);
+        header('Location: ./'.($quiz ? '?quiz='.rawurlencode($quizId) : ($trailId!=='' ? '?trail='.$trailId : '')), true, 303);
         exit;
     }
     if (classroomLogin((string)($_POST['code'] ?? ''),(string)($_POST['qr'] ?? ''),(string)($_POST['pin'] ?? ''))) {
@@ -31,13 +31,14 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
     }
 }
 $data=classroomRead(); $student=classroomStudent($data);
-$showHome = $student && !($quiz && $error!=='');
+$showHome = $student && !(($quiz || $trailId!=='') && $error!=='');
 if ($trailId!=='' && $student && $error==='') {
     header('Location: ../play/larstig.php?id='.$trailId,true,303);
     exit;
 }
 if ($quiz && $student && $error==='') {
-    header('Location: ../play/'.quizTypeRoute($quiz['type'] ?? null)['player'].'?id='.rawurlencode($quizId).'&from=qr', true, 303);
+    $destination=isset($quiz['items']) ? '../play/'.quizTypeRoute($quiz['type'] ?? null)['player'].'?id='.rawurlencode($quizId).'&from=qr' : '../q/'.rawurlencode($quizId).'.html?from=qr';
+    header('Location: '.$destination, true, 303);
     exit;
 }
 ?>
@@ -67,8 +68,13 @@ if ($dueCount): ?>
 <?php
 // Default order works without JavaScript: unfinished first, newest first within each group.
 $cards=[];
+$seenTrails=[];
 foreach ($data['assignments'] ?? [] as $id=>$a) {
     if (!classroomAllowed($data,$student,$a) || !($content=classroomContent($a,$student['id']))) continue;
+    if ($a['kind']==='trail') {
+        if (isset($seenTrails[$a['content_id']])) continue;
+        $seenTrails[$a['content_id']]=true;
+    }
     $state=$a['kind']==='trail' ? classroomTrailPupilState($content) : classroomPupilState(classroomAttempts($data,$id,$student['id']),$a['kind']);
     $tags=quizTagLabels((string)($content['tags'] ?? ''));
     $cards[]=['id'=>$id,'a'=>$a,'s'=>$state,'type'=>['quiz'=>'Quiz','cards'=>'Flashcards','deck'=>'Flashcards','material'=>'PDF','trail'=>'Lärstig'][$a['kind']],

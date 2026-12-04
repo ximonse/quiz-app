@@ -5,6 +5,15 @@
     const root = document.getElementById('trail-fields');
     let draft;
     let activeId;
+    const settings = document.getElementById('trail-settings');
+    let planningOpen = !settings;
+    settings?.addEventListener('click', () => {
+        const plan = document.getElementById('trail-plan');
+        if (!plan) return;
+        planningOpen = !planningOpen;
+        plan.hidden = !planningOpen;
+        settings.setAttribute('aria-expanded', String(planningOpen));
+    });
     const selectionKey = 'larstig-editor:' + location.search;
     try { activeId = sessionStorage.getItem(selectionKey); } catch {}
     const status = document.getElementById('trail-editor-status');
@@ -442,7 +451,7 @@
             edit(parent, item, 'question', 'Fråga', 'textarea');
         }
         if (quizType === 'fact' || quizType === 'glossary') {
-            lines(parent, item, 'wrong_options', 'Felsvar, ett per rad');
+            lines(parent, item, 'wrong_options', 'Felaktiga alternativ, ett per rad');
         }
         if (quizType === 'image_hotspot') hotspotFields(parent, item);
         else picture(parent, item.image);
@@ -496,10 +505,12 @@
     function blockFields(parent, block, precedingBlocks) {
         const questionName = block.type === 'question' && questionTypes.find(([type]) => type === block.source.quizType)?.[1];
         const panel = group(parent, questionName || names[block.type] || block.type);
+        panel.classList.add('trail-block-editor');
         panel.dataset.blockId = block.id;
+        if (questionName) panel.firstElementChild.prepend(window.trailMomentIcons.render({icon:{name:questionIcons[block.source.quizType] ?? 'question'}}));
         if (block.type === 'question') {
             question(panel, block);
-            if (block.source.quizType === 'image_hotspot') {
+            {
                 const textBlocks = precedingBlocks.filter(entry => entry.type === 'text');
                 if (textBlocks.length || block.supportTextBlockId) {
                     const choices = textBlocks.map(entry => [entry.id, entry.body.slice(0, 70) || 'Undervisningstext']);
@@ -516,8 +527,18 @@
                 const row = group(panel, 'Punkt ' + (index + 1));
                 edit(row, item, 'label', 'Text');
                 edit(row, item, 'required', 'Obligatorisk', 'checkbox');
+                if (block.items.length > 1) action(row, 'Ta bort punkt', () => {
+                    block.items.splice(index, 1);
+                    sync();
+                    showEditor(block.id);
+                });
             });
-            return;
+            if (block.items.length < 20) action(panel, 'Lägg till punkt', () => {
+                block.items.push({id:newId('point'), label:'', required:true});
+                sync();
+                showEditor(block.id);
+            });
+            return panel;
         }
         if (block.type === 'text' || block.type === 'introduction') edit(panel, block, 'body', 'Text', 'textarea');
         if (block.type === 'conclusion') {
@@ -529,13 +550,31 @@
         if (block.type === 'video') {
             edit(panel, block, 'title', 'Filmens titel');
             edit(panel, block, 'description', 'Beskrivning', 'textarea', true);
+            field(panel, 'Filmresurs', block.resource.kind, kind => {
+                block.resource = kind === 'link' ? {kind:'link',url:''} : {kind:'placeholder',note:'Film att lägga till'};
+                sync();
+                showEditor(block.id);
+            }, [['link','Filmlänk'],['placeholder','Platshållare']]);
             if (block.resource.kind === 'link') edit(panel, block.resource, 'url', 'Filmlänk');
         }
         if (block.type === 'image') {
+            const selectedFile = block.resource.image?.file ?? '';
+            if (ownedImages.length || selectedFile) {
+                const options = [['','Platshållare'], ...ownedImages.map(file => [file,file])];
+                if (selectedFile && !ownedImages.includes(selectedFile)) options.push([selectedFile, 'Befintlig bild']);
+                field(panel, 'Välj bild', selectedFile, value => {
+                    block.resource = value ? {kind:'asset',image:{file:value,alt:block.alt || 'Bild i lärstigen'}}
+                        : {kind:'placeholder',note:'Bild att lägga till'};
+                    sync();
+                    showEditor(block.id);
+                }, options);
+            }
+            if (block.resource.image) picture(panel, block.resource.image);
             edit(panel, block, 'alt', 'Alternativtext');
             edit(panel, block, 'caption', 'Bildtext', 'textarea', true);
         }
         if (block.resource?.kind === 'placeholder') edit(panel, block.resource, 'note', 'Text för platshållaren');
+        return panel;
     }
 
     function action(parent, title, handle) {
@@ -551,10 +590,108 @@
         });
     }
 
-    function showEditor(focusId) {
+
+    const questionIcons = {fact:'fact', glossary:'glossary', sort:'sort', order:'order',
+        image_choice:'image_choice', image_hotspot:'image_hotspot'};
+    const fixedMoment = moment => moment.blocks.some(block => block.type === 'introduction' || block.type === 'conclusion');
+
+    function newBlock(type) {
+        const entries = {
+            text: {body:''},
+            checklist: {items:[{id:newId('point'), label:'', required:true}]},
+            image: {alt:'', resource:{kind:'placeholder',note:'Bild att lägga till'}},
+            video: {title:'',instruction:'',resource:{kind:'link',url:''}},
+            practical: {instruction:'',criteria:[]},
+        };
+        return {id:newId(type),type,...entries[type]};
+    }
+
+    function validSupportOrder(moments) {
+        const priorText = new Set();
+        for (const block of moments.flatMap(moment => moment.blocks)) {
+            if (block.supportTextBlockId && !priorText.has(block.supportTextBlockId)) return false;
+            if (block.type === 'text') priorText.add(block.id);
+        }
+        return true;
+    }
+
+    function dropHandle(row, list, moment, move) {
+        const handle = add(row, 'button', '☰');
+        handle.type = 'button';
+        handle.className = 'trail-grip';
+        handle.dataset.trailGrip = moment.id;
+        handle.setAttribute('aria-label', 'Flytta ' + (moment.title || 'moment'));
+        handle.title = 'Dra eller använd pil upp och ned';
+        let pointer;
+        let frame;
+        function marker(y, draw) {
+            const movable = [...list.children].filter(item => item.querySelector('.trail-grip'));
+            const from = movable.indexOf(row);
+            const others = movable.filter(item => item !== row);
+            let slot = others.findIndex(item => {
+                const b = item.getBoundingClientRect();
+                return y < b.top + b.height / 2;
+            });
+            if (slot < 0) slot = others.length;
+            if (draw) {
+                for (const item of movable) delete item.dataset.drop;
+                if (slot !== from) movable[slot].dataset.drop = slot > from ? 'after' : 'before';
+            }
+            return draft.moments.indexOf(moment) + slot - from;
+        }
+        function scroll() {
+            if (!pointer?.moved) return;
+            const bounds = list.getBoundingClientRect();
+            const top = list.scrollTop;
+            if (pointer.y < bounds.top + 22) list.scrollTop -= 8;
+            else if (pointer.y > bounds.bottom - 22) list.scrollTop += 8;
+            if (list.scrollTop !== top) marker(pointer.y, true);
+            frame = requestAnimationFrame(scroll);
+        }
+        function clear() {
+            pointer = undefined;
+            cancelAnimationFrame(frame);
+            frame = 0;
+            delete row.dataset.dragging;
+            for (const item of list.querySelectorAll('[data-drop]')) delete item.dataset.drop;
+        }
+        handle.addEventListener('keydown', event => {
+            if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+            event.preventDefault();
+            move(moment, draft.moments.indexOf(moment) + (event.key === 'ArrowUp' ? -1 : 1));
+        });
+        handle.addEventListener('pointerdown', event => {
+            if (!event.isPrimary || event.button !== 0) return;
+            handle.setPointerCapture(event.pointerId);
+            pointer = {id:event.pointerId,start:event.clientY};
+        });
+        handle.addEventListener('pointermove', event => {
+            if (pointer?.id !== event.pointerId) return;
+            if (!pointer.moved && Math.abs(event.clientY - pointer.start) < 5) return;
+            pointer.moved = true;
+            pointer.y = event.clientY;
+            row.dataset.dragging = '';
+            marker(pointer.y, true);
+            if (!frame) frame = requestAnimationFrame(scroll);
+        });
+        handle.addEventListener('pointerup', event => {
+            if (pointer?.id !== event.pointerId) return;
+            const bounds = list.getBoundingClientRect();
+            const target = pointer.moved && event.clientX >= bounds.left - 32 && event.clientX <= bounds.right + 32
+                ? marker(event.clientY, false) : null;
+            clear();
+            if (target !== null) move(moment,target);
+        });
+        handle.addEventListener('pointercancel', clear);
+        handle.addEventListener('lostpointercapture', clear);
+        return handle;
+    }
+    function showEditor(focusId, focusGrip = false) {
         root.replaceChildren();
         const metadata = add(root, 'section');
         metadata.className = 'trail-panel trail-plan';
+        metadata.id = 'trail-plan';
+        metadata.hidden = !planningOpen;
         const planHeading = add(metadata, 'h2', 'Lärstigens planering');
         planHeading.id = 'trail-plan-heading';
         metadata.setAttribute('aria-labelledby', planHeading.id);
@@ -569,7 +706,15 @@
         const sidebar = add(root, 'aside');
         sidebar.className = 'trail-panel trail-sidebar';
         add(sidebar, 'h2', 'Moment');
-        const list = add(sidebar, 'ul');
+        const picker = add(sidebar, 'details');
+        picker.className = 'trail-add-menu';
+        add(picker, 'summary', '+ Lägg till');
+        const choices = add(picker, 'div');
+        const list = add(sidebar, 'ol');
+        const moveStatus = add(sidebar, 'p');
+        moveStatus.id = 'trail-move-status';
+        moveStatus.className = 'trail-sr-only';
+        moveStatus.setAttribute('role', 'status');
         const workspace = add(root, 'section');
         workspace.className = 'trail-panel trail-workspace';
         workspace.setAttribute('aria-label', 'Redigera utkast');
@@ -583,8 +728,70 @@
             showEditor(blockId ?? momentId);
         }
 
+
+        function move(moment, target) {
+            const source = draft.moments.indexOf(moment);
+            if (target <= 0 || target >= draft.moments.length - 1 || target === source) return;
+            const order = draft.moments.slice();
+            order.splice(source, 1);
+            order.splice(target, 0, moment);
+            if (!validSupportOrder(order)) {
+                moveStatus.textContent = 'Momentet kan inte flyttas förbi undervisningsstödet som en fråga använder.';
+                status.hidden = false;
+                status.textContent = moveStatus.textContent;
+                return;
+            }
+            draft.moments = order;
+            sync();
+            showEditor(moment.id, true);
+            document.getElementById('trail-move-status').textContent = moment.title + ' ligger nu på plats ' + (target + 1) + '.';
+        }
+
+        function appendBlock(block) {
+            const end = current.blocks.findIndex(entry => entry.type === 'conclusion');
+            current.blocks.splice(end === -1 ? current.blocks.length : end, 0, block);
+            refresh(current.id, block.id);
+        }
+
+        if (draft.moments.length < 20) {
+            add(choices, 'strong', 'Nytt moment');
+            const defaults = {prepare:'checklist', read:'text', watch:'video', do:'practical', practice:'question'};
+            for (const [type,label] of momentTypes.filter(([kind]) => kind !== 'finish')) {
+                action(choices, 'Moment: ' + label, () => {
+                    const id = newId('moment');
+                    const blockType = defaults[type];
+                    const block = blockType === 'question' ? newQuestion('fact') : newBlock(blockType);
+                    const next = Math.max(1, Math.min(draft.moments.indexOf(current) + 1,draft.moments.length - 1));
+                    draft.moments.splice(next, 0, {id,label:type,title:label,blocks:[block]});
+                    refresh(id, block.id);
+                });
+            }
+        }
+        if (current.blocks.length < 20) {
+            add(choices, 'strong', 'Block i valt moment');
+            for (const type of ['text','image','video','practical','checklist']) {
+                action(choices, names[type], () => appendBlock(newBlock(type)));
+            }
+            add(choices, 'strong', 'Frågor');
+            const available = questionTypes.filter(([type]) =>
+                (type !== 'image_choice' || ownedImages.length >= 2) && (type !== 'image_hotspot' || ownedImages.length));
+            for (const [type,name] of available) {
+                const control = action(choices, name, () => appendBlock(newQuestion(type)));
+                control.prepend(window.trailMomentIcons.render({icon:{name:questionIcons[type]}}));
+            }
+        }
+        picker.hidden = !choices.children.length;
+        picker.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && picker.open) {
+                picker.open = false;
+                picker.querySelector('summary').focus();
+            }
+        });
+
         draft.moments.forEach((moment, index) => {
             const row = add(list, 'li');
+            const tone = () => moment.blocks[0].type === 'introduction' ? 'intro' : moment.label;
+            row.dataset.kind = tone();
             const title = () => moment.title || 'Moment ' + (index + 1);
             const selector = action(row, '', () => {
                 if (activeId === moment.id) return;
@@ -592,89 +799,93 @@
                 showEditor(moment.id);
             });
             selector.dataset.momentId = moment.id;
-            const symbol = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-            symbol.setAttribute('viewBox', '0 0 24 24');
-            symbol.setAttribute('aria-hidden', 'true');
-            const path = document.createElementNS(symbol.namespaceURI, 'path');
-            const icons = {
-                prepare:'M4 7h16v13H4zM8 7V4h8v3',
-                read:'M12 5v15M3 4c4-1 7 0 9 2 2-2 5-3 9-2v15c-4-1-7 0-9 2-2-2-5-3-9-2z',
-                watch:'M4 5h16v14H4zm6 3 6 4-6 4z',
-                do:'m4 20 4-1L20 7l-4-4L4 15zM13 6l4 4',
-                practice:'M20 7a9 9 0 1 0 1 8M20 2v5h-5',
-                finish:'M5 22V3h14l-3 5 3 5H5'
-            };
-            path.setAttribute('d', icons[moment.label] ?? icons.read);
-            symbol.append(path);
-            selector.append(symbol);
+            const number = add(selector, 'span', String(index + 1));
+            number.setAttribute('aria-hidden', 'true');
+            number.className = 'trail-moment-number';
+            const badge = add(selector, 'span');
+            badge.append(window.trailMomentIcons.render(moment));
             const label = add(selector, 'span', title());
+            const count = add(label, 'small', moment.blocks.length + ' block');
+            count.setAttribute('aria-hidden', 'true');
+            const grip = fixedMoment(moment) ? null : dropHandle(row, list, moment, move);
             if (moment !== current) return;
             selector.setAttribute('aria-current', 'true');
             const panel = workspace;
             const heading = add(panel, 'h2', title());
-            edit(panel, moment, 'title', 'Momentets titel').addEventListener('input', () => {
+            const setup = add(panel, 'div');
+            setup.className = 'trail-moment-setup';
+            edit(setup, moment, 'title', 'Momentets titel').addEventListener('input', () => {
                 heading.textContent = title();
-                label.textContent = title();
+                label.firstChild.textContent = title();
+                grip?.setAttribute('aria-label', 'Flytta ' + title());
             });
-            field(panel, 'Typ av moment', moment.label, value => {
+            const updateIcon = () => {
+                badge.replaceChildren(window.trailMomentIcons.render(moment));
+                iconButton.replaceChildren(window.trailMomentIcons.render(moment));
+            };
+            field(setup, 'Typ av moment', moment.label, value => {
                 moment.label = value;
-                path.setAttribute('d', icons[value] ?? icons.read);
+                row.dataset.kind = tone();
                 if (value !== 'do') delete moment.workIcon;
+                updateIcon();
             }, momentTypes);
+            const iconButton = action(setup, '', () => window.trailMomentIcons.picker(iconButton, moment, value => {
+                if (value) moment.icon = value;
+                else delete moment.icon;
+                delete moment.workIcon;
+                sync();
+                updateIcon();
+            }));
+            iconButton.setAttribute('aria-label', 'Byt momentikon');
+            iconButton.title = 'Byt momentikon';
+            updateIcon();
+
+            const preceding = draft.moments.slice(0,index).flatMap(entry => entry.blocks);
             moment.blocks.forEach((block, blockIndex) => {
-                const fields = blockFields(panel, block, moment.blocks.slice(0, blockIndex));
-                if (block.type === 'question') {
-                    removeButton(fields, 'Ta bort fråga', 'Ta bort frågan från utkastet?', () => {
-                        if (moment.blocks.length === 1) {
-                            const replacement = {id:newId('text'), type:'text', body:''};
-                            moment.blocks[0] = replacement;
-                            refresh(moment.id, replacement.id);
-                        } else {
-                            moment.blocks.splice(blockIndex, 1);
-                            refresh(moment.id);
-                        }
-                    });
+                const fields = blockFields(panel, block, preceding.concat(moment.blocks.slice(0, blockIndex)));
+                if (['introduction','conclusion'].includes(block.type)) return;
+                const controls = add(fields, 'div');
+                controls.className = 'trail-block-actions';
+                function moveBlock(offset) {
+                    const to = blockIndex + offset;
+                    const order = moment.blocks.slice();
+                    [order[blockIndex],order[to]] = [order[to],order[blockIndex]];
+                    if (!validSupportOrder(draft.moments.map(entry => entry === moment ? {...entry,blocks:order} : entry))) {
+                        status.hidden = false;
+                        status.textContent = 'Blocket kan inte flyttas förbi undervisningsstödet som en fråga använder.';
+                        return;
+                    }
+                    moment.blocks = order;
+                    refresh(moment.id,block.id);
                 }
-            });
-            if (moment.blocks.length < 20) {
-                const availableTypes = questionTypes.filter(([key]) =>
-                    (key !== 'image_choice' || ownedImages.length >= 2) && (key !== 'image_hotspot' || ownedImages.length >= 1));
-                let type = 'fact';
-                field(panel, 'Frågetyp', type, value => { type = value; }, availableTypes);
-                action(panel, 'Lägg till fråga', () => {
-                    const block = newQuestion(type);
-                    const end = moment.blocks.findIndex(entry => entry.type === 'conclusion');
-                    moment.blocks.splice(end === -1 ? moment.blocks.length : end, 0, block);
-                    refresh(moment.id, block.id);
+                if (blockIndex && moment.blocks[blockIndex - 1].type !== 'introduction') action(controls,'Flytta block upp',()=>moveBlock(-1));
+                if (blockIndex + 1 < moment.blocks.length && moment.blocks[blockIndex + 1].type !== 'conclusion') action(controls,'Flytta block ned',()=>moveBlock(1));
+                removeButton(controls, block.type === 'question' ? 'Ta bort fråga' : 'Ta bort block', 'Ta bort blocket från utkastet?', () => {
+                    if (moment.blocks.length === 1) moment.blocks[0] = newBlock('text');
+                    else moment.blocks.splice(blockIndex, 1);
+                    for (const remaining of draft.moments.flatMap(entry => entry.blocks)) {
+                        if (remaining.supportTextBlockId === block.id) delete remaining.supportTextBlockId;
+                    }
+                    refresh(moment.id);
                 });
-                if (!ownedImages.length) add(panel, 'p', 'Ladda upp en bild för att använda Peka ut på bilden.');
-                else if (ownedImages.length === 1) add(panel, 'p', 'En bildvalsfråga kräver två uppladdade bilder.');
-            }
-            if (!moment.blocks.some(block => ['introduction','conclusion'].includes(block.type))) {
+            });
+
+            if (!fixedMoment(moment)) {
                 removeButton(panel, 'Ta bort moment', 'Ta bort momentet och alla dess frågor från utkastet?', () => {
                     const removedIds = new Set(moment.blocks.map(block => block.id));
                     draft.moments.splice(index, 1);
-                    for (const remaining of draft.moments) {
-                        for (const block of remaining.blocks) {
-                            if (removedIds.has(block.supportTextBlockId)) delete block.supportTextBlockId;
-                        }
+                    for (const block of draft.moments.flatMap(entry => entry.blocks)) {
+                        if (removedIds.has(block.supportTextBlockId)) delete block.supportTextBlockId;
                     }
                     refresh(draft.moments[Math.max(0, index - 1)].id);
                 });
             }
         });
-        if (draft.moments.length < 20) {
-            action(sidebar, 'Lägg till moment', () => {
-                const id = newId('moment');
-                const block = {id:newId('text'), type:'text', body:''};
-                draft.moments.splice(draft.moments.length - 1, 0, {id,label:'read',title:'',blocks:[block]});
-                refresh(id, block.id);
-            });
-        }
         if (focusId) {
             const field = root.querySelector(`[data-block-id="${CSS.escape(focusId)}"] :is(input,textarea,select)`);
+            const grip = root.querySelector('[data-trail-grip="' + CSS.escape(focusId) + '"]');
             const summary = root.querySelector(`[data-moment-id="${CSS.escape(focusId)}"]`);
-            (field || summary)?.focus();
+            (field || (focusGrip ? grip : null) || summary)?.focus();
         }
     }
 

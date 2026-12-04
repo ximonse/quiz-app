@@ -1177,6 +1177,12 @@
         "workIcon": {
           "enum": ["pencil", "tools", "run", "binoculars", "hands"]
         },
+        "icon": {
+          "oneOf": [
+            {"type": "object", "properties": {"name": {"enum": ["intro","prepare","read","watch","do","practice","finish","tools","run","binoculars","hands","train","question","audio","checklist","fact","glossary","image_choice","image_hotspot","sort","order"]}}, "required": ["name"], "additionalProperties": false},
+            {"type": "object", "properties": {"png": {"type": "string", "maxLength": 6400, "pattern": "^data:image/png;base64,[A-Za-z0-9+/=]+$"}}, "required": ["png"], "additionalProperties": false}
+          ]
+        },
         "title": {
           "type": "string",
           "minLength": 1,

@@ -1,5 +1,9 @@
 # Lärstig · status
 
+**2026-12-04 · Samlad visuell release lokalt.** Mina uppgifter, innehållslistan och momentvyn är samlade på samma gren. Moment kan ordnas och få egna beskurna ikoner. Publicering behåller granskningssteget. Delningsdialogen kan tilldela lärstigar till klasser eller enskilda elever. QR-kod med elevinloggning kan kopieras som PNG.
+
+Verifierat lokalt i Chromium med syntetiska mottagare, inklusive avvisad mottagare från annan lärare, samlad delning, bevarad text vid byte av momenttyp, kvadratisk beskärning, QR-inloggning och deduplicering i Mina uppgifter. Webbläsarens bildmeny vid långtryck och visning på fysisk iPad återstår att prova.
+
 **2026-12-04 · Frågelista i Quiz.** Skapa och redigera faktaquiz och glosquiz med samma tvådelade arbetsyta som i lärstigens momentvy. Verifierat i Chromium med syntetiska data, inklusive mus, tangentbord, simulerad surfplattetouch, CSV och bildkopplingar vid sparad omordning. Produktionsverifiering återstår.
 
 **2026-12-03 · Lärstigslistan lokalt.** Listan visar datum, tema, målgrupp, antal moment och mottagarklasser. Den har fritextsökning, statusfilter, sortering samt länkar till redigering, förhandsgranskning, utdelning och klassuppföljning. Elevlänken kan kopieras från listan. Skapandedatum saknas för äldre poster.

@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__.'/larstig.php';
 require_once __DIR__.'/larstig-hotspot-geometry.php';
+require_once __DIR__.'/larstig-icons.php';
 
 function trailObject($value, array $keys, string $where): array {
     if (!is_array($value) || array_diff(array_keys($value),$keys)) {
@@ -22,6 +23,18 @@ function trailUniqueId($id, array &$seen): string {
     }
     $seen[$id] = true;
     return $id;
+}
+
+function trailImportMomentIcon($value): array {
+    $icon = trailObject($value,['name','png'],'Momentikonen');
+    if (array_keys($icon) === ['name'] && is_string($icon['name']) && isset(trailIconLibrary()[$icon['name']])) return $icon;
+    $prefix = 'data:image/png;base64,';
+    if (array_keys($icon) === ['png'] && is_string($icon['png']) && strlen($icon['png'])<=6400 && str_starts_with($icon['png'],$prefix)) {
+        $bytes = base64_decode(substr($icon['png'],strlen($prefix)),true);
+        $size = $bytes === false ? false : @getimagesizefromstring($bytes);
+        if ($size && $size[0]===32 && $size[1]===32 && $size[2]===IMAGETYPE_PNG) return $icon;
+    }
+    throw new QuizAiError('Välj en ikon från biblioteket eller en kvadratisk PNG-ikon.');
 }
 
 function trailImport(string $json, string $teacher): array {
@@ -50,7 +63,7 @@ function trailImport(string $json, string $teacher): array {
     $moments = trailList($doc['moments'] ?? null,2,20,'moments');
     $momentIds = $blockIds = $texts = [];
     foreach ($moments as &$moment) {
-        $moment = trailObject($moment,['id','label','title','blocks','workIcon'],'Momentet');
+        $moment = trailObject($moment,['id','label','title','blocks','workIcon','icon'],'Momentet');
         trailUniqueId($moment['id'] ?? null,$momentIds);
         $moment['title'] = aiText($moment['title'] ?? null,'moment.title',160);
         if (!in_array($moment['label'] ?? null,['prepare','read','watch','do','practice','finish'],true)) {
@@ -60,6 +73,7 @@ function trailImport(string $json, string $teacher): array {
             !in_array($moment['workIcon'],['pencil','tools','run','binoculars','hands'],true))) {
             throw new QuizAiError('Välj en giltig arbetsikon för ett Gör-moment.');
         }
+        if (array_key_exists('icon',$moment)) $moment['icon'] = trailImportMomentIcon($moment['icon']);
         $moment['blocks'] = trailList($moment['blocks'] ?? null,1,20,'blocks');
         foreach ($moment['blocks'] as &$block) {
             $type = is_array($block) ? ($block['type'] ?? null) : null;

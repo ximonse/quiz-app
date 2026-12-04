@@ -332,3 +332,5 @@ html:has(.ls-film-dialog[open]) { overflow: hidden; }
     .pupil-home .pupil-search { width: 100%; margin-inline-start: 0; }
     .pupil-home .pupil-search input { flex: 1; min-width: 0; }
 }
+
+.larstig .ls-step-icon img.ls-icon { object-fit:contain; }

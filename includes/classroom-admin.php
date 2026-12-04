@@ -42,11 +42,13 @@ function classroomRemovePupil(array &$data, string $id): void {
 // skrivs på uppgiften så läraren ser vad en AI delat ut. Material (PDF) går
 // inte via den här vägen — uppladdningen hanteras bara i appen.
 function classroomAssign(array &$data, string $teacher, string $targetType, string $targetId, string $kind, string $contentId, string $source): array {
-    if (!in_array($targetType,['classes','groups'],true)) throw new DomainException('Välj klass eller grupp.');
-    if (!in_array($kind,['quiz','cards','deck'],true) && !($kind==='trail' && $targetType==='classes')) {
+    $targetTypes=$kind==='trail' ? ['classes','students'] : ['classes','groups'];
+    if (!in_array($targetType,$targetTypes,true)) throw new DomainException($kind==='trail' ? 'Välj en klass eller en elev.' : 'Välj klass eller grupp.');
+    if (!in_array($kind,['quiz','cards','deck','trail'],true)) {
         throw new DomainException('Välj innehåll.');
     }
     $target=classroomOwned($data,$targetType,$targetId,$teacher);
+    if ($targetType==='students' && empty($target['active'])) throw new DomainException('Välj en aktiv elev.');
     $id='a_'.bin2hex(random_bytes(12));
     $assignment=['id'=>$id,'teacher_id'=>$teacher,'target_type'=>$targetType,'target_id'=>$targetId,
         'created'=>gmdate('c'),'kind'=>$kind,'content_id'=>$contentId];
@@ -64,7 +66,7 @@ function classroomAssign(array &$data, string $teacher, string $targetType, stri
     if ($source!=='teacher') $assignment['source']=$source;
     $data['assignments'][$id]=$assignment;
     $recipients=count(classroomRecipients($data,$assignment));
-    if ($kind==='trail' && !$recipients) throw new DomainException('Välj en klass med elever.');
+    if ($kind==='trail' && !$recipients) throw new DomainException('Välj en aktiv elev eller en klass med elever.');
     return ['assignment'=>$assignment,'target_name'=>$target['name'],'recipients'=>$recipients];
 }
 function classroomGroupRemovalImpact(array $data, array $group): array {

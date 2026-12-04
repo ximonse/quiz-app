@@ -10,13 +10,19 @@ $teacher = getCurrentTeacherID();
 $id = is_string($_GET['id'] ?? null) ? $_GET['id'] : null;
 $listParams = array_filter(array_intersect_key($_GET, array_flip(['q', 'status', 'sort', 'library', 'kind', 'tag'])), 'is_string');
 $fromLibrary = ($listParams['library'] ?? '') === '1';
+$shareAfterPublish = $fromLibrary && ($_GET['share'] ?? '') === '1';
 $backParams = $listParams;
 unset($backParams['library']);
 $listQuery = $backParams ? '?'.http_build_query($backParams) : '';
 $creatingDraft = $id === null && (($_GET['new'] ?? null) === '1' || $_SERVER['REQUEST_METHOD'] === 'POST');
 $error = '';
 $row = null;
-$input = '';
+$input = $creatingDraft ? json_encode([
+    'schemaVersion'=>1, 'title'=>'', 'audience'=>'', 'learningGoals'=>[], 'moments'=>[
+        ['id'=>'opening','label'=>'prepare','title'=>'Introduktion','blocks'=>[['id'=>'intro','type'=>'introduction','body'=>'']]],
+        ['id'=>'closing','label'=>'finish','title'=>'Avslutning','blocks'=>[['id'=>'end','type'=>'conclusion','summary'=>'','nextAction'=>'']]],
+    ],
+],JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR) : '';
 $assignmentReceipt = $_SESSION['trail_assignment'][$id] ?? null;
 unset($_SESSION['trail_assignment'][$id]);
 try {
@@ -35,6 +41,10 @@ try {
         $action = $_POST['action'] ?? null;
         if ($action === 'publish' && $id !== null) {
             trailPublish($db,$teacher,$id,$revision,($_SESSION['trail_preview_complete'][$id] ?? null) === $revision);
+            if ($shareAfterPublish) {
+                header('Location: dashboard.php?'.http_build_query(['share'=>'trail:'.$id,'kind'=>'trail'] + $backParams),true,303);
+                exit;
+            }
         } elseif ($action === 'assign' && $id !== null) {
             $classId = is_string($_POST['class_id'] ?? null) ? $_POST['class_id'] : '';
             $_SESSION['trail_assignment'][$id] = classroomUpdate(static function (&$data) use ($teacher,$classId,$id) {
@@ -52,7 +62,7 @@ try {
         } else {
             throw new QuizAiError('Okänd handling.');
         }
-        header('Location: larstig.php?'.http_build_query(['id'=>$id] + $listParams),true,303);
+        header('Location: larstig.php?'.http_build_query(['id'=>$id] + $listParams + ($shareAfterPublish ? ['share'=>'1'] : [])),true,303);
         exit;
     }
     if ($id === null) {
@@ -119,7 +129,15 @@ if ($row && $row['published'] && !$row['archived']) {
                 <?php if ($document['audience'] !== ''): ?> · <?= $escape($document['audience']) ?><?php endif; ?></p>
         </div>
         <div class="trail-actions">
-            <a class="trail-button" id="trail-preview" href="../play/larstig.php?id=<?= $escape($id) ?>&amp;preview=1">Förhandsgranska utkast</a>
+            <?php if ($showEditor && !$row['archived']): ?>
+            <button type="button" class="trail-button" id="trail-settings" aria-controls="trail-plan" aria-expanded="false">Inställningar</button>
+            <?php if ($row['published']): ?>
+            <a class="trail-button" href="dashboard.php?<?= $escape(http_build_query(['kind'=>'trail','share'=>'trail:'.$id])) ?>">Dela</a>
+            <?php else: ?>
+            <a class="trail-button" href="#trail-publication">Publicera</a>
+            <?php endif; ?>
+            <?php endif; ?>
+            <a class="trail-button" id="trail-preview" href="../play/larstig.php?id=<?= $escape($id) ?>&amp;preview=1<?= $shareAfterPublish ? '&amp;share=1' : '' ?>">Förhandsgranska utkast</a>
             <?php if ($showEditor): ?><button class="trail-button trail-primary" form="trail-editor-form" name="action" value="save">Spara utkast</button><?php endif; ?>
         </div>
     </div>
@@ -234,7 +252,7 @@ if ($row && $row['published'] && !$row['archived']) {
 <?php elseif ($showEditor && ($row || $creatingDraft)): ?>
     <form method="post" id="trail-editor-form"><?= csrfField() ?>
         <input type="hidden" name="revision" value="<?= $escape($row['draft_revision'] ?? '') ?>">
-        <div id="trail-fields" class="trail-fields" data-images="<?= $escape(json_encode($ownedImages ?? [])) ?>" hidden></div>
+        <div id="trail-fields" class="trail-fields" data-images="<?= $escape(json_encode($ownedImages ?? [])) ?>" data-icons="<?= $escape(json_encode(trailIconLibrary())) ?>" hidden></div>
         <details id="trail-json" class="trail-panel trail-advanced" open>
             <summary>Redigera JSON</summary>
             <p><label for="document">Lärstig som JSON</label></p>
@@ -244,12 +262,15 @@ if ($row && $row['published'] && !$row['archived']) {
     </form>
 <?php elseif ($row || $creatingDraft): ?><pre><?= $escape($input) ?></pre><?php endif; ?>
 <?php if ($row && !$row['archived']): ?>
-    <div class="trail-management">
+    <div class="trail-management" id="trail-publication">
+        <?php if ($shareAfterPublish && !$row['published'] && ($_SESSION['trail_preview_complete'][$id] ?? null) !== $row['draft_revision']): ?>
+        <p>Slutför förhandsgranskningen som elev före publicering.</p>
+        <?php endif; ?>
         <?php if ($row['published']): ?><a href="../play/larstig.php?id=<?= $escape($id) ?>">Elevlänk</a><?php endif; ?>
         <?php if ($row['draft_revision'] !== $row['published']): ?>
             <form method="post"><?= csrfField() ?>
                 <input type="hidden" name="revision" value="<?= $escape($row['draft_revision']) ?>">
-                <button class="trail-button" name="action" value="publish">Publicera granskad version</button>
+                <button class="trail-button" name="action" value="publish"><?= $shareAfterPublish ? 'Publicera och välj mottagare' : 'Publicera granskad version' ?></button>
             </form>
         <?php endif; ?>
         <details class="trail-advanced"><summary>Avancerat</summary>
@@ -265,4 +286,5 @@ if ($row && $row['published'] && !$row['archived']) {
 </main>
 <script src="../engine/larstig-hotspots.js?v=<?= filemtime(__DIR__.'/../engine/larstig-hotspots.js') ?>" defer></script>
 <?php if (!empty($trails)): ?><script src="../engine/larstig-list.js?v=<?= filemtime(__DIR__.'/../engine/larstig-list.js') ?>" defer></script><?php endif; ?>
+<script src="../engine/larstig-icons.js?v=<?= filemtime(__DIR__.'/../engine/larstig-icons.js') ?>" defer></script>
 <script src="../engine/larstig-editor.js?v=<?= filemtime(__DIR__.'/../engine/larstig-editor.js') ?>" defer></script></body></html>

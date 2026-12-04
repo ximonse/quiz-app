@@ -20,7 +20,7 @@ $rows=[];
 if ($assignment) {
     $reached=classroomAssignmentPupils($data,$assignment,$teacher);
     foreach ($members as $sid=>$s) {
-        if ($assignment['target_type']==='groups' && !isset($reached[$sid])) continue;
+        if ($assignment['target_type']!=='classes' && !isset($reached[$sid])) continue;
         $rows[]=classroomPracticeRow($data,$selected,$sid,$assignment['kind'])
             +['first'=>'<a href="pupil.php?id='.classroomEscape(urlencode($sid)).'">'.classroomEscape($s['name']).'</a>'.(empty($s['active'])?' <span class="muted">(borttagen)</span>':'')];
     }

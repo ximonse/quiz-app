@@ -89,6 +89,9 @@ function classroomLogin(string $code, string $qr, string $pin): bool {
 }
 function classroomRecipients(array $data, array $assignment): array {
     $target=classroomOwned($data,$assignment['target_type'],$assignment['target_id'],$assignment['teacher_id']);
+    if ($assignment['target_type']==='students') {
+        return $assignment['kind']==='trail' && !empty($target['active']) ? [$assignment['target_id']=>$target] : [];
+    }
     $students=[];
     foreach ($data['students'] ?? [] as $id=>$s) {
         if (empty($s['active']) || $s['teacher_id']!==$assignment['teacher_id']) continue;

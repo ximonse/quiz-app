@@ -7,7 +7,8 @@ try {
     $stored=aiOwn(aiRead(QUIZZES_FILE),$id,getCurrentTeacherID());
     if ($_SERVER['REQUEST_METHOD']==='POST') {
         requireValidCsrf(); aiPublishQuiz($id,getCurrentTeacherID(),$_POST['revision']??'');
-        header('Location: review.php?id='.urlencode($id).'&published=1'); exit;
+        $destination=($_GET['share'] ?? '')==='1' ? 'dashboard.php?share='.rawurlencode('quiz:'.$id) : 'review.php?id='.urlencode($id).'&published=1';
+        header('Location: '.$destination,true,303); exit;
     }
 } catch (QuizAiError $e) { http_response_code($e->status); $error=$e->getMessage(); if (!isset($stored)) { http_response_code($e->status); echo htmlspecialchars($error); exit; } }
 $view=aiView($stored); $quiz=aiEffectiveQuiz($stored);
@@ -44,5 +45,5 @@ function reviewImage(array $image): void {
 <ol class="review-order"><?php foreach ($item['objects'] as $object): ?><li><?php if ($object['image']): ?><span class="review-thumb"><?php reviewImage($object['image']); ?></span><?php endif; ?><?= reviewEscape($object['text']!==''?$object['text']:$object['image']['alt']) ?></li><?php endforeach; ?></ol>
 <?php else: ?><p><strong>Rätt svar:</strong> <?= reviewEscape($answer) ?></p><ul><?php foreach ($wrongAnswers as $wrong): ?><li><?= reviewEscape($wrong) ?></li><?php endforeach; ?></ul><?php endif; ?></section>
 <?php endforeach; ?>
-<footer class="publish-bar"><?php if ($view['publication']!=='published'): ?><form method="post"><?= csrfField() ?><input type="hidden" name="revision" value="<?= aiRevision($stored) ?>"><button>Publicera <?= $view['publication']==='pending'?'ändringarna':'quizet' ?></button></form><?php else: ?><a class="button" href="<?= reviewEscape($view['student_url']) ?>">Öppna elevlänken</a><?php endif; ?></footer>
+<footer class="publish-bar"><?php if ($view['publication']!=='published'): ?><form method="post"><?= csrfField() ?><input type="hidden" name="revision" value="<?= aiRevision($stored) ?>"><button>Publicera <?= $view['publication']==='pending'?'ändringarna':'quizet' ?><?= ($_GET['share'] ?? '')==='1' ? ' och välj mottagare' : '' ?></button></form><?php else: ?><a class="button" href="<?= reviewEscape($view['student_url']) ?>">Öppna elevlänken</a><?php endif; ?></footer>
 </main></body></html>
