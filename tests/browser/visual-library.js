@@ -152,6 +152,8 @@ async function pupil(browser,code,url) {
         const stats=page.getByRole('dialog',{name:'Statistik – Vattnets väg'});
         const progress=await stats.getByRole('link',{name:'Följ upp Elev Alex Lind'}).getAttribute('href');
         assert.match(progress,/^followup.php\?assignment=/);
+        const classView=await page.request.get(fixture.base+'/admin/class.php?id=c1&assignment='+records[0].id);
+        assert.ok((await classView.text()).includes('utdelad till enskild elev'));
         await stats.getByRole('button',{name:'Stäng'}).click();
         await page.context().grantPermissions(['clipboard-read','clipboard-write']);
         await row.getByRole('button',{name:'QR-kod',exact:true}).click();

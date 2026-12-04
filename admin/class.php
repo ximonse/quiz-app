@@ -33,11 +33,11 @@ if ($assignment) {
 <?php if (!$assignments): ?><p>Inget utdelat till den här klassen ännu.</p><?php else: ?>
 <div class="table-wrap"><table><thead><tr><th>Uppgift</th><th>Typ</th><th>Utdelad</th></tr></thead><tbody>
 <?php foreach ($assignments as $aid=>$a): ?>
-<tr<?= $aid===$selected?' class="chosen"':'' ?>><td><a href="?id=<?= classroomEscape(urlencode($id)) ?>&amp;assignment=<?= classroomEscape(urlencode($aid)) ?>"><?= classroomEscape($a['title']) ?></a><?= $a['via_group']!==''?' <span class="muted">via grupp '.classroomEscape($a['via_group']).'</span>':'' ?></td><td><?= classroomEscape(classroomKindLabel($a['kind'])) ?></td><td><?= classroomEscape((new DateTimeImmutable($a['created']))->setTimezone(new DateTimeZone('Europe/Stockholm'))->format('Y-m-d')) ?></td></tr>
+<tr<?= $aid===$selected?' class="chosen"':'' ?>><td><a href="?id=<?= classroomEscape(urlencode($id)) ?>&amp;assignment=<?= classroomEscape(urlencode($aid)) ?>"><?= classroomEscape($a['title']) ?></a><?= $a['target_type']==='students' ? ' <span class="muted">Enskild elev</span>' : ($a['via_group']!=='' ? ' <span class="muted">via grupp '.classroomEscape($a['via_group']).'</span>' : '') ?></td><td><?= classroomEscape(classroomKindLabel($a['kind'])) ?></td><td><?= classroomEscape((new DateTimeImmutable($a['created']))->setTimezone(new DateTimeZone('Europe/Stockholm'))->format('Y-m-d')) ?></td></tr>
 <?php endforeach; ?></tbody></table></div><?php endif; ?></section>
 <?php if ($assignment): ?>
 <section class="panel"><h2><?= classroomEscape($assignment['title']) ?></h2>
-<p class="muted"><?= classroomEscape(classroomKindLabel($assignment['kind'])) ?><?= $assignment['via_group']!==''?' · utdelad via grupp '.classroomEscape($assignment['via_group']):'' ?> · <?= count($rows) ?> <?= count($rows)===1?'elev':'elever' ?> i klassen. Siffrorna gäller den här utdelningen.</p>
+<p class="muted"><?= classroomEscape(classroomKindLabel($assignment['kind'])) ?><?= $assignment['target_type']==='students' ? ' · utdelad till enskild elev' : ($assignment['via_group']!=='' ? ' · utdelad via grupp '.classroomEscape($assignment['via_group']) : '') ?> · <?= count($rows) ?> <?= count($rows)===1?'elev':'elever' ?> i klassen. Siffrorna gäller den här utdelningen.</p>
 <p><a href="followup.php?assignment=<?= rawurlencode($selected) ?>">Följ upp hela utdelningen</a></p>
 <?php if ($assignment['kind']==='quiz'):
     $quizzes=is_file(QUIZZES_FILE)?(json_decode(file_get_contents(QUIZZES_FILE),true) ?: []):[];
