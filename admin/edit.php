@@ -146,7 +146,7 @@ $s = $quiz['settings'];
     <link rel="stylesheet" href="../assets/studio-quiz-layout.css?v=<?= filemtime(__DIR__.'/../assets/studio-quiz-layout.css') ?>">
 </head>
 <body class="quiz-author-page studio-view min-h-screen">
-<div class="studio-frame">
+<div class="teacher-main-workspace studio-frame">
     <?php studioBar('edit'); ?>
 
     <?php if ($error): ?>

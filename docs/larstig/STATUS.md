@@ -114,3 +114,9 @@ Lokalt Chromium-prov med syntetisk hävstång och karta omfattar frihandsritning
 ## Markdown, JSON-import och lärarkonton
 
 **2026-12-04.** Lärstigs elevvy och förhandsgranskning visar fetstil, kursiv och radbrytningar i den författade brödtexten. Innehållsbibliotekets ljusa listtexter har fått en mörkare färg. [Prompten för AI utan MCP](JSON_PROMPT.md) beskriver granskning i chatten och importformatet med ett komplett exempel. Superadmin skapar lärarkonton och tilldelar vid behov behörighet till AI-inställningarna. Den syntetiska Chromium-sviten kontrollerar formatering, textmarkering, uppläsning och åtkomst som vanlig respektive behörig lärare. JSON-exemplet har validerats med appens importfunktion. Ändringarna är lokala.
+
+## Gemensam lärarmiljö
+
+**2026-12-04.** Innehåll har större text och rubriker i mellanvikt. Huvudmenyn öppnar samma bibliotek i lägena Alla, Quiz och Lärstig, samt Admin och Uppföljning. Skapa erbjuder quiz och lärstig. Lärarvyer och äldre administrationssidor använder sandprofilen. Tabellrubriker sorterar efter kolumnens innehåll och behåller detaljrader intill respektive huvudrad. Ändringarna är lokala.
+
+Verifierat med npm test och 13 Chromium-körningar. Menyn, sorteringsordningen för namn, antal och datum samt större text kontrollerades med syntetiska data. Innehåll granskades i emulerad stående och liggande iPad. Driftverifiering återstår.

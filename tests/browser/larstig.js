@@ -132,7 +132,7 @@ async function preview(page) {
     const colleague = await browser.newPage();
     await loginTeacher(colleague, 'new-colleague', 'colleague-password');
     assert.equal(new URL(colleague.url()).pathname,'/admin/dashboard.php');
-    await colleague.locator('.studio-nav summary').click();
+    await colleague.locator('.teacher-tools-menu summary').click();
     assert.equal(await colleague.getByRole('link',{name:'AI-anslutning'}).count(),0);
     const aiUrl = fixture.base + '/admin/ai.php';
     assert.equal((await colleague.request.get(aiUrl)).status(),403);
@@ -140,7 +140,7 @@ async function preview(page) {
     assert.equal((await colleague.request.post(aiUrl,{
         form:{action:'create',label:'Blocked',csrf_token:colleagueCsrf}
     })).status(),403);
-    assert.equal(await colleague.getByRole('link',{name:'Lärstigar',exact:true}).isVisible(),true);
+    assert.equal(await colleague.getByRole('link',{name:'Lärstig',exact:true}).isVisible(),true);
     await colleague.context().close();
 
     const ownerRow = superAdmin.getByRole('row').filter({hasText:'fixture'});
@@ -153,9 +153,9 @@ async function preview(page) {
     await teacher.fill('input[name=username]', 'fixture');
     await teacher.fill('input[name=password]', 'pw');
     await advance(teacher, 'Logga in');
-    await teacher.locator('.studio-nav summary').click();
+    await teacher.locator('.teacher-tools-menu summary').click();
     assert.equal(await teacher.getByRole('link',{name:'AI-anslutning'}).isVisible(),true);
-    await teacher.locator('.studio-nav summary').click();
+    await teacher.locator('.teacher-tools-menu summary').click();
     assert.equal(await teacher.locator('#search-input').evaluate(el => getComputedStyle(el,'::placeholder').color),'rgb(68, 64, 60)');
     const libraryTags = teacher.getByRole('combobox',{name:'Tagg',exact:true});
     const librarySearch = teacher.getByRole('searchbox',{name:'Sök innehåll'});
@@ -166,7 +166,7 @@ async function preview(page) {
     assert.deepEqual(await recipients.getByRole('link').allTextContents(),['Testklass','Mattestöd']);
     assert.equal(await recipients.getByRole('link',{name:'Följ upp Klass Testklass'}).count(),1);
     assert.equal(await recipients.getByRole('link',{name:'Följ upp Grupp Mattestöd'}).count(),1);
-    assert.equal(await sortQuizTitle.evaluate(el => getComputedStyle(el).fontWeight),'700');
+    assert.equal(await sortQuizTitle.evaluate(el => getComputedStyle(el).fontWeight),'600');
     const shareButton = sortCard.getByRole('button',{name:'Dela igen',exact:true});
     await shareButton.click();
     const quizShare = teacher.getByRole('dialog',{name:'Rikena'});
@@ -195,20 +195,53 @@ async function preview(page) {
     assert.equal(await factQuizTitle.isVisible(),true);
     assert.equal(await sortQuizTitle.isVisible(),false);
     await librarySearch.fill('');
-    await teacher.locator('.studio-nav summary').click();
-    const trailTab = teacher.getByRole('navigation',{name:'Huvudmeny'}).getByRole('link',{name:'Lärstigar',exact:true});
-    await trailTab.click();
-    assert.equal(new URL(teacher.url()).pathname,'/admin/larstig.php');
-    assert.equal(await trailTab.getAttribute('aria-current'),'page');
     const mainMenu = teacher.getByRole('navigation',{name:'Huvudmeny'});
+    const trailTab = mainMenu.getByRole('link',{name:'Lärstig',exact:true});
+    await trailTab.click();
+    assert.equal(new URL(teacher.url()).pathname,'/admin/dashboard.php');
+    assert.equal(new URL(teacher.url()).searchParams.get('kind'),'trail');
+    assert.equal(await trailTab.getAttribute('aria-current'),'page');
+
+    {
+        const navCheckPage = await teacher.context().newPage();
+        await navCheckPage.goto(fixture.base + '/admin/followup.php?target=classes:parallel');
+        const followupMenu = navCheckPage.getByRole('navigation',{name:'Huvudmeny'});
+        assert.equal(await followupMenu.getByRole('link',{name:'Uppföljning'}).getAttribute('aria-current'),'page');
+        const names = navCheckPage.locator('tbody tr td:first-child');
+        const sortNames = navCheckPage.getByRole('button',{name:'Elev',exact:true});
+        await sortNames.click();
+        assert.deepEqual(await names.allTextContents(),['legacy','two']);
+        await sortNames.click();
+        assert.deepEqual(await names.allTextContents(),['two','legacy']);
+        const sortDue = navCheckPage.getByRole('button',{name:'Repetition att göra',exact:true});
+        await sortDue.click();
+        assert.equal(await sortDue.locator('..').getAttribute('aria-sort'),'descending');
+        await sortDue.click();
+        assert.equal(await sortDue.locator('..').getAttribute('aria-sort'),'ascending');
+        assert.equal(await sortNames.locator('..').getAttribute('aria-sort'),null);
+        await navCheckPage.screenshot({path:shot('teacher-followup-shared-nav.png')});
+        await followupMenu.getByRole('link',{name:'Admin'}).click();
+        assert.equal(await followupMenu.getByRole('link',{name:'Admin'}).getAttribute('aria-current'),'page');
+        assert.equal(await navCheckPage.getByRole('heading',{name:'Admin',exact:true}).isVisible(),true);
+        await followupMenu.locator('.teacher-create-menu summary').click();
+        await followupMenu.locator('.teacher-create-menu').getByRole('link',{name:'Quiz',exact:true}).click();
+        assert.equal(new URL(navCheckPage.url()).pathname,'/admin/create.php');
+        await navCheckPage.close();
+    }
+
     const teacherViewport = teacher.viewportSize();
     await teacher.setViewportSize({width:390,height:844});
     const menuLinks = await mainMenu.getByRole('link').all();
     const menuBoxes = await Promise.all(menuLinks.map(link => link.boundingBox()));
     assert.ok(menuBoxes.every(box => box.height >= 44 && box.x >= 0 && box.x + box.width <= 390));
-    assert.ok(menuBoxes[2].y > menuBoxes[0].y);
     await mainMenu.screenshot({path:shot('larstig-admin-main-menu-phone.png')});
     await teacher.setViewportSize(teacherViewport);
+    await mainMenu.locator('.teacher-create-menu summary').click();
+    await mainMenu.locator('.teacher-create-menu').getByRole('link',{name:'Lärstig',exact:true}).click();
+    assert.equal(new URL(teacher.url()).pathname,'/admin/larstig.php');
+    assert.equal(await mainMenu.locator('.teacher-kind-pills').getByRole('link',{name:'Lärstig',exact:true}).getAttribute('aria-current'),'page');
+    await teacher.getByRole('heading',{name:'Ny lärstig'}).waitFor();
+    await teacher.goto(fixture.base + '/admin/larstig.php');
     await saveDraft(teacher, {...sample,schemaVersion:9});
     await teacher.getByRole('alert').getByText('Använd schemaVersion 1.').waitFor();
     const invalidIcon = structuredClone(sample);
@@ -296,18 +329,30 @@ async function preview(page) {
     assert.equal(assignments.length,1);
     assert.equal(assignments[0].target_id,'class');
 
-    const mixedLibrary = await teacher.context().newPage();
+    const mixedLibrary = await browser.newPage({hasTouch:true, storageState:await teacher.context().storageState()});
     await mixedLibrary.setViewportSize({width:1024,height:768});
     await mixedLibrary.goto(fixture.base+'/admin/dashboard.php');
     const library = mixedLibrary.getByRole('region',{name:'Ditt innehåll'});
     const trailTitle = library.getByRole('heading',{name:sample.title,exact:true});
-    assert.equal(await trailTitle.isVisible(),false);
-    await library.getByRole('button',{name:'Alla',exact:true}).click();
+    const libraryNav = mixedLibrary.getByRole('navigation',{name:'Huvudmeny'});
     await trailTitle.waitFor();
-    assert.equal(await trailTitle.evaluate(el => getComputedStyle(el).fontWeight),'700');
+    await libraryNav.getByRole('link',{name:'Quiz',exact:true}).click();
+    assert.equal(await trailTitle.isVisible(),false);
+    await libraryNav.getByRole('link',{name:'Alla',exact:true}).click();
+    await trailTitle.waitFor();
+    assert.equal(await trailTitle.evaluate(el => getComputedStyle(el).fontWeight),'600');
     await library.getByRole('heading',{name:'Rikena',exact:true}).waitFor();
     await mixedLibrary.screenshot({path:shot('admin-unified-library-ipad.png')});
-    await library.getByRole('button',{name:'Lärstigar',exact:true}).click();
+    const libraryTitleSort = library.getByRole('button',{name:/Titel & innehåll/});
+    await libraryTitleSort.click();
+    assert.equal(await library.getByRole('combobox',{name:'Sortera',exact:true}).inputValue(),'title-asc');
+    await libraryTitleSort.click();
+    assert.equal(await library.getByRole('combobox',{name:'Sortera',exact:true}).inputValue(),'title-desc');
+    await mixedLibrary.setViewportSize({width:768,height:1024});
+    assert.equal(await mixedLibrary.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    assert.equal(await trailTitle.evaluate(el => getComputedStyle(el).fontSize),'16px');
+    await mixedLibrary.screenshot({path:shot('teacher-library-ipad-portrait.png')});
+    await libraryNav.getByRole('link',{name:'Lärstig',exact:true}).click();
     assert.equal(await library.getByRole('heading',{name:'Rikena',exact:true}).isVisible(),false);
     await library.getByRole('searchbox').fill('hävarm');
     const trailRow = library.locator('article').filter({hasText:sample.title});
@@ -315,7 +360,7 @@ async function preview(page) {
     await trailRow.getByRole('link',{name:'Redigera'}).click();
     await mixedLibrary.getByRole('link',{name:'Innehåll',exact:true}).click();
     assert.equal(await library.getByRole('searchbox').inputValue(),'hävarm');
-    assert.equal(await library.getByRole('button',{name:'Lärstigar',exact:true}).getAttribute('aria-pressed'),'true');
+    assert.equal(await libraryNav.getByRole('link',{name:'Lärstig',exact:true}).getAttribute('aria-current'),'page');
     await mixedLibrary.close();
 
     const outsider = await browser.newPage();

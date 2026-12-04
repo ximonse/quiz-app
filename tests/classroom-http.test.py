@@ -117,7 +117,7 @@ return false;
     teacher = client()
     teacher_csrf = csrf(teacher, '/index.php')
     status, text, _ = req(teacher, '/index.php', form={'username':'fixture','password':'fixture-pass','csrf_token':teacher_csrf})
-    check(status == 200 and 'Klasser' in text, 'Teacher login failed')
+    check(status == 200 and '>Admin</a>' in text, 'Teacher login failed')
     for diagnostic in ['test-upload.php', 'test-error.php', 'test-stats.php']:
         check(req(client(), '/' + diagnostic)[0] == 410, 'Public diagnostic is available: ' + diagnostic)
     # A valid raster named .php must be stored as a raster, never with its supplied suffix.

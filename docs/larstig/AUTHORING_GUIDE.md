@@ -32,7 +32,7 @@ Hävarmsexemplet visar sju författade moment och en åttonde arbetsfas när rep
 
 ## Skapa JSON utan MCP
 
-Använd [prompten för JSON-import](JSON_PROMPT.md). Klistra in det godkända JSON-objektet under Innehåll → Skapa nytt → Ny lärstig → Redigera JSON och spara utkastet. Elevens brödtext kan innehålla `**fetstil**`, `*kursiv*` och radbrytningar.
+Använd [prompten för JSON-import](JSON_PROMPT.md). Klistra in det godkända JSON-objektet under Skapa → Lärstig → Redigera JSON och spara utkastet. Elevens brödtext kan innehålla `**fetstil**`, `*kursiv*` och radbrytningar.
 
 ## Åtkomst via MCP
 

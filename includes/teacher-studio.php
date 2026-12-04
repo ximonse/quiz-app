@@ -20,40 +20,12 @@ function studioIcon(string $name,string $classes='studio-icon'): string {
     return '<svg class="'.teacherShellEscape($classes).'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'.$paths[$name].'</svg>';
 }
 
-function studioBar(string $view): void {
-    $library=$view==='library';
-    $tabs=[
-        'create'=>['create.php','Skapa quiz'],
-        'edit'=>['dashboard.php?kind=quiz','Quiz'],
-    ];
-    if (getenv('LARSTIG_DATA_DIR')) $tabs['trail']=['larstig.php','Lärstig'];
-    ?>
-    <header class="<?= $library ? 'studio-bar px-3.5 py-2 rounded-xl bg-white border border-sand-200 shadow-2xs flex items-center justify-between gap-2' : 'studio-bar' ?>">
-        <div class="studio-brand">
-            <span class="studio-brand-icon"><?= studioIcon($library ? 'library' : 'book') ?></span>
-            <?php if ($library): ?><strong>Quiz &amp; Lärstigar</strong><span class="studio-brand-description">Lärarens innehållsbibliotek</span>
-            <?php else: ?><span class="studio-brand-caption">Lärarstudio · Arbetsyta</span><?php endif; ?>
-        </div>
-        <?php if (!$library): ?>
-        <nav class="studio-segmented" aria-label="Välj arbetsyta">
-            <?php foreach ($tabs as $name=>[$href,$label]): ?>
-                <a href="<?= teacherShellEscape($href) ?>"<?= $view===$name ? ' aria-current="page"' : '' ?>><?= $label ?></a>
-            <?php endforeach; ?>
-        </nav>
-        <?php endif; ?>
-        <details class="studio-nav" data-more>
-            <summary>Meny <?= studioIcon('chevron') ?></summary>
-            <nav aria-label="Huvudmeny">
-                <a href="dashboard.php"<?= $library ? ' aria-current="page"' : '' ?>>Innehåll</a>
-                <?php if (getenv('LARSTIG_DATA_DIR')): ?><a href="larstig.php">Lärstigar</a><?php endif; ?>
-                <a href="classes.php">Klasser</a><a href="followup.php">Uppföljning</a>
-                <?php if ($library): ?><button type="button" onclick="this.closest('details').open=false;toggleInfoModal()">Så funkar appen</button><?php endif; ?>
-                <?php if ($library && teacherCanManageAiConnections()): ?><a href="ai.php">AI-anslutning</a><?php endif; ?>
-                <?php foreach (teacherShellSideLinks($library ? 'innehall' : $view) as [$href,$label]): ?>
-                    <a href="<?= teacherShellEscape($href) ?>"><?= teacherShellEscape($label) ?></a>
-                <?php endforeach; ?>
-            </nav>
-        </details>
-    </header>
-    <?php
+function studioBar(string $view, bool $allowTrailCreation = true): void {
+    $kind = $_GET['kind'] ?? '';
+    $current = match ($view) {
+        'trail' => 'trail',
+        'library' => in_array($kind, ['quiz', 'trail'], true) ? $kind : 'all',
+        default => 'quiz',
+    };
+    teacherNavigation($current, $view === 'library', $allowTrailCreation);
 }

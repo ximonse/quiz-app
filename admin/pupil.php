@@ -45,13 +45,13 @@ if ($student) {
 <?php if ($student): ?>
 <section class="panel"><h2>Quizresultat</h2>
 <?php if (!$quizResults): ?><p class="muted">Inga sparade quizresultat ännu.</p><?php else: ?>
-<div class="table-wrap"><table><thead><tr><th>Quiz</th><th>Senaste resultat</th><th>Genomförda försök</th><th>Felsvar</th></tr></thead><tbody>
+<div class="table-wrap"><table><thead><tr><th data-sort="text">Quiz</th><th data-sort="number">Senaste resultat</th><th data-sort="number">Genomförda försök</th><th data-sort="number">Felsvar</th></tr></thead><tbody>
 <?php foreach ($quizResults as $quizId=>$entry): $latest=$entry['latest']; ?>
 <tr id="quiz-<?= classroomEscape($quizId) ?>">
     <td><a href="stats.php?id=<?= rawurlencode($quizId) ?>"><?= classroomEscape($entry['quiz']['title']) ?></a></td>
-    <td><?= (int)($latest['score'] ?? 0) ?>/<?= (int)($latest['total'] ?? 0) ?> <span class="muted"><?= classroomEscape($latest['timestamp'] ?? '') ?></span></td>
+    <td data-sort-value="<?= ($latest['total'] ?? 0) > 0 ? (int)($latest['score'] ?? 0) / (int)$latest['total'] : '' ?>"><?= (int)($latest['score'] ?? 0) ?>/<?= (int)($latest['total'] ?? 0) ?> <span class="muted"><?= classroomEscape($latest['timestamp'] ?? '') ?></span></td>
     <td><?= $entry['tries'] ?></td>
-    <td><?= quizWrongQuestionsHtml($entry['quiz'],$latest) ?></td>
+    <td data-sort-value="<?= count(quizWrongQuestions($entry['quiz'],$latest)) ?>"><?= quizWrongQuestionsHtml($entry['quiz'],$latest) ?></td>
 </tr>
 <?php endforeach; ?>
 </tbody></table></div>

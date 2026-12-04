@@ -75,6 +75,32 @@
 .studio-library-dialog #qr-copy-image img { display:block; width:100%; border-radius:inherit; }
 .studio-library :is(.text-stone-400, .text-stone-500, .text-stone-600) { color: #292524; }
 .studio-library #search-input::placeholder { color: #44403c; opacity: 1; }
+.studio-view.studio-library { font-size:15px; line-height:1.45; }
+.studio-library #library-title { font-size:26px; }
+.studio-library :is(.text-sm, [class~="text-[13.5px]"]) { font-size:16px; }
+.studio-library :is(.text-xs, [class~="text-[11px]"], [class~="text-[11.5px]"]) { font-size:14px; line-height:1.35; }
+.studio-library :is(.row-tool, .menu-items a, .menu-items button, .share-recipient small, .repeat-label) { font-size:14px; }
+.studio-library .row-tool[data-tooltip]::after { font-size:13px; }
+.studio-library .library-layout :is(h3, .library-recipients) { overflow-wrap:anywhere; }
+.studio-library .teacher-main-nav { font-size:15px; }
+.studio-library .library-filter-controls {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;flex:1;
+}
+@media (min-width:690px) {
+    .studio-library .library-filter-controls { display:flex;flex-wrap:wrap;align-items:center; }
+    .studio-library .library-filter-controls #tag-select { width:clamp(9rem,17vw,12rem); }
+}
+@media (min-width:690px) and (max-width:1023px) {
+    .studio-library .library-filter-controls #status-select { width:9rem; }
+    .studio-library .library-filter-controls #sort-select { width:10rem; }
+}
+@media (pointer:coarse) {
+    .studio-library :is(#search-input, .workflow-tag-filter select, #sort-select, #status-select) { min-height:40px; font-size:16px; }
+    .studio-library .row-tool { min-height:40px;min-width:34px; }
+}
+@media (pointer:coarse) and (min-width:768px) and (max-width:1023px) {
+    .studio-library .library-layout {grid-template-columns:minmax(155px,2fr) minmax(90px,1fr) minmax(71px,.85fr) 190px}
+}
 .studio-library-dialog .qr-link-row .student-route { min-width:0; max-width:295px; text-align:center; color:#746e62; text-decoration:none; }
 #trail-stats-recipients a { display:block; padding:4px 0; color:#16483D; text-decoration:underline; }
 @media print { body.print-quiz-qr > .studio-library-frame, .print-quiz-qr .qr-link-row, .print-quiz-qr .qr-feedback, .print-quiz-qr .library-dialog-controls { display:none; } .print-quiz-qr #qr-modal { position:static; color:black; background:white; border:0; box-shadow:none; width:100%; max-height:none; } .print-quiz-qr #qr-modal::backdrop { background:white; } }

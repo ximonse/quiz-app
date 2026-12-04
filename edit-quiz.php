@@ -124,8 +124,9 @@ $return_url = $is_super_admin ? 'super-admin.php' : 'admin.php';
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Redigera - <?= htmlspecialchars($quiz['title']) ?></title>
     <link rel="stylesheet" href="assets/vendor/tailwind-3.4.19.css">
+    <link rel="stylesheet" href="assets/teacher-shell.css?v=<?= filemtime(__DIR__.'/assets/teacher-shell.css') ?>">
 </head>
-<body class="bg-gradient-to-br from-blue-50 to-purple-50 min-h-screen p-4">
+<body class="admin-profile bg-gradient-to-br from-blue-50 to-purple-50 min-h-screen p-4">
     <div class="max-w-4xl mx-auto">
         <!-- Header -->
         <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
