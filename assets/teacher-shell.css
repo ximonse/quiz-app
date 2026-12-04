@@ -357,13 +357,14 @@ body:has(.teacher-main-nav) .teacher-shell .teacher-shell-top {padding:0}
    (Plus Jakarta Sans, system-ui och Tailwinds ui-sans-serif) och tre textfärger.
    Nivåerna här är tagna ur vyer som redan är godkända: 20px från Uppföljnings
    panelrubrik och 16px från Innehålls listrubrik.
-   Studiovyernas h2 är små versala etiketter, inte rubriker, och hålls utanför.
+   Undantagna: sidlistornas små etiketter i studiovyerna, som inte är rubriker, och
+   och frågetexten i granskningsvyn, som är elevens egen text och inte en rubrik.
    Elevvyer saknar huvudmenyn och berörs därför inte alls. */
-body:has(.teacher-main-nav) h2:not(.studio-view h2) {
+body:has(.teacher-main-nav) h2:not(.quiz-question-sidebar h2,.trail-sidebar h2,.question-prompt) {
   font:600 20px/1.3 'Plus Jakarta Sans',Inter,system-ui,sans-serif;
   letter-spacing:-.015em;color:var(--admin-ink);
 }
-body:has(.teacher-main-nav) h3:not(.studio-view h3) {
+body:has(.teacher-main-nav) h3:not(.question-prompt) {
   font:600 16px/1.35 'Plus Jakarta Sans',Inter,system-ui,sans-serif;
   letter-spacing:normal;color:var(--admin-ink);
 }

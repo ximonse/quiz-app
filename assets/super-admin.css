@@ -106,3 +106,18 @@
 /* Åtgärderna i lärartabellen ligger på en rad som inte fick brytas, så den sista
    hamnade utanför tabellen i smalare fönster. Raden får brytas i stället. */
 .super-admin-view td > .flex {flex-wrap:wrap;row-gap:4px}
+
+/* Logga ut satt i sidhuvudet med 8px topp- och bottenpadding och blev 42px hög.
+   Etiketten är nu kompakt som i lärarmenyn, och pekytan läggs utanför den med
+   ::before i stället. Den växer bara i höjd, så den inte överlappar något annat.
+   Skapa-knappen i formuläret rörs inte: den står i linje med fälten på raden. */
+.super-admin-view a[href*="logout"] {
+    position:relative;
+    padding-block:2px;
+    line-height:1.35;
+}
+.super-admin-view a[href*="logout"]::before {
+    content:"";
+    position:absolute;
+    inset:-7px 0;
+}
