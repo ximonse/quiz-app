@@ -248,21 +248,19 @@ html:has(.ls-film-dialog[open]) { overflow: hidden; }
     .larstig .ls-reading { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1.1rem; }
 }
 
-/* The entry screens share a warmer palette while the trail player uses its own. */
+/* Use the sand and pine palette from the learning-trail studio on entry screens. */
 .larstig:is(.login-page, .pupil-home-page) {
-    --ls-surface: #fffefa;
-    --ls-subtle: #f0e9fa;
-    --ls-accent: #6840a5;
-    --ls-accent-bg: #f1e8fc;
-    --ls-success: #166044;
-    --ls-success-bg: #e6f4eb;
-    --ls-warning: #89460e;
-    --ls-warning-bg: #fff0d9;
-    --ls-muted: #61536a;
-    --text-primary: #30243c;
-    --border: #ded4e5;
-    --entry-control-border: #8e7d9d;
-    background: #faf6ef;
+    --ls-surface: #faf9f6;
+    --ls-subtle: #f4f1ea;
+    --ls-accent: #51493f;
+    --ls-accent-bg: #e7e2d6;
+    --ls-success: #1d5b4e;
+    --ls-success-bg: #d7eae5;
+    --ls-muted: #67625b;
+    --text-primary: #1c1917;
+    --border: #d5cec0;
+    --entry-control-border: #8a8072;
+    background: var(--ls-subtle);
 }
 
 .larstig:is(.login-page, .pupil-home-page) :where(a, button, input, select):focus-visible {
@@ -358,7 +356,7 @@ html:has(.ls-film-dialog[open]) { overflow: hidden; }
     padding: 1px 7px;
     border-radius: 6px;
     font-weight: 600;
-    background: #f3eee6;
+    background: var(--ls-subtle);
 }
 .pupil-home .assignment.started { border-inline-start-color: var(--ls-accent); }
 .pupil-home .assignment.started .status { color: var(--ls-accent); background: var(--ls-accent-bg); }
