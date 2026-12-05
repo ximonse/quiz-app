@@ -3,6 +3,7 @@ require_once __DIR__.'/../config.php';
 require_once __DIR__.'/../includes/teacher-studio.php';
 require_once __DIR__.'/../includes/larstig-import.php';
 require_once __DIR__.'/../includes/classroom-admin.php';
+require_once __DIR__.'/../includes/teacher-library-actions.php';
 
 if (!isLoggedInAsTeacher()) { header('Location: ../index.php'); exit; }
 header('Cache-Control: no-store');
@@ -14,8 +15,13 @@ $shareAfterPublish = $fromLibrary && ($_GET['share'] ?? '') === '1';
 $backParams = $listParams;
 unset($backParams['library']);
 $listQuery = $backParams ? '?'.http_build_query($backParams) : '';
+$backUrl = ($fromLibrary ? 'dashboard.php' : 'larstig.php').$listQuery;
 $creatingDraft = $id === null && (($_GET['new'] ?? null) === '1' || $_SERVER['REQUEST_METHOD'] === 'POST');
 $error = '';
+$notice = $id === null ? ($_SESSION['trail_list_notice'] ?? []) : [];
+if ($id === null) unset($_SESSION['trail_list_notice']);
+$deletingFromList = $_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? null) === 'delete' &&
+    ($_POST['from_list'] ?? null) === '1';
 $row = null;
 $input = $creatingDraft ? json_encode([
     'schemaVersion'=>1, 'title'=>'', 'audience'=>'', 'learningGoals'=>[], 'moments'=>[
@@ -39,7 +45,15 @@ try {
         requireValidCsrf();
         $revision = is_string($_POST['revision'] ?? null) ? $_POST['revision'] : '';
         $action = $_POST['action'] ?? null;
-        if ($action === 'publish' && $id !== null) {
+        if ($action === 'delete' && $id !== null) {
+            if (($_POST['confirmed'] ?? null) !== '1') throw new QuizAiError('Bekräfta att lärstigen ska raderas.',400);
+            trailDelete($db,$teacher,$id,$revision);
+            $message = 'Lärstigen har raderats.';
+            if ($fromLibrary) $_SESSION['dashboard_message'] = $message;
+            else $_SESSION['trail_list_notice'] = ['status'=>$message];
+            header('Location: '.$backUrl,true,303);
+            exit;
+        } elseif ($action === 'publish' && $id !== null) {
             trailPublish($db,$teacher,$id,$revision,($_SESSION['trail_preview_complete'][$id] ?? null) === $revision);
             if ($shareAfterPublish) {
                 header('Location: dashboard.php?'.http_build_query(['share'=>'trail:'.$id,'kind'=>'trail'] + $backParams),true,303);
@@ -69,6 +83,12 @@ try {
         $trails = trailTeacherList($db,$teacher);
     }
 } catch (QuizAiError | DomainException $e) {
+    if ($deletingFromList) {
+        if ($fromLibrary) $_SESSION['dashboard_error'] = $e->getMessage();
+        else $_SESSION['trail_list_notice'] = ['alert'=>$e->getMessage()];
+        header('Location: '.$backUrl,true,303);
+        exit;
+    }
     http_response_code($e instanceof QuizAiError ? $e->status : 422);
     $error = $e->getMessage();
 }
@@ -119,13 +139,16 @@ if ($row && $row['published'] && !$row['archived']) {
 <body class="trail-teacher-page teacher-content-design<?= $row || $creatingDraft ? ' studio-view' : '' ?>"><main class="teacher-main-workspace <?= $row || $creatingDraft ? 'studio-frame' : 'teacher-page' ?>">
 <?php if ($row || $creatingDraft) studioBar('trail'); else teacherShell('larstigar','Lärstigar'); ?>
 <?php if ($error): ?><p class="trail-alert" role="alert"><?= $escape($error) ?></p><?php endif; ?>
+<?php foreach ($notice as $role=>$message): ?>
+    <p class="trail-alert" role="<?= $escape($role) ?>"><?= $escape($message) ?></p>
+<?php endforeach; ?>
 <?php if ($allowed): ?>
 <div class="trail-teacher">
 <?php if ($row || $creatingDraft): ?><div class="studio-trail-workbench bg-white rounded-2xl border border-sand-200 shadow-sm overflow-visible"><?php endif; ?>
 <?php if ($row): ?>
     <header class="studio-trail-head px-4 sm:px-6 py-4 border-b border-sand-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 bg-sand-50/60 rounded-t-2xl">
         <div class="flex items-start sm:items-center gap-3 min-w-0">
-            <a class="studio-btn studio-btn-back" href="<?= ($fromLibrary ? 'dashboard.php' : 'larstig.php').$escape($listQuery) ?>"><?= studioIcon('back') ?> <?= $fromLibrary ? 'Innehåll' : 'Alla lärstigar' ?></a>
+            <a class="studio-btn studio-btn-back" href="<?= $escape($backUrl) ?>"><?= studioIcon('back') ?> <?= $fromLibrary ? 'Innehåll' : 'Alla lärstigar' ?></a>
             <div class="hidden sm:block h-6 w-px bg-sand-200" aria-hidden="true"></div>
             <div class="min-w-0">
                 <div class="flex items-center gap-2.5 flex-wrap">
@@ -225,6 +248,7 @@ if ($row && $row['published'] && !$row['archived']) {
                             <button type="button" class="trail-button" data-trail-copy="<?= $escape($playUrl) ?>" hidden>Kopiera elevlänk</button>
                         <?php endif; ?>
                     <?php endif; ?>
+                    <?php teacherTrailDeleteForm($detailUrl,$trail,$entry['title'],'trail-button trail-danger',true); ?>
                 </div>
             </article>
         <?php endforeach; ?>
@@ -249,7 +273,7 @@ if ($row && $row['published'] && !$row['archived']) {
     </form>
 <?php elseif ($row || $creatingDraft): ?><pre><?= $escape($input) ?></pre><?php endif; ?>
 <?php if ($row || $creatingDraft): ?></div><?php endif; ?>
-    <?php if ($row['published'] && !$row['archived']): ?>
+    <?php if (!empty($row['published']) && !$row['archived']): ?>
     <section id="trail-assignment" class="trail-panel trail-assignment" aria-labelledby="trail-assignment-heading">
         <h2 id="trail-assignment-heading">Dela ut lärstigen</h2>
         <?php if ($assignmentReceipt): ?>
@@ -289,6 +313,16 @@ if ($row && $row['published'] && !$row['archived']) {
                 <button class="trail-button" name="action" value="archive">Arkivera</button>
             </form>
         </details>
+    </div>
+<?php endif; ?>
+<?php if ($row || $creatingDraft): ?>
+    <div class="trail-management">
+        <?php if ($row): ?>
+            <?php teacherTrailDeleteForm('larstig.php?'.http_build_query(['id'=>$id] + $listParams),$row,$document['title'],'trail-button trail-danger'); ?>
+        <?php else: ?>
+            <a class="trail-button trail-danger" href="<?= $escape($backUrl) ?>"
+               onclick="return confirm('Kasta utkastet? Det du har skrivit försvinner.')">Kasta utkast</a>
+        <?php endif; ?>
     </div>
 <?php endif; ?>
 </div>

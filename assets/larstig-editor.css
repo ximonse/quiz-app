@@ -10,6 +10,8 @@
 .trail-teacher button, .trail-button { display: inline-block; padding: .42rem .72rem; color: inherit; background: white; border: 1px solid var(--trail-line); border-radius: 6px; font: inherit; cursor: pointer; text-decoration: none; }
 .trail-teacher .trail-primary { background: var(--content-primary, #436277); border-color: var(--content-primary, #436277); color: white; }
 .trail-teacher .trail-primary:hover { background: var(--content-primary-hover, #365467); border-color: var(--content-primary-hover, #365467); }
+.trail-teacher .trail-danger { color: #991b1b; }
+.trail-teacher .trail-danger:hover { background: #fef2f2; }
 .trail-teacher button:disabled { color: var(--trail-muted); background: #e9eef1; cursor: default; }
 .trail-teacher :where(button, a, summary, input, textarea, select):focus-visible { outline: 2px solid #315d82; outline-offset: 2px; }
 .trail-panel { min-width: 0; padding: 1rem; background: white; border: 1px solid var(--trail-line); border-radius: 10px; }

@@ -113,7 +113,9 @@ function trailAiCall(array $actor, string $name, array $args): array {
         $receipt = trailRow($db,'SELECT hash, response FROM trail_draft_receipts WHERE teacher=? AND request=?',[$teacher,$request]);
         if ($receipt) {
             if (!hash_equals($receipt['hash'],$hash)) throw new QuizAiError('Request ID already used for a different operation.',409);
-            return json_decode($receipt['response'],true,flags:JSON_THROW_ON_ERROR);
+            $response = json_decode($receipt['response'],true,flags:JSON_THROW_ON_ERROR);
+            trailGet($db,$response['id'],$teacher);
+            return $response;
         }
         $saved = trailSaveDraft($db,$teacher,$id,$revision,$document);
         $view = trailAiView(trailGet($db,$saved,$teacher));

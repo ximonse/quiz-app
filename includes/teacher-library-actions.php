@@ -1,5 +1,23 @@
 <?php
 // Row actions and shared dialogs for the teacher's content library.
+function teacherTrailDeleteForm(string $url, array $trail, string $title, string $buttonClass, bool $fromList = false): void {
+    $e = 'teacherShellEscape';
+    $confirm = 'Radera ”'.$title.'” permanent? Sparade versioner försvinner och elevlänken slutar fungera.';
+    ?>
+    <form method="post" action="<?= $e($url) ?>" data-trail-delete-form
+          data-confirm="<?= $e($confirm) ?>" onsubmit="
+              if (!confirm(this.dataset.confirm)) return false;
+              this.elements.confirmed.value = '1';
+          ">
+        <?= csrfField() ?>
+        <input type="hidden" name="revision" value="<?= $e($trail['draft_revision']) ?>">
+        <input type="hidden" name="confirmed" value="">
+        <?php if ($fromList): ?><input type="hidden" name="from_list" value="1"><?php endif; ?>
+        <button type="submit" class="<?= $e($buttonClass) ?>" name="action" value="delete">Radera lärstigen</button>
+    </form>
+    <?php
+}
+
 function libraryAssign(string $teacher, array $post): array {
     $parts=explode(':',is_string($post['content'] ?? null) ? $post['content'] : '',2);
     $targets=$post['targets'] ?? (isset($post['target']) ? [$post['target']] : []);

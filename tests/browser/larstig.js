@@ -1110,6 +1110,84 @@ async function preview(page) {
     await advance(teacher);
     await teacher.getByRole('heading',{name:'Hur får växten energi?'}).waitFor();
     assert.equal(await teacher.getByRole('button',{name:'Från ljus'}).count(),1);
+
+    await teacher.goto(fixture.base+'/admin/larstig.php?new=1&library=1');
+    const discard = teacher.getByRole('link',{name:'Kasta utkast'});
+    teacher.once('dialog', dialog => dialog.dismiss());
+    await discard.click();
+    assert.equal(await teacher.getByRole('heading',{name:'Ny lärstig'}).isVisible(),true);
+    teacher.once('dialog', dialog => dialog.accept());
+    await discard.click();
+    await teacher.waitForURL('**/admin/dashboard.php');
+
+    const listDelete = {document:{...sample,title:'Radering från innehåll'},request_id:'delete-library'};
+    const listed = (await call('larstig_create',listDelete)).structuredContent;
+    await teacher.goto(fixture.base+'/admin/dashboard.php?kind=trail');
+    await teacher.locator('#search-input').fill('Radering från innehåll');
+    const listedRow = teacher.locator('[data-content="trail:'+listed.id+'"]');
+    await listedRow.getByLabel('Fler åtgärder för Radering från innehåll').click();
+    const deleteInLibrary = listedRow.getByRole('button',{name:'Radera lärstigen'});
+    await deleteInLibrary.scrollIntoViewIfNeeded();
+    await teacher.screenshot({path:shot('larstig-delete-library.png')});
+    teacher.once('dialog', async dialog => {
+        assert.match(dialog.message(),/Radera ”Radering från innehåll” permanent/);
+        await dialog.dismiss();
+    });
+    await deleteInLibrary.click();
+    assert.equal(await listedRow.isVisible(),true);
+    teacher.once('dialog', dialog => dialog.accept());
+    await advance(teacher,'Radera lärstigen');
+    await teacher.getByRole('status').getByText('Lärstigen har raderats.').waitFor();
+    assert.equal(new URL(teacher.url()).searchParams.get('q'),'Radering från innehåll');
+    assert.equal(await listedRow.count(),0);
+    assert.equal((await call('larstig_create',listDelete)).isError,true);
+
+    const dedicated = (await call('larstig_create',{
+        document:{...sample,title:'Radering från lärstigslistan'},request_id:'delete-list'
+    })).structuredContent;
+    await teacher.goto(fixture.base+'/admin/larstig.php?q=Radering');
+    const deleteInList = teacher.locator('.trail-list-row').filter({
+        has:teacher.getByRole('link',{name:'Radering från lärstigslistan',exact:true})
+    }).getByRole('button',{name:'Radera lärstigen'});
+    teacher.once('dialog', dialog => dialog.accept());
+    await deleteInList.click();
+    await teacher.getByRole('status').getByText('Lärstigen har raderats.').waitFor();
+    assert.equal(new URL(teacher.url()).searchParams.get('q'),'Radering');
+    assert.equal((await call('larstig_get',{id:dedicated.id})).isError,true);
+
+    const editorDelete = (await call('larstig_create',{
+        document:{...sample,title:'Radering från redigeraren'},request_id:'delete-editor'
+    })).structuredContent;
+    await teacher.goto(fixture.base+'/admin/larstig.php?id='+editorDelete.id);
+    await preview(teacher);
+    await advance(teacher,'Publicera granskad version');
+    const editorDeleteForm = teacher.locator('[data-trail-delete-form]');
+    const deleteCsrf = await editorDeleteForm.locator('[name=csrf_token]').inputValue();
+    const deleteData = {action:'delete',confirmed:'1',csrf_token:deleteCsrf,revision:editorDelete.revision};
+    assert.equal((await teacher.request.post(teacher.url(),{form:{...deleteData,confirmed:''}})).status(),400);
+    assert.equal((await teacher.request.post(teacher.url(),{form:{...deleteData,csrf_token:''}})).status(),403);
+    assert.equal((await teacher.request.post(teacher.url(),{form:{...deleteData,revision:'old'}})).status(),409);
+    const otherTeacher = await browser.newPage();
+    await loginTeacher(otherTeacher,'new-colleague','colleague-password');
+    const otherCsrf = await otherTeacher.locator('input[name=csrf_token]').first().inputValue();
+    assert.equal((await otherTeacher.request.post(teacher.url(),{form:{...deleteData,csrf_token:otherCsrf}})).status(),404);
+    await otherTeacher.context().close();
+    await teacher.reload();
+    await teacher.getByRole('button',{name:'Radera lärstigen'}).scrollIntoViewIfNeeded();
+    await teacher.screenshot({path:shot('larstig-delete-editor.png')});
+    teacher.once('dialog', dialog => dialog.accept());
+    await advance(teacher,'Radera lärstigen');
+    await teacher.getByRole('status').getByText('Lärstigen har raderats.').waitFor();
+    assert.equal((await call('larstig_get',{id:editorDelete.id})).isError,true);
+
+    await teacher.goto(fixture.base+'/admin/larstig.php?id='+id);
+    const pupilWork = rows();
+    teacher.once('dialog', dialog => dialog.accept());
+    await advance(teacher,'Radera lärstigen');
+    await teacher.getByRole('alert').getByText(/elever har startat lärstigen/).waitFor();
+    assert.deepEqual(rows(),pupilWork);
+    assert.equal((await call('larstig_get',{id})).structuredContent.id,id);
+
     const worker = `
         require "config.php";
         require "includes/larstig.php";
