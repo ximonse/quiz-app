@@ -22,6 +22,7 @@ if (!$quizId || !$studentName) {
     <script src="../assets/vendor/react-dom-18.3.1.min.js"></script>
     <script src="../assets/vendor/babel-7.29.11.min.js"></script>
     <link rel="stylesheet" href="../engine/themes.css?v=<?= filemtime(__DIR__ . '/../engine/themes.css') ?>">
+    <link rel="stylesheet" href="../assets/larstig.css?v=<?= filemtime(__DIR__.'/../assets/larstig.css') ?>">
     <script src="../engine/browser-id.js?v=<?= filemtime(__DIR__ . '/../engine/browser-id.js') ?>"></script>
     <style>
         :root { --bar-width: 32rem; }
@@ -59,7 +60,7 @@ if (!$quizId || !$studentName) {
     <script src="../engine/quiz-engine.js?v=<?= filemtime(__DIR__ . '/../engine/quiz-engine.js') ?>"></script>
     <script src="../engine/choice-question.js?v=<?= filemtime(__DIR__ . '/../engine/choice-question.js') ?>"></script>
 <script src="../engine/result-save.js?v=1"></script></head>
-<body class="min-h-screen bg-gradient-to-br from-[var(--bg-from)] to-[var(--bg-to)]">
+<body class="pupil-study min-h-screen bg-gradient-to-br from-[var(--bg-from)] to-[var(--bg-to)]">
 <?php classroomPlayerBar('index.php?id='.urlencode($quizId)); ?>
 <div id="root"></div>
 
@@ -151,11 +152,10 @@ function App() {
 
     // Theme
     React.useEffect(() => {
-        document.body.className = '';
+        document.body.classList.remove('night-mode', 'night-magenta-mode', 'psychedelic-mode');
         if (theme === 'night') document.body.classList.add('night-mode');
         else if (theme === 'night-magenta') document.body.classList.add('night-magenta-mode');
         else if (theme === 'psychedelic') document.body.classList.add('psychedelic-mode');
-        document.body.classList.add('min-h-screen', 'bg-gradient-to-br', 'from-[var(--bg-from)]', 'to-[var(--bg-to)]');
     }, [theme]);
 
     function showFeedback(payload, delay) {
@@ -297,20 +297,20 @@ function App() {
         if (quiz.type === 'glossary' && direction === 'forward' && phase !== 'text') {
             return (
                 <div {...speakProps(promptText, promptLang(direction, phase))}>
-                    <p className="text-xl mb-2 text-center" style={{color: 'var(--text-secondary)'}}>
+                    <p className="study-prompt text-xl mb-2" style={{color: 'var(--text-secondary)'}}>
                         {promptText.replace(highlightText, `**${highlightText}**`).split('**').map((part, i) =>
                             i % 2 === 1
                                 ? <strong key={i} style={{color: 'var(--accent)'}}>{part}</strong>
                                 : part
                         )}
                     </p>
-                    <p className="text-sm text-center" style={{color: 'var(--text-secondary)'}}>
+                    <p className="text-sm" style={{color: 'var(--text-secondary)'}}>
                         Vad betyder <strong style={{color: 'var(--accent)'}}>{highlightText}</strong>?
                     </p>
                 </div>
             );
         }
-        return <p className="text-2xl font-bold text-center leading-snug" style={{color: 'var(--text-primary)'}} {...speakProps(promptText, promptLang(direction, phase))}>{promptText}</p>;
+        return <p className="study-prompt" style={{color: 'var(--text-primary)'}} {...speakProps(promptText, promptLang(direction, phase))}>{promptText}</p>;
     }
 
     function renderChoice(question, outcome) {
@@ -328,11 +328,11 @@ function App() {
     }
 
     return (
-        <div className="max-w-lg mx-auto p-4">
+        <main className="study-shell">
             {/* Header */}
-            <div className="flex items-center justify-between mb-4">
+            <header className="study-header flex flex-wrap items-center justify-between gap-2 mb-4">
                 <div className="flex items-center gap-2 min-w-0">
-                    <h2 className="text-sm font-medium truncate" style={{color: 'var(--text-primary)'}}>{quiz.title}</h2>
+                    <h2 className="font-medium" style={{color: 'var(--text-primary)'}}>{quiz.title}</h2>
                 </div>
                 <div className="flex items-center gap-2">
                     <span className="text-sm font-bold" style={{color: 'var(--accent)'}}>{progress.correctCount}/{progress.correctCount + progress.totalErrors}</span>
@@ -346,17 +346,21 @@ function App() {
                         <option value="psychedelic">Psychedelic</option>
                     </select>
                 </div>
-            </div>
+            </header>
 
             {/* Mastery progress */}
-            <div className="rounded-lg p-3 mb-6" style={{background: 'var(--card-bg)', border: '1px solid var(--border)'}}>
+            <div className="study-progress rounded-lg p-3 mb-4">
                 <div className="flex justify-between text-xs mb-2" style={{color: 'var(--text-secondary)'}}>
                     <span>Rätt per fråga</span><span>{progress.masteredCount}/{progress.phaseTotal} klara · {progress.requiredCorrect} rätt krävs</span>
                 </div>
-                <div className="grid grid-cols-5 gap-2">
+                <div className="study-progress-grid grid gap-2">
                     {progress.phaseItemIndices.map((index, position) => (
                         <div key={index} className="text-center" title={`Fråga ${position + 1}: ${progress.masteryCounts[index] || 0}/${progress.requiredCorrect}`}>
-                            <div className="flex gap-0.5">{Array.from({length: progress.requiredCorrect}, (_, segment) => <span key={segment} className={`h-2 flex-1 rounded ${(progress.masteryCounts[index] || 0) > segment ? 'bg-green-500' : 'bg-gray-200'}`}></span>)}</div>
+                            <div className="flex gap-0.5">{Array.from({length: progress.requiredCorrect}, (_, segment) => {
+                                const count = progress.masteryCounts[index] || 0;
+                                return <span key={segment} className={`study-segment h-2 flex-1 rounded ${count > segment ? 'bg-green-500' : 'bg-gray-200'}`}
+                                    data-earned={count > segment} data-mastered={count >= progress.requiredCorrect}></span>;
+                            })}</div>
                             <span className="text-[10px]" style={{color: 'var(--text-secondary)'}}>{progress.masteryCounts[index] || 0}/{progress.requiredCorrect}</span>
                         </div>
                     ))}
@@ -385,7 +389,7 @@ function App() {
 
             {/* Question card */}
             {status === 'playing' && q && (
-                <div className="rounded-xl p-6 mb-4" style={{background: 'var(--card-bg)', border: '1px solid var(--border)'}}>
+                <div className="study-card rounded-xl mb-4" style={{background: 'var(--card-bg)', border: '1px solid var(--border)'}}>
                     {item.image && typeof item.image === 'object' && /^ai_[a-f0-9]{32}\.(png|jpg|webp|gif)$/.test(item.image.file) && (
                         <img src={'../api/question-image.php?file=' + encodeURIComponent(item.image.file)} alt={item.image.alt || 'Frågebild'} className="w-full max-h-64 object-contain rounded-lg mb-4" onError={e => { e.currentTarget.hidden = true; }} />
                     )}
@@ -405,7 +409,9 @@ function App() {
                                 className="w-full px-4 py-3 rounded-lg border text-sm"
                                 style={{background: 'var(--card-bg)', color: 'var(--text-primary)', borderColor: 'var(--border)'}}
                             />
-                            <button type="submit" className="w-full mt-2 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700">Svara</button>
+                            <div className="study-footer">
+                                <button type="submit" className="study-action study-primary px-4 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700">Svara</button>
+                            </div>
                         </form>
                     )}
                 </div>
@@ -413,7 +419,7 @@ function App() {
 
             {/* Feedback: re-render the same question, buttons colored to show what happened */}
             {status === 'feedback' && feedback && (
-                <div className="rounded-xl p-6 mb-4" style={{background: 'var(--card-bg)', border: '1px solid var(--border)'}}>
+                <div className="study-card rounded-xl mb-4" style={{background: 'var(--card-bg)', border: '1px solid var(--border)'}}>
                     {feedback.options ? renderChoice(feedback, {
                         selectedId: feedback.selectedId,
                         correct: feedback.correct,
@@ -429,7 +435,7 @@ function App() {
                     {feedback.message && <p className="mt-3 text-center text-sm font-medium" style={{color: 'var(--accent)'}}>{feedback.message}</p>}
                 </div>
             )}
-        </div>
+        </main>
     );
 }
 

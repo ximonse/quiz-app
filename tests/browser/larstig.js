@@ -52,7 +52,7 @@ async function login(page, code, id = null) {
     await page.goto(fixture.base + (id ? '/play/larstig.php?id=' + id : '/student/'));
     await page.getByLabel('Dina tre ord').fill(code);
     await page.getByLabel('PIN, fyra siffror').fill('4321');
-    await Promise.all([page.waitForNavigation(), page.getByRole('button', {name: 'Logga in'}).click()]);
+    await Promise.all([page.waitForNavigation(), page.getByRole('button', {name: 'Logga in som elev', exact: true}).click()]);
 }
 async function saveDraft(page, document) {
     const raw = page.locator('#trail-json');
@@ -119,7 +119,7 @@ async function preview(page) {
         await page.goto(fixture.base + '/index.php');
         await page.fill('input[name=username]', username);
         await page.fill('input[name=password]', password);
-        await advance(page, 'Logga in');
+        await advance(page, 'Logga in som lärare');
     }
     const superAdmin = await browser.newPage();
     await loginTeacher(superAdmin, 'superadmin', 'synthetic-admin-password');
@@ -152,7 +152,7 @@ async function preview(page) {
     await teacher.goto(fixture.base + '/index.php');
     await teacher.fill('input[name=username]', 'fixture');
     await teacher.fill('input[name=password]', 'pw');
-    await advance(teacher, 'Logga in');
+    await advance(teacher, 'Logga in som lärare');
     await teacher.locator('.teacher-tools-menu summary').click();
     assert.equal(await teacher.getByRole('link',{name:'AI-anslutning'}).isVisible(),true);
     await teacher.locator('.teacher-tools-menu summary').click();

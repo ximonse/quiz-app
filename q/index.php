@@ -185,8 +185,9 @@ $quiz_json = json_encode($quiz, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JS
             box-shadow: 0 2px 8px rgba(0,0,0,0.1);
         }
     </style>
+    <link rel="stylesheet" href="../assets/larstig.css?v=<?= filemtime(__DIR__.'/../assets/larstig.css') ?>">
 <script src="../engine/result-save.js?v=1"></script></head>
-<body>
+<body class="pupil-study">
     <?php classroomPlayerBar(); ?>
     <div id="root"></div>
 
@@ -1314,9 +1315,9 @@ $quiz_json = json_encode($quiz, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JS
 
             return (
                 <div className="min-h-screen p-4" style={{background: `linear-gradient(to bottom right, var(--bg-from), var(--bg-to))`}}>
-                    <div className="max-w-2xl mx-auto py-8">
+                    <div className="study-shell">
                         {/* Header */}
-                        <div className="rounded-xl shadow-lg p-6 mb-6" style={{backgroundColor: 'var(--card-bg)'}}>
+                        <div className="study-header p-4 mb-4">
                             <div className="flex justify-between items-center mb-2">
                                 <h1 className="text-2xl font-bold text-gray-800" style={{color: 'var(--text-primary)'}}>{quizData.title}</h1>
                                 <div className="flex items-center gap-3">
@@ -1360,8 +1361,8 @@ $quiz_json = json_encode($quiz, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JS
                         </div>
 
                         {/* Progress bars */}
-                        <div className="rounded-xl shadow-lg p-6 mb-6" style={{backgroundColor: 'var(--card-bg)'}}>
-                            <div className="grid grid-cols-5 gap-2">
+                        <div className="study-progress rounded-lg p-3 mb-4">
+                            <div className="study-progress-grid grid gap-2">
                                 {questions.map((q, i) => (
                                     <div key={i} className="flex flex-col gap-1">
                                         {[0, 1, 2, 3].map(segment => (
@@ -1383,7 +1384,7 @@ $quiz_json = json_encode($quiz, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JS
                         </div>
 
                         {/* Question card */}
-                        <div className="rounded-xl shadow-lg p-8" style={{backgroundColor: 'var(--card-bg)'}}>
+                        <div className="study-card rounded-xl" style={{backgroundColor: 'var(--card-bg)'}}>
                             {currentQ.image && (
                                 <div className="mb-6">
                                     <img src={`../api/question-image.php?file=${encodeURIComponent(currentQ.image)}`} alt={currentQ.image_alt || "Frågebild"} className="question-image" />
@@ -1422,7 +1423,7 @@ $quiz_json = json_encode($quiz, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JS
                                 )
                             ) : (
                                 <div className="flex justify-between items-start mb-4">
-                                    <h2 className="text-2xl font-bold flex-1" style={{color: 'var(--text-primary)'}}>{currentQ.question}</h2>
+                                    <h2 className="study-prompt flex-1" style={{color: 'var(--text-primary)'}}>{currentQ.question}</h2>
                                     <button
                                         onClick={() => speakQuestion(currentQ.question)}
                                         className="ml-4 bg-blue-100 hover:bg-blue-200 text-blue-600 p-3 rounded-lg transition"

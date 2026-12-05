@@ -36,7 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
-$error = "Felaktigt användarnamn eller lösenord";
+    $error = "Felaktigt användarnamn eller lösenord";
 }
 
 // Hantera utloggning
@@ -60,43 +60,32 @@ if (isset($_GET['logout'])) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Quiz App - Inloggning</title>
-    <link rel="stylesheet" href="assets/vendor/tailwind-3.4.19.css">
+    <title>Lärarinloggning · Quiz App</title>
+    <link rel="stylesheet" href="assets/larstig.css?v=<?= filemtime(__DIR__.'/assets/larstig.css') ?>">
+    <link rel="stylesheet" href="assets/login.css?v=<?= filemtime(__DIR__.'/assets/login.css') ?>">
 </head>
-<body class="bg-gradient-to-br from-blue-50 to-purple-50 min-h-screen flex items-center justify-center p-4">
-    <div class="bg-white rounded-xl shadow-lg p-8 max-w-md w-full">
-        <h1 class="text-3xl font-bold text-gray-800 mb-6 text-center">📚 Quiz App</h1>
-
-        <?php if (isset($error)): ?>
-            <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
-                <?= htmlspecialchars($error) ?>
-            </div>
-        <?php endif; ?>
-
-        <p class="text-center mb-4"><a href="student/" class="text-blue-600 underline">Elevinloggning</a></p>
-        <form method="POST" class="space-y-4">
-            <?= csrfField() ?>
-            <div>
-                <label class="block text-gray-700 font-medium mb-2">Användarnamn</label>
-                <input type="text" name="username" required
-                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
-            </div>
-
-            <div>
-                <label class="block text-gray-700 font-medium mb-2">Lösenord</label>
-                <input type="password" name="password" required
-                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
-            </div>
-
-            <button type="submit"
-                    class="w-full bg-blue-500 hover:bg-blue-600 text-white font-medium py-2 px-4 rounded-lg transition">
-                Logga in
-            </button>
-        </form>
-
-        <p class="text-gray-500 text-sm text-center mt-6">
-            Använd <code class="bg-gray-100 px-2 py-1 rounded">superadmin</code> för administratörsåtkomst
-        </p>
-    </div>
+<body class="larstig login-page">
+    <main class="ls-shell login-shell">
+        <header class="ls-header login-brand"><p>Quiz App</p></header>
+        <?php $isPupilLogin = false; require __DIR__.'/includes/login-tabs.php'; ?>
+        <section class="ls-card login-panel" aria-labelledby="login-heading">
+            <h1 id="login-heading">Lärarinloggning</h1>
+            <?php if (isset($error)): ?>
+                <p class="login-error" role="alert"><?= htmlspecialchars($error) ?></p>
+            <?php endif; ?>
+            <form method="post" class="login-form">
+                <?= csrfField() ?>
+                <label class="login-field">Användarnamn
+                    <input type="text" name="username" autocomplete="username" required>
+                </label>
+                <label class="login-field">Lösenord
+                    <input type="password" name="password" autocomplete="current-password" required>
+                </label>
+                <div class="ls-nav login-actions">
+                    <button type="submit" class="ls-button ls-button--primary login-submit login-submit--teacher">Logga in som lärare</button>
+                </div>
+            </form>
+        </section>
+    </main>
 </body>
 </html>
