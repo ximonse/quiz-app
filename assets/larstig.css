@@ -237,7 +237,7 @@ html:has(.ls-film-dialog[open]) { overflow: hidden; }
     color: #203d50;
 }
 .larstig .ls-goal-card #moment { font-size: clamp(2.05rem, 4.5vw, 3.05rem); }
-.larstig .ls-purpose-card { background: #eae3f4; color: #38294b; }
+.larstig .ls-purpose-card { background: #dce5ca; color: #303e24; }
 .larstig .ls-purpose-card > div > p { max-width: 58ch; margin-top: 0; }
 .larstig .ls-purpose-card .ls-reading > p { margin-bottom: 0; }
 .larstig .ls-purpose-card > .ls-film { margin-bottom: 0; }
