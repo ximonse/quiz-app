@@ -20,6 +20,7 @@ De första besluten fattades under v0.0 i december 2026. Se [Lärstigstatus](lar
 | D14 · Fri bläddring i lärarens förhandsgranskning | Beställt av Simon 2026-12-03 | Läraren kan hoppa direkt till ett moment eller fortsätta förbi obesvarade frågor och uppgifter. Slutför vid avslutet registrerar granskning av aktuell version före publicering. |
 | D15 · Visa film i ett stort videolager | Beställt av Simon 2026-12-03 | Drive är filmkälla. Inbäddade filmer öppnas över momentet med en nedtonad bakgrund. Drive-spelaren får extra höjd på smala skärmar för sina reglage. När eleven stänger filmen kommer eleven tillbaka till momentet. |
 | D16 · Datum i lärstigslistan | Implementerad på huvudgrenen | Skapandedatum sparas när utkastet skapas. Ändringsdatum avser ändringar i utkastets innehåll. Äldre poster kan sakna datum. De nya SQLite-kolumnerna är valfria och behåller kompatibiliteten med tidigare kod på schemaversion 3. |
+| D17 · Radera en lärstig utan elevsessioner | Beställt av Simon 2026-12-05 | Läraren kan bekräfta permanent radering från listan eller redigeraren. Utkast, granskning och publicerade versioner tas bort i samma transaktion. Finns en elevsession hänvisar appen till arkivering, så att elevarbetet bevaras. |
 
 | Quizredigerarnas frågelista | Beställt av Simon 2026-12-04 | Faktaquiz och glosquiz visar en fråga i taget med en numrerad lista till vänster. Frågor kan ordnas innan de sparas för granskning. Vid omordning följer bild och övriga frågefält med utan att publicerad version ändras. Äldre frågestatistik bygger på dåvarande placering. |
 

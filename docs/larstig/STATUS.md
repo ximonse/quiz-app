@@ -16,6 +16,8 @@ Simon har provat en lärstig med en elev vid ett tillfälle. Enligt Simon gick d
 
 ## Verifiering
 
+- **Radering från lärarvyn.** Lokalt verifierad från menyn i Innehåll, den separata lärstigslistan och längst ner i redigeraren. Ett osparat utkast kan kastas. Radering kräver bekräftelse och aktuell revision. Appen hänvisar till arkivering om någon elev har startat lärstigen. `npm test` och Chromium-provet för Lärstig passerade med syntetiska data.
+
 - **Rättning av bildtexter.** När ett moment med en bildtext öppnades kunde bildrenderingen avbrytas med HTTP 503 och visa sidans HTML som text. Bildrenderingen formaterar nu bildtexten på samma sätt som övrig undervisningstext. Det lokala Chromium-provet återskapade felet före rättningen och passerade efteråt, med kontroll av HTTP-svar i lärargranskningen och av formaterad bildtext i lärar- och elevflödet.
 
 - **Automatiska prover för kodleveransen.** CI-körningen ovan omfattar verifieringsjobbet med PHP-, JavaScript-, HTTP- och Chromium-sviter. Lärstigs Chromium-prov täcker bland annat förhandsgranskning och publicering, utdelning, sparad progress, filmgränssnitt, bildfrågor och långtryck med simulerad talsyntes. Se [testplanen](TEST_PLAN.md) för de manuella proven.

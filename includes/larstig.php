@@ -218,6 +218,23 @@ function trailRestore(PDO $db, string $teacher, string $id): void {
     trailQuery($db,'UPDATE trails SET archived=0 WHERE id=? AND teacher=?',[$id,$teacher]);
 }
 
+function trailDelete(PDO $db, string $teacher, string $id, string $revision): void {
+    trailTransaction($db, static function () use ($db,$teacher,$id,$revision) {
+        $trail = trailGet($db,$id,$teacher);
+        if (!hash_equals($trail['draft_revision'],$revision)) {
+            throw new QuizAiError('Utkastet har ändrats. Ladda om sidan och kontrollera lärstigen före radering.',409);
+        }
+        if (trailRow($db,'SELECT 1 FROM trail_sessions WHERE trail=? LIMIT 1',[$id])) {
+            throw new QuizAiError('En eller flera elever har startat lärstigen. Arkivera den för att bevara deras arbete.',409);
+        }
+        if (trailRow($db,"SELECT 1 FROM sqlite_master WHERE type='table' AND name='trail_reviews'",[])) {
+            trailQuery($db,'DELETE FROM trail_reviews WHERE trail=?',[$id]);
+        }
+        trailQuery($db,'DELETE FROM trail_versions WHERE trail=?',[$id]);
+        trailQuery($db,'DELETE FROM trails WHERE id=? AND teacher=?',[$id,$teacher]);
+    });
+}
+
 function trailEmptyState(): array {
     return ['position'=>0,'finished'=>false,'feedback'=>null,'attempts'=>0,'results'=>[],'queue'=>[],'completed'=>[],'checks'=>[]];
 }

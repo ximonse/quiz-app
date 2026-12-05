@@ -173,7 +173,7 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
     </div>
 
     <?php if ($success): ?>
-        <div class="mb-4 p-3 bg-green-100 text-green-700 rounded-lg text-sm"><?= htmlspecialchars($success) ?></div>
+        <div class="mb-4 p-3 bg-green-100 text-green-700 rounded-lg text-sm" role="status"><?= htmlspecialchars($success) ?></div>
     <?php endif; ?>
     <?php if ($error): ?>
         <div class="mb-4 p-3 bg-red-100 text-red-700 rounded-lg text-sm" role="alert"><?= htmlspecialchars($error) ?></div>
@@ -338,18 +338,19 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
                             } else libraryRowAction('Publicera','share',['href'=>$link.'&share=1#trail-publication','data-library-link'=>'']);
                         }
                         ?>
-                        <?php if ($state !== 'archived'): ?>
                             <details class="relative menu" data-more>
                                 <summary class="row-tool icon-only cursor-pointer" aria-label="Fler åtgärder för <?= $e($document['title'] ?? '') ?>">&#8943;</summary>
                                 <div class="menu-items absolute right-0 mt-1.5 w-44 p-1 rounded-xl bg-white border border-sand-200 shadow-lg z-30 space-y-0.5">
+                                    <?php if ($state !== 'archived'): ?>
                                     <a href="<?= $e($play.'&preview=1') ?>">Förhandsgranska utkast</a>
                                     <?php if ($trail['published']): ?>
                                     <a href="<?= $e('../student/?trail='.rawurlencode($trail['id'])) ?>">Elevlänk</a>
                                     <button type="button" data-trail-copy="<?= $e('../student/?trail='.rawurlencode($trail['id'])) ?>">Kopiera elevlänk</button>
                                     <?php endif; ?>
+                                    <?php endif; ?>
+                                    <?php teacherTrailDeleteForm($link,$trail,$document['title'],'block w-full text-left text-sm px-2 py-1 rounded hover:bg-red-100',true); ?>
                                 </div>
                             </details>
-                        <?php endif; ?>
                     </div>
             </article>
             <?php endforeach; ?>
@@ -457,12 +458,13 @@ function updateLibraryUrl() {
         if (values[key]) url.searchParams.set(key, values[key]); else url.searchParams.delete(key);
     }
     if (url.href !== location.href) history.replaceState(history.state, '', url);
-    for (const link of document.querySelectorAll('[data-library-link]')) {
-        const target = new URL(link.href);
+    for (const element of document.querySelectorAll('[data-library-link], [data-trail-delete-form]')) {
+        const attribute = element instanceof HTMLFormElement ? 'action' : 'href';
+        const target = new URL(element.getAttribute(attribute), location.href);
         for (const key of ['q','status','sort','tag','kind']) {
             if (values[key]) target.searchParams.set(key, values[key]); else target.searchParams.delete(key);
         }
-        link.href = target.href;
+        element.setAttribute(attribute, target.href);
     }
 }
 
