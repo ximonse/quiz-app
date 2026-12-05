@@ -16,6 +16,8 @@ Simon har provat en lärstig med en elev vid ett tillfälle. Enligt Simon gick d
 
 ## Verifiering
 
+- **Valfri syftessida.** Under **Lägg till → Sida: Syfte** kan läraren kombinera text, bild och film före Lektionsmål. Eleven ser innehållet på samma sida under **Varför lära sig det här?**. PHP-provet gick igenom alla sju kombinationer. Det syntetiska Chromium-provet verifierade sparning, återöppning, filmruta med simulerad Drive-resurs, navigering fram och tillbaka samt en syftessida med bara film. Elevvyn granskades visuellt i bred och smal vy. `npm test` passerade. Fysisk iPad och drift återstår.
+
 - **Radering från lärarvyn.** Lokalt verifierad från menyn i Innehåll, den separata lärstigslistan och längst ner i redigeraren. Ett osparat utkast kan kastas. Radering kräver bekräftelse och aktuell revision. Appen hänvisar till arkivering om någon elev har startat lärstigen. `npm test` och Chromium-provet för Lärstig passerade med syntetiska data.
 
 - **Rättning av bildtexter.** När ett moment med en bildtext öppnades kunde bildrenderingen avbrytas med HTTP 503 och visa sidans HTML som text. Bildrenderingen formaterar nu bildtexten på samma sätt som övrig undervisningstext. Det lokala Chromium-provet återskapade felet före rättningen och passerade efteråt, med kontroll av HTTP-svar i lärargranskningen och av formaterad bildtext i lärar- och elevflödet.

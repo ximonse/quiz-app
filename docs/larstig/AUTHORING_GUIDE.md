@@ -14,6 +14,10 @@
 
 **Svårtolkat upplägg.** Två ritningar ändrar lastens vikt, stödpunkt och handens placering samtidigt. Frågan ”Vilken är lättast?” lämnar oklart vilken aspekt eleven använder. En tvåminutersfilm utan riktad instruktion och en ensam ”Klar”-knapp ger heller inget tydligt kriterium för vad eleven ska ha gjort.
 
+## Syftessidan
+
+Välj **Lägg till → Sida: Syfte** för att visa varför kunskapen kan vara användbar. Eleven ser **Varför lära sig det här?** på en egen sida före **Lektionsmål**. I JSON är sidan ett första moment med `label: "purpose"`. Den rymmer minst ett block och högst ett av varje typ `text`, `image` och `video`. Sidan visar text, bild och film på samma sida i den ordningen. Eleven kan gå vidare med **Nästa**.
+
 ## Film från Google Drive
 
 Använd Google Drive för färdiga MP4-filmer, även filmer från NotebookLM. Ge eleverna läsbehörighet. Välj **Alla med länken → Läsbehörig** om filmen får visas för alla som får länken och eleverna ska slippa Google-inloggning. Använd den vanliga delningslänken (`https://drive.google.com/file/d/FIL-ID/view`) i filmblockets `resource.url` med `resource.kind` satt till `link`. Behåll eventuell resursnyckel i länken. Spelaren bäddar in Drive-filmen och visar en reservlänk för ny flik. Kontrollera båda vägarna på en elev-iPad med samma åtkomst som eleverna har.
@@ -27,7 +31,7 @@ Kontrollera före sparning att varje moment tjänar ett överenskommet lärandem
 Version 1 accepteras uttryckligen. Okända versioner och blocktyper avvisas med sökväg till felet. Importen har en gräns på 128 KiB och använder JSON-avkodningens djupgräns 32. Schema-defaults är dokumentation. Servicen fyller i dem innan den lagrar dokumentet.
 
 - Moment-ID är unika per lärstig. Block-ID är unika per lärstig. Checklistans rad-ID är unika inom blocket. Behåll dessa ID när innehållet revideras och arbetsenhetens innebörd består.
-- Första blocket är introduktion och sista blocket är lärstigens enda avslutning. Repetition skapas dynamiskt före avslutningen.
+- Introduktionen är det första blocket, eller det första blocket i momentet direkt efter en valfri syftessida. Sista blocket är lärstigens enda avslutning. Repetition skapas dynamiskt före avslutningen.
 - Stödreferens pekar på ett tidigare textblock i samma lärstig. Frågor i senare moment får återanvända tidigare undervisningstext.
 - Kör den befintliga typvalideringen på inbäddade items, inklusive normaliserade alternativ, unika objekt-ID och sorteringsreferenser. Källreferens kräver matchande revision, giltigt index och ägarskap.
 - Validera extern HTTPS-URL med parser och webbpolicy utöver formatkontrollen. Platshållare är giltiga i draft och synliga i preview. Publicering spärras om ett resursblock fortfarande är en platshållare. Läraren verifierar att den riktiga resursen går att öppna och fungerar för eleverna. Lärarens draftNotes stannar i lärargränssnittet.

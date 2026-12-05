@@ -75,8 +75,10 @@
     },
     "moments": {
       "type": "array",
+      "prefixItems": [{"$ref": "#/$defs/moment"}],
       "items": {
-        "$ref": "#/$defs/moment"
+        "$ref": "#/$defs/moment",
+        "properties": {"label": {"not": {"const": "purpose"}}}
       },
       "minItems": 2,
       "maxItems": 20
@@ -1166,6 +1168,7 @@
         },
         "label": {
           "enum": [
+            "purpose",
             "prepare",
             "read",
             "watch",
@@ -1203,6 +1206,20 @@
         "label",
         "title",
         "blocks"
+      ],
+      "allOf": [
+        {
+          "if": {"properties": {"label": {"const": "purpose"}}},
+          "then": {"properties": {"blocks": {
+            "maxItems": 3,
+            "items": {"properties": {"type": {"enum": ["text", "image", "video"]}}},
+            "allOf": [
+              {"contains": {"properties": {"type": {"const": "text"}}}, "minContains": 0, "maxContains": 1},
+              {"contains": {"properties": {"type": {"const": "image"}}}, "minContains": 0, "maxContains": 1},
+              {"contains": {"properties": {"type": {"const": "video"}}}, "minContains": 0, "maxContains": 1}
+            ]
+          }}}
+        }
       ],
       "dependentSchemas": {
         "workIcon": {

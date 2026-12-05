@@ -62,11 +62,11 @@ function trailImport(string $json, string $teacher): array {
     $doc['settings'] = $settings;
     $moments = trailList($doc['moments'] ?? null,2,20,'moments');
     $momentIds = $blockIds = $texts = [];
-    foreach ($moments as &$moment) {
+    foreach ($moments as $index => &$moment) {
         $moment = trailObject($moment,['id','label','title','blocks','workIcon','icon'],'Momentet');
         trailUniqueId($moment['id'] ?? null,$momentIds);
         $moment['title'] = aiText($moment['title'] ?? null,'moment.title',160);
-        if (!in_array($moment['label'] ?? null,['prepare','read','watch','do','practice','finish'],true)) {
+        if (!in_array($moment['label'] ?? null,['purpose','prepare','read','watch','do','practice','finish'],true)) {
             throw new QuizAiError('Momentet behöver en giltig etikett.');
         }
         if (array_key_exists('workIcon',$moment) && ($moment['label'] !== 'do' ||
@@ -75,6 +75,14 @@ function trailImport(string $json, string $teacher): array {
         }
         if (array_key_exists('icon',$moment)) $moment['icon'] = trailImportMomentIcon($moment['icon']);
         $moment['blocks'] = trailList($moment['blocks'] ?? null,1,20,'blocks');
+        if ($moment['label'] === 'purpose') {
+            $types = array_column($moment['blocks'],'type');
+            if ($index !== 0 || count($types) !== count($moment['blocks']) ||
+                count($types) !== count(array_unique($types,SORT_REGULAR)) ||
+                array_filter($types,static fn($type)=>!in_array($type,['text','image','video'],true))) {
+                throw new QuizAiError('Syfte måste ligga först och får innehålla högst en text, en bild och en film.');
+            }
+        }
         foreach ($moment['blocks'] as &$block) {
             $type = is_array($block) ? ($block['type'] ?? null) : null;
             $allowed = match ($type) {
@@ -107,8 +115,10 @@ function trailImport(string $json, string $teacher): array {
     $doc['moments'] = $moments;
     $types = array_column(trailBlocks($doc),'type');
     $counts = array_count_values($types);
-    if ($types[0] !== 'introduction' || end($types) !== 'conclusion' || $counts['introduction'] !== 1 || $counts['conclusion'] !== 1) {
-        throw new QuizAiError('Använd en introduktion först och ett avslut sist.');
+    $openingIndex = $moments[0]['label'] === 'purpose' ? 1 : 0;
+    if ($moments[$openingIndex]['blocks'][0]['type'] !== 'introduction' || end($types) !== 'conclusion' ||
+        ($counts['introduction'] ?? 0) !== 1 || ($counts['conclusion'] ?? 0) !== 1) {
+        throw new QuizAiError('Använd en introduktion först eller direkt efter Syfte, och ett avslut sist.');
     }
     return $doc;
 }
