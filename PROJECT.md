@@ -3,15 +3,15 @@
 Aktuell drift och testning: [utvecklingsguiden](docs/development.md). Aktuell AI- och publiceringsmodell: [AI-guiden](docs/ai-connection.md).
 
 ## Syfte
-En webbbaserad quiz-applikation för lärare och elever. Lärare skapar quiz (kunskapsquiz eller glosquiz) och elever genomför dem. Systemet samlar statistik för att hjälpa lärare identifiera svåra frågor och följa elevernas framsteg.
+En webbbaserad quiz-applikation för lärare och elever. Lärare skapar faktaquiz, glosquiz, bildvalsquiz, sorteringsquiz och ordningsquiz. När Lärstig är aktiverat kan läraren också bygga och dela ut sammanhängande arbete med undervisning, frågor och uppgifter. Se [Lärstigstatus](docs/larstig/STATUS.md). Systemet samlar statistik för att hjälpa lärare identifiera svåra frågor och följa elevernas framsteg.
 
 ## Användarroller
 
 ### Lärare
 - Loggar in med användarnamn och lösenord via `index.php` (konton skapas i `super-admin.php`)
-- Skapar och hanterar quiz via `admin.php`
-- Ser statistik för sina quiz via `stats.php`
-- Hanterar klasser, grupper, elevkonton och uppdrag via `admin/classes.php`
+- Skapar och hanterar innehåll från **Innehåll** i `admin/dashboard.php`.
+- Ser aktuell quizstatistik via `admin/stats.php` och äldre statistik via `stats.php`.
+- Hanterar klasser, grupper och elevkonton under **Admin** i `admin/classes.php`. Delar ut från **Innehåll** och följer upp i `admin/followup.php`.
 
 ### Elever
 Två sätt att öva:
@@ -20,7 +20,7 @@ Två sätt att öva:
 - Loggar in via `student/` med sin ordkod (tre ord) eller QR-kod, plus en fyrsiffrig PIN
 - PIN visas för läraren i 15 minuter efter att den skapats; bara hashen sparas
 - Återställning ger ny PIN och QR men behåller ordkoden, och loggar ut aktiva sessioner
-- Sessioner gäller i åtta timmar; misslyckade inloggningar begränsas per elev och per IP
+- Elevsessionen gäller i åtta timmar. Misslyckade PIN-försök för kända konton begränsas per elev. IP-gränsen gäller när ingen elevkod eller QR-token matchar.
 - Ser sina uppdrag och status (inte tidigare poäng eller svarshistorik)
 - Övning på ett tilldelat uppdrag registreras i lärarens klassöversikt
 
@@ -79,7 +79,11 @@ Två sätt att öva:
 
 ## Huvudfunktioner
 
-### Admin-gränssnitt (admin.php)
+### Lärarens Innehåll (`admin/dashboard.php`)
+
+Biblioteket har sökning och filter för typ, status och taggar. **Skapa** öppnar typens redigerare. Utkast granskas före publicering. Publicerade quiz kan delas ut till klass eller grupp och har även en fri elevlänk. Publicerade lärstigar kan delas ut till klass eller enskild elev i webbgränssnittet. Se [klassrumsguiden](docs/classroom.md#assignments-and-activity).
+
+### Äldre quizadministration (`admin.php`)
 **Quiz-typväljare**
 - Tydlig knappväljare vid toppen: Kunskapsquiz 📝 eller Glosquiz 📚
 - Alla formulär uppdateras dynamiskt baserat på valt quiz-typ
@@ -114,7 +118,7 @@ Två sätt att öva:
 - Visa mening med markerat ord
 - Röst-uppläsning (TTS)
   - Automatisk uppläsning
-  - Håll stilla 1 s på en text för uppläsning (gäller alla elevspelare, `engine/hold-speak.js`)
+  - Håll stilla 1 s på en text för uppläsning (Quiz använder 1 s och Lärstig 800 ms i `engine/hold-speak.js`)
   - Röstval för iPad/iPhone (Paulina som standard för spanska)
   - Hjälptext för nedladdning av bättre röster
 - Stavningslägen:
@@ -127,7 +131,11 @@ Två sätt att öva:
 - Elevnamn registreras
 - Statistik sparas automatiskt
 
-### Statistik (stats.php)
+### Statistik
+
+**Statistik** i Innehåll öppnar `admin/stats.php` och läser den aktuella quizpostens resultat i `data/quizzes.json`. [Klassrumsguiden](docs/classroom.md#practice-views) beskriver uppföljningen av en viss utdelning.
+
+Följande vyer beskriver äldre `stats.php` och dess resultatformat.
 **Flik 1: Översikt**
 - Totalt försök
 - Antal klarade
@@ -162,7 +170,9 @@ Två sätt att öva:
 
 ### Huvudfiler
 - `index.php` - Lärar-inloggning
-- `admin.php` - Quiz-hantering för lärare
+- `admin/dashboard.php` – lärarens innehållsbibliotek
+- `admin/larstig.php` och `play/larstig.php` – Lärstigs redigerare, förhandsgranskning och elevspelare
+- `admin.php` – äldre quizadministration
 - `stats.php` - Statistikvy
 - `q/index.php` - Quiz-genomförande för elever
 - `admin/classes.php` - Klasser, grupper, elevkonton och uppdrag
@@ -176,17 +186,19 @@ Två sätt att öva:
   - Action: `batch_import_fact` - Importera kunskapsquiz
   - Action: `batch_import_gloss` - Importera glosquiz
 
-### Datafiler (JSON)
+### Datafiler
+
+Quiz och klassrum använder JSON-filerna nedan. Lärstigs utkast, publicerade versioner och elevprogress lagras i `larstig.sqlite3` under `LARSTIG_DATA_DIR`. Utdelningens mottagare registreras i klassrummets JSON. Se [driftguiden](docs/development.md#lärstig-lokalt).
 - `data/teachers.json` - Lärarkonton
 - `data/quizzes.json` - Alla quiz
-- `data/stats.json` - Statistik per quiz
+- `data/stats.json` – äldre quiz- och kortstatistik. Nya quizresultat sparas i respektive post i `data/quizzes.json`.
 - `data/classroom.json` - Klasser, grupper, elevkonton, uppdrag och övningsaktivitet
 - `data/repetition.json` - Spaced-repetition-kort (FSRS) per elev och fråga, se nedan
 - `data/materials/` - Uppladdade PDF:er (ska skyddas med `.htaccess`)
 
 ## Datastruktur
 
-Exemplen nedan visar äldre quiz och statistik. Aktuella quiz använder `items` och `settings`; fullständiga format för alla fem quiztyper finns i [AI-guiden](docs/ai-connection.md) och valideras i `ai/validation.php`.
+Exemplen nedan visar äldre quiz och statistik. Aktuella quiz använder `items` och `settings`; formatexempel för fakta, glosor och bildval finns i [AI-guiden](docs/ai-connection.md). Se mallarna för [sortering](assets/templates/sorteringsquiz-mall.json) och [ordning](assets/templates/ordningsquiz-mall.json). Alla typer valideras via `ai/validation.php`.
 
 ### Quiz-objekt
 ```php

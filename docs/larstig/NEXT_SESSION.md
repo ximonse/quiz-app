@@ -1,8 +1,21 @@
-# Uppdraget för kodsessionen · etapp 1
+# Nästa steg för Lärstig
 
-Simon godkände att vi genomför **etapp 1 i utvecklingsplanen**. Läs [STATUS](STATUS.md), [v1-krav](V1_SPEC.md), [vision](VISION.md) och [arkitekturens frågegräns](../ARCHITECTURE.md#frågekomponenten).
+Simon har provat Lärstig en gång med en elev och det gick bra. Problemet han möter när han skapar lärstigar är hur AI:n utformar dem. [Status](STATUS.md) beskriver elevprovet och den tekniska verifieringen.
 
-- Kartlägg den enskilda fact-flervalsinteraktionen i play/quiz.php och dokumentera det befintliga renderings- och svarskontraktet kort.
-- Extrahera minsta monterbara frågekomponent och använd den från den befintliga Quiz-vyn. Låt QuizEngine behålla egen kö, faser och resultaträkning. Samma interaktion ska gå att montera i en isolerad syntetisk testvärd där värden styr feedback.
-- Verifiera rätt, fel, fokus, uppläsning, befintliga svarsalternativ och återkoppling. Kör befintliga relevanta Quiz-, lagrings- och webbläsarregressioner. Lägg vid behov till ett riktat prov som visar samma komponent i två värdar.
-- Avsluta med STATUS, verifierat utfall och en kort rekommendation om nästa typgräns. Etappen omfattar komponentgränsen och Quiz-regression. Lärstig-lagring, MCP, publicering och ny elevroute hör till senare etapper.
+## Börja med AI:ns utkast
+
+Utgå från ett konkret AI-utkast som Simon har granskat. Jämför elevtexter, instruktioner, frågor och svarsalternativ med det han bad om. Använd skillnaderna för att avgöra vad i underlaget eller [författarguiden](AUTHORING_GUIDE.md) som behöver förtydligas. Följ arbetsgången med fullständigt textutkast i chatten och godkännande före apputkast.
+
+## Tekniska prov för bredare användning
+
+### Sammanhängande lärar- och elevflöde
+
+Använd **Från känsel till rörelse** som förslag på lektionsinnehåll i ett separat syntetiskt provutkast. Öppna det från **Innehåll**, ändra ett lektionsmål och en fråga, byt moment och spara. Förhandsgranska den sparade revisionen. Hoppa mellan moment, välj **Slutför** vid avslutet, publicera provutkastet och dela ut det till en syntetisk mottagare. Öppna lärstigen från **Mina uppgifter** och kontrollera att rätt mottagare och status visas i klassuppföljningen.
+
+Kör elevflödet på en fysisk iPad med Safari i liggande läge. Prova att hitta målet och nästa handling, läsa texten intill frågan, besvara bildvals- och ordningsfrågor, prova en Peka ut på bilden-fråga, göra omförsök och återuppta efter ny inloggning. Kontrollera hörbart ljud med uppläsning på, både vid första långtrycket och efter ett vanligt tryck. Prova ett tillgängligt filmklipp och använd **Ritning i två vyer** för kompletterande prov av arbetslistor. Dokumentera version, enhet, utfall och eventuella hinder per moment enligt [testplanen](TEST_PLAN.md).
+
+### Driftförutsättningar
+
+För `d837017` slutfördes verifiering och SFTP-leverans i [GitHub Actions 47485748526](https://github.com/ximonse/quiz-app/actions/runs/47485748526). Bekräfta vilken version och lagringskonfiguration den avsedda miljön använder. Kontrollera att Lärstig är aktiverat där och verifiera det inloggade flödet. Verifiera beständig läsning och skrivning från PHP, HTTP-spärr för databasen och sidofilerna om katalogen ligger under webbroten, samt återläsning av en konsekvent SQLite-kopia i separat miljö. Bekräfta backupansvar och mät svarstid och sparutfall vid planerad klassbelastning med syntetiska konton på webbhotellet. Följ [driftguiden](../development.md) för lagringsalternativ och återställning.
+
+Ett eventuellt klassprov bestäms separat.

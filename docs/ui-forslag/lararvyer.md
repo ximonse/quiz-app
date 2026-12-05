@@ -11,7 +11,7 @@ personliga resultat och repetitionen ska lyftas fram.
 
 ## 1. Fynd
 
-Allt under "Fakta" är läst i koden, inte antaget.
+Avsnittet ”Fynd” beskriver kodläget den 25 november 2026. För dagens lärarflöde, se [projektöversikten](../../PROJECT.md#lärarens-innehåll-admindashboardphp) och [klassrumsguiden](../classroom.md).
 
 ### Fakta: två visuella världar
 
