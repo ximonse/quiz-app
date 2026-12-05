@@ -1,8 +1,17 @@
-# Uppdraget för kodsessionen · etapp 1
+# Nästa etapp · verifiera och förbereda pilot
 
-Simon godkände att vi genomför **etapp 1 i utvecklingsplanen**. Läs [STATUS](STATUS.md), [v1-krav](V1_SPEC.md), [vision](VISION.md) och [arkitekturens frågegräns](../ARCHITECTURE.md#frågekomponenten).
+Den aktiva etappen är **etapp 5 – acceptans och pilotgrind** i [utvecklingsplanen](IMPLEMENTATION_PLAN.md). Etapp 1–4 är genomförda. [Status](STATUS.md) visar vilken kod som har driftsatts och vilka kontroller som återstår.
 
-- Kartlägg den enskilda fact-flervalsinteraktionen i play/quiz.php och dokumentera det befintliga renderings- och svarskontraktet kort.
-- Extrahera minsta monterbara frågekomponent och använd den från den befintliga Quiz-vyn. Låt QuizEngine behålla egen kö, faser och resultaträkning. Samma interaktion ska gå att montera i en isolerad syntetisk testvärd där värden styr feedback.
-- Verifiera rätt, fel, fokus, uppläsning, befintliga svarsalternativ och återkoppling. Kör befintliga relevanta Quiz-, lagrings- och webbläsarregressioner. Lägg vid behov till ett riktat prov som visar samma komponent i två värdar.
-- Avsluta med STATUS, verifierat utfall och en kort rekommendation om nästa typgräns. Etappen omfattar komponentgränsen och Quiz-regression. Lärstig-lagring, MCP, publicering och ny elevroute hör till senare etapper.
+## 1. Kör ett sammanhängande lärar- och elevprov
+
+Använd **Från känsel till rörelse** som förslag på lektionsinnehåll i ett separat syntetiskt provutkast. Öppna det från **Innehåll**, ändra ett lektionsmål och en fråga, byt moment och spara. Förhandsgranska den sparade revisionen. Hoppa mellan moment, välj **Slutför** vid avslutet, publicera provutkastet och dela ut det till en syntetisk mottagare. Öppna lärstigen från **Mina uppgifter** och kontrollera att rätt mottagare och status visas i klassuppföljningen.
+
+Kör elevflödet på en fysisk iPad med Safari i liggande läge. Prova att hitta målet och nästa handling, läsa texten intill frågan, besvara bildvals- och ordningsfrågor, prova en Peka ut på bilden-fråga, göra omförsök och återuppta efter ny inloggning. Kontrollera hörbart ljud med uppläsning på, både vid första långtrycket och efter ett vanligt tryck. Prova ett tillgängligt filmklipp och använd **Ritning i två vyer** för kompletterande prov av arbetslistor. Dokumentera version, enhet, utfall och eventuella hinder per moment enligt [testplanen](TEST_PLAN.md).
+
+## 2. Bekräfta driftförutsättningarna
+
+För `d837017` slutfördes verifiering och SFTP-leverans i [GitHub Actions 47485748526](https://github.com/ximonse/quiz-app/actions/runs/47485748526). Bekräfta vilken version och lagringskonfiguration den avsedda miljön använder. Kontrollera att Lärstig är aktiverat där och verifiera det inloggade flödet. Verifiera beständig läsning och skrivning från PHP, HTTP-spärr för databasen och sidofilerna om katalogen ligger under webbroten, samt återläsning av en konsekvent SQLite-kopia i separat miljö. Bekräfta backupansvar och mät svarstid och sparutfall för minst pilotens samtidiga klass med syntetiska konton på webbhotellet. Följ [driftguiden](../development.md) för lagringsalternativ och återställning.
+
+## 3. Fatta ett separat beslut om elevpilot
+
+Välj ett avgränsat pass och en lektion med granskade resurser. Bestäm klass, vilken iPad-miljö som används och vad läraren ska observera. Följ upp om eleverna hittar nästa handling, använder stödet och kan visa förståelse i slutuppgiften. Använd pilotutfallet för att prioritera [roadmapen](ROADMAP.md).

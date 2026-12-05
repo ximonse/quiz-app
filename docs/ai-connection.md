@@ -6,16 +6,16 @@ A super admin must enable **Tillåt AI-inställningar** for each teacher who nee
 
 ## Teacher MCP access
 
-Issue a separate key with **Läraråtkomst** in **AI-koppling** to use the tools below. The key can read the owner's class roster and pupil results. Enable write access for management operations. Existing Quiz and Lärstig keys retain their original scope. Teacher access is available through Streamable HTTP MCP.
+Issue a separate key with **Läraråtkomst** in **AI-anslutning** to use the tools below. The key can read the owner's class roster and pupil results. Enable write access for management operations. Existing Quiz and Lärstig keys retain their original scope. Teacher access is available through Streamable HTTP MCP.
 
 | Workflow | Tools |
 |---|---|
 | Quiz authoring and delivery | The Quiz tools, including tag edits, review, explicit publication and class or group assignment |
-| Lärstig authoring and delivery | The Lärstig tools, plus `larstig_change_status` and `larstig_assign` when Lärstig is enabled |
+| Lärstig authoring and delivery | The Lärstig tools, plus `larstig_change_status` and class assignment via `larstig_assign` when Lärstig is enabled. See the [Lärstig guide](larstig/AUTHORING_GUIDE.md#åtkomst-via-mcp) |
 | Classes, groups and pupils | `quiz_classes`, `classroom_roster`, `classroom_manage` and `classroom_prepare_login_cards` |
 | PDF material | `classroom_assign_pdf` uploads and assigns a PDF to one named class or group |
 | Standalone flashcard decks | `teacher_decks`, `teacher_deck_get`, `teacher_deck_manage`, `teacher_deck_results` |
-| Pupil progress | `classroom_assignments`, `classroom_followup`, `classroom_pupil_history`, `classroom_repetition` |
+| Pupil progress | `classroom_assignments`, `classroom_followup`, `classroom_pupil_history`, `classroom_repetition`. Lärstig follow-up returns completion status |
 | Quiz and anonymous results | `teacher_quiz_results`, `teacher_unsigned_players`, `teacher_quiz_remove` |
 
 Use the returned revision and exact target when editing or removing existing records. Ask for explicit confirmation before publishing, assigning, or moving pupils. For a permanent removal or clearing results, show the consequences and ask again before carrying it out. Keep the same request ID on retries where the tool takes one. View the classroom or quiz review URLs in a signed-in teacher browser.
@@ -69,12 +69,12 @@ Use `type: image_choice`. Each item has a spoken/written `question`, 2–6 `choi
 }
 ```
 
-One correct picture means single choice with immediate feedback. Multiple correct pictures mean select/deselect first, then **Kontrollera**. Selected correct pictures get **Rätt**, selected incorrect pictures **Fel**, and unselected correct pictures **Missad**. Unselected incorrect pictures are untouched. Feedback stays visible until the pupil continues, including the last question. The engine records the numbers of selected correct/incorrect and missed pictures on incorrect attempts. A fully correct question requires selecting all and only correct pictures. Training repeats mistakes and honors `required_correct`; test mode uses one attempt per question. Optional TTS uses the existing quiz speech system; the manual listen button remains available when automatic speech is muted. Image-choice quizzes do not support reverse mode, text-answer mode or flashcards.
+One correct picture means single choice with immediate feedback. Multiple correct pictures mean select/deselect first, then **Kontrollera**. Selected correct pictures get **Rätt**, selected incorrect pictures **Fel**, and unselected correct pictures **Missad**. Unselected incorrect pictures are untouched. Feedback stays visible until the pupil continues, including the last question. The engine records the numbers of selected correct/incorrect and missed pictures on incorrect attempts. A fully correct question requires selecting all and only correct pictures. Training repeats mistakes and honors `required_correct`; test mode uses one attempt per question. When TTS is enabled for the quiz, the question can be read automatically or by holding on its text. The header sound switch controls both. Image-choice quizzes do not support reverse mode, text-answer mode or flashcards.
 
 ## Activation after site publication
 
-1. Log in as a teacher and open **AI-koppling**. Create one key per client, enabling writing if needed. Keys expire after 90 days, can be revoked, and are stored as SHA-256 hashes in `data/ai-tokens.json`.
-2. Connect a compatible MCP client to `https://ximon.se/quiz-app/api/mcp.php` with `Authorization: Bearer <key>`, or import `https://ximon.se/quiz-app/api/ai-openapi.php` into an API-action client using Bearer authentication.
+1. Log in as a teacher and open **AI-anslutning**. Create one key per client, enabling writing if needed. Keys expire after 90 days, can be revoked, and are stored as SHA-256 hashes in `data/ai-tokens.json`.
+2. Connect a compatible MCP client to `https://ximon.se/quiz-app/api/mcp.php` with `Authorization: Bearer <key>`, or import `https://ximon.se/quiz-app/api/ai-openapi.php` into an API-action client using Bearer authentication. The API-action endpoint accepts Quiz keys. Use MCP for Lärstig and Teacher keys.
 3. The host must pass Authorization to PHP and support PATH_INFO routes for `api/ai-action.php/tool_name`. Verify these live after publication. Set `QUIZ_AI_BASE_URL` when hosted elsewhere. HTTPS is required outside loopback.
 
 Clients requiring OAuth need an additional OAuth implementation. This connection is not automatically installed in any AI account or this chat.

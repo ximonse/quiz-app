@@ -55,6 +55,10 @@ För manuell visuell QA kör `python tests/classroom-http.test.py --serve`. Komm
 
 Skärmbilder finns i den ignorerade mappen `tests/browser/screenshots/`. Testerna emulerar även touch och mobila skärmstorlekar, men kör Chromium; en fysisk iPad med Safari kräver separat kontroll.
 
+## Lärarsessioner
+
+Lärarens sessionskaka förnyas till 30 dagar vid anrop. PHP använder `data/sessions/` om katalogen finns och är skrivbar, annars PHP:s ordinarie sessionskatalog. På webbhotellet ska den egna katalogen ligga bakom appens HTTP-spärr. Elevinloggningen har åtta timmars giltighet i appen. Elev och superadmin använder en kaka för webbläsarsessionen.
+
 ## Lärstig lokalt
 
 Lärstig använder PDO_SQLITE och LARSTIG_DATA_DIR. Använd en beständig katalog som PHP kan skriva till. Inom webbrot stöds endast appens `data/larstig-private`, där den incheckade Apache-regeln spärrar hela katalogen. När variabeln är konfigurerad visas Lärstigar i lärarens Innehåll. Databasen skapas automatiskt vid första användningen. Windows-installationens medföljande PDO-driver kan laddas med PHP-flaggorna -d extension_dir=<PHP-installationens ext-katalog> -d extension=pdo_sqlite. Webbläsarprovet använder en disponibel katalog och kan köras med node tests/browser/larstig.js.

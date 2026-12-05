@@ -1,6 +1,6 @@
 # Beslutsregister
 
-Datum för v0.0 · 2026-12-01.
+De första besluten fattades under v0.0 i december 2026. Se [Lärstigstatus](larstig/STATUS.md) för aktuellt genomförande och verifiering.
 
 | Beslut | Status | Bakgrund och konsekvens |
 |---|---|---|
@@ -12,14 +12,14 @@ Datum för v0.0 · 2026-12-01.
 | D6 · Direkta omförsök och möjlighet att fortsätta olöst | Beslutat av Simon | Frågan kan upprepas direkt två till tre gånger, både i arbetet och i slutrepetitionen. Därefter kan eleven fortsätta med frågan olöst. Föreslagen standard i v1-kraven. |
 | D7 · Tillåt den dedikerade webbspärrade SQLite-katalogen | Beslutat av Simon | På Apache får Lärstig använda appens data/larstig-private med en spärr för hela katalogen. Verifiera webbspärr och återläsning i avsedd driftmiljö före aktivering. |
 | D8 · Dela ut publicerade lärstigar från lärarvyn till en klass | Beställt av Simon 2026-12-02 | Återanvänd klassens tilldelningar för mottagare och Mina uppgifter. Lärstigens SQLite-session fortsätter vara källan för progression. Samma klass och lärstig ger en utdelning. Befintliga elevlänkar fungerar som tidigare för lärarens elever. |
-| D9 · Separat lärarbehörighet för MCP | Byggd lokalt | Behåll Quiz- och Lärstig-nycklarnas behörigheter. En särskild lärarnyckel ger tillgång till klasshantering, uppföljning och Lärstigs publicering. Publicering kräver registrerad elevförhandsgranskning. Nya PIN-koder visas i den godkännande lärarens webbsession. |
+| D9 · Separat lärarbehörighet för MCP | Implementerad på huvudgrenen | Behåll Quiz- och Lärstig-nycklarnas behörigheter. En särskild lärarnyckel ger tillgång till klasshantering, uppföljning och Lärstigs publicering. Publicering kräver registrerad elevförhandsgranskning. Nya PIN-koder visas i den godkännande lärarens webbsession. |
 | D10 · Peka ut på bilden i Lärstig | Beställt av Simon 2026-12-02 | En ägd bild, ett stabilt områdes-ID per svar och koordinater relativt hela bilden. Servern rättar mot frågans sparade version. En stöttad avstämning kan visas tillsammans med undervisningstexten. |
 | D11 · Rita fria former | Beställt av Simon 2026-12-02 | Läraren ritar en kontur direkt på bilden. En sluten polygon lagras i områdets omslutande rektangel, så att flytt, storlek och befintligt rätt svar kan bevaras vid redigering. |
 | D12 · Sätt ut punkter på pekskärm | Beställt av Simon 2026-12-02 | Korta tryck markerar hörnen och svep scrollar även över bilden. Läraren stänger konturen med Spara område. Båda sätten att rita sparar samma typ av polygon. |
 | D13 · Använd Google Drive för filmer i Lärstigar | Beställt av Simon 2026-12-03 | En vanlig Drive-delningslänk bäddas in i elevspelaren. Originalets delningslänk finns kvar om uppspelning i ny flik behövs. |
 | D14 · Fri bläddring i lärarens förhandsgranskning | Beställt av Simon 2026-12-03 | Läraren kan hoppa direkt till ett moment eller fortsätta förbi obesvarade frågor och uppgifter. Slutför vid avslutet registrerar granskning av aktuell version före publicering. |
 | D15 · Visa film i ett stort videolager | Beställt av Simon 2026-12-03 | Drive är filmkälla. Inbäddade filmer öppnas över momentet med en nedtonad bakgrund. Drive-spelaren får extra höjd på smala skärmar för sina reglage. När eleven stänger filmen kommer eleven tillbaka till momentet. |
-| D16 · Datum i lärstigslistan | Byggd lokalt 2026-12-03 | Skapandedatum sparas när utkastet skapas. Ändringsdatum avser ändringar i utkastets innehåll. Äldre poster kan sakna datum. De nya SQLite-kolumnerna är valfria och behåller kompatibiliteten med tidigare kod på schemaversion 3. |
+| D16 · Datum i lärstigslistan | Implementerad på huvudgrenen | Skapandedatum sparas när utkastet skapas. Ändringsdatum avser ändringar i utkastets innehåll. Äldre poster kan sakna datum. De nya SQLite-kolumnerna är valfria och behåller kompatibiliteten med tidigare kod på schemaversion 3. |
 
 | Quizredigerarnas frågelista | Beställt av Simon 2026-12-04 | Faktaquiz och glosquiz visar en fråga i taget med en numrerad lista till vänster. Frågor kan ordnas innan de sparas för granskning. Vid omordning följer bild och övriga frågefält med utan att publicerad version ändras. Äldre frågestatistik bygger på dåvarande placering. |
 
