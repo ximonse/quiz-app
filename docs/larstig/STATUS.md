@@ -1,6 +1,6 @@
 # Lärstig · status
 
-**2026-12-05.** Etapp 1–4 är implementerade. [Etapp 5](NEXT_SESSION.md) gäller acceptans och pilotbeslut. Huvudgrenens kod vid `d837017` är granskad. Jobben `verify` och `deploy` slutfördes för den versionen i [GitHub Actions 47485748526](https://github.com/ximonse/quiz-app/actions/runs/47485748526).
+**2026-12-05.** Etapp 1–4 är implementerade. [Nästa steg](NEXT_SESSION.md) utgår från Simons erfarenhet av elevprovet och AI-författandet. Huvudgrenens kod vid `d837017` är granskad. Jobben `verify` och `deploy` slutfördes för den versionen i [GitHub Actions 47485748526](https://github.com/ximonse/quiz-app/actions/runs/47485748526).
 
 ## Funktioner i den granskade koden
 
@@ -10,9 +10,13 @@
 - **Rättning och uppläsning.** Elever kan svara på Quiz fem frågetyper och Lärstigs **Peka ut på bilden**. Servern rättar svaren. Direkta omförsök och slutrepetition använder samma sparade session. Högtalaren växlar uppläsningen av eller på. När uppläsningen är på begär Lärstig uppläsning efter 800 ms medan fingret är kvar. En vanlig tryckgest kan behövas för att aktivera webbläsarens talsyntes. Fingersläpp kan aktivera talsyntesen inför ett senare långtryck.
 - **MCP.** En avgränsad Lärstig-nyckel kan läsa schema och innehåll samt, med skrivrättighet, spara utkast och ladda upp lärarägda bilder. En separat nyckel med **Läraråtkomst** och skrivrättighet kan publicera en granskad revision, avpublicera, arkivera, återställa och dela ut en publicerad lärstig till en klass. Granskningen hör till aktuell revision och lagras utan elevdata. [Författarguide](AUTHORING_GUIDE.md) · [AI-guide](../ai-connection.md)
 
+## Erfarenhet från användning
+
+Simon har provat en lärstig med en elev vid ett tillfälle. Enligt Simon gick det bra. När han skapar lärstigar ligger problemet han möter i hur AI:n utformar dem. Det är utgångspunkten för nästa arbete med författandet.
+
 ## Verifiering
 
 - **Automatiska prover för kodleveransen.** CI-körningen ovan omfattar verifieringsjobbet med PHP-, JavaScript-, HTTP- och Chromium-sviter. Lärstigs Chromium-prov täcker bland annat förhandsgranskning och publicering, utdelning, sparad progress, filmgränssnitt, bildfrågor och långtryck med simulerad talsyntes. Se [testplanen](TEST_PLAN.md) för de manuella proven.
 - **Tidigare lokala prover.** Grundflödet verifierades med två syntetiska elevsessioner, 50 jämförelser av rättning i JavaScript och PHP, återupptagning, konflikter, dubbletter, ägarskap och återläsning av en SQLite-kopia. En tidigare parallell körning med 32 syntetiska elever i åtta PHP-processer registrerade 32 svar trots 32 identiska omskick. p95 var 2,10 sekunder för sekvensen med sessionsstart och sex skrivbegäranden per elev på den lokala maskinen.
 - **Tidigare skyddad miljö hos one.com.** [GitHub Actions 46718981382](https://github.com/ximonse/quiz-app/actions/runs/46718981382) använde en separat testinstallation, syntetiska konton, egen sessionskaka och egen SQLite-fil. Provet omfattade utkast, publicering, två elevkonton, återupptagning efter ny inloggning och HTTP-spärr av testkatalogen. En konsekvent SQLite-kopia togs med `VACUUM INTO`, hämtades och öppnades separat. Integritetskontrollen samt kontrollen av publicerat innehåll och syntetiska elevsvar lyckades.
-- **Återstår inför pilot.** Bekräfta i avsedd driftmiljö att Lärstig är aktiverat, att PHP har beständig SQLite-lagring och att en backup kan återställas. Kontrollera HTTP-spärren om lagringen ligger under webbroten. Kör ett sammanhängande lärar- och elevprov med ett granskat material, kontrollera hörbar uppläsning och riktig film på fysisk elev-iPad med Safari och mät sparutfall för en samtidig klass på webbhotellet. SFTP-jobbet verifierar att koden levererades. De inloggade proven och beslutet om pilot ingår i [nästa etapp](NEXT_SESSION.md). [Driftguide](../development.md#lärstig-lokalt)
+- **Tekniska kontroller för bredare användning.** Bekräfta i avsedd driftmiljö att Lärstig är aktiverat, att PHP har beständig SQLite-lagring och att en backup kan återställas. Kontrollera HTTP-spärren om lagringen ligger under webbroten. Kör ett sammanhängande lärar- och elevprov med ett granskat material, kontrollera hörbar uppläsning och riktig film på fysisk elev-iPad med Safari och mät sparutfall för en samtidig klass på webbhotellet. SFTP-jobbet verifierar att koden levererades. Se [nästa steg](NEXT_SESSION.md) för de tekniska kontrollerna och hur de förhåller sig till arbetet med AI-författandet. [Driftguide](../development.md#lärstig-lokalt)
