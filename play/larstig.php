@@ -180,7 +180,7 @@ $readText = match ($block['type']) {
     'checklist' => implode('. ',array_column($window['items'] ?? $block['items'],'label')),
     default => $block['body'],
 };
-$renderImage = static function (array $image) use ($escape): void { ?>
+$renderImage = static function (array $image) use ($escape, $prose): void { ?>
     <?php if ($image['resource']['kind'] === 'placeholder'): ?><p><?= $escape($image['resource']['note']) ?></p>
     <?php else: ?><figure class="ls-media"><img src="../api/question-image.php?file=<?= rawurlencode($image['resource']['image']['file']) ?>"
         alt="<?= $escape($image['alt']) ?>"><?php if (isset($image['caption'])): ?><figcaption><?= $prose($image['caption']) ?></figcaption><?php endif; ?></figure><?php endif; ?>

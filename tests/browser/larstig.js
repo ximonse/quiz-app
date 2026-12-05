@@ -573,6 +573,7 @@ async function preview(page) {
         {id:'tip',label:'Markera toppen',required:true}
     ]});
     extended.moments[1].blocks.splice(1,0,{id:'chart',type:'image',alt:'Illustration av en hävarm',
+        caption:'En **längre kraftarm** kräver mindre kraft.',
         resource:{kind:'asset',image:{file:image,alt:'Illustration av en hävarm'}}});
     const driveFilm = 'https://drive.google.com/file/d/synthetic-film_1/view?resourcekey=0-test&usp=sharing';
     const drivePreview = 'https://drive.google.com/file/d/synthetic-film_1/preview?resourcekey=0-test';
@@ -632,6 +633,9 @@ async function preview(page) {
         await picture.waitFor();
         await text.waitFor();
         await prompt.waitFor();
+        const caption = page.locator('.ls-reading figcaption');
+        assert.equal(await caption.textContent(),'En längre kraftarm kräver mindre kraft.');
+        assert.equal(await caption.locator('strong').textContent(),'längre kraftarm');
         await page.waitForFunction(() => document.querySelector('.ls-media img').naturalWidth > 0);
         await page.reload();
         await picture.waitFor();
@@ -719,7 +723,12 @@ async function preview(page) {
     await advance(teacher);
     await teacher.getByRole('link',{name:'Nästa utan att bocka av'}).click();
     await teacher.getByText('Rita basen', {exact:true}).waitFor();
-    await teacher.getByRole('link',{name:'Nästa utan att bocka av'}).click();
+    const [readingResponse] = await Promise.all([
+        teacher.waitForNavigation(),
+        teacher.getByRole('link',{name:'Nästa utan att bocka av'}).click()
+    ]);
+    assert.equal(readingResponse.status(),200);
+    assert.match(readingResponse.headers()['content-type'],/^text\/html\b/i);
     await teacher.getByRole('button',{name:'Den kortare'}).waitFor();
     await teacher.getByRole('link',{name:'Förbered dig',exact:true}).click();
     await runActivities(teacher);
