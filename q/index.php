@@ -769,6 +769,24 @@ $quiz_json = json_encode($quiz, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JS
                 }
             }
 
+            function advanceMultipleChoice() {
+                const remaining = currentQueue.filter((_, i) => i !== currentQuestionIndex);
+                if (remaining.length) {
+                    setCurrentQueue(remaining);
+                    setCurrentQuestionIndex(Math.min(currentQuestionIndex, remaining.length - 1));
+                    return;
+                }
+                if (answerMode !== 'hybrid') {
+                    setCurrentQueue(remaining);
+                    finishDirectionOrQuiz();
+                    return;
+                }
+                setProgress(Object.fromEntries(questions.map((_, i) => [i, 0])));
+                setPhase(2);
+                setCurrentQueue(questions.map((_, i) => i));
+                setCurrentQuestionIndex(0);
+            }
+
             function handleMultipleChoice(optionIndex) {
                 if (showFeedback) return;
 
@@ -799,25 +817,7 @@ $quiz_json = json_encode($quiz, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JS
 
                     if (newProg[qIdx] >= requiredCorrect) {
                         setTimeout(() => {
-                            const newQueue = currentQueue.filter((_, i) => i !== currentQuestionIndex);
-                            setCurrentQueue(newQueue);
-
-                            if (newQueue.length === 0) {
-                                if (answerMode === 'multiple_choice' || (isTestMode && answerMode !== 'hybrid')) {
-                                    finishDirectionOrQuiz();
-                                } else {
-                                    // hybrid mode (training or test): gå till fas 2, nollställ progress
-                                    const freshProg = {};
-                                    questions.forEach((_, i) => { freshProg[i] = 0; });
-                                    setProgress(freshProg);
-                                    setPhase(2);
-                                    setCurrentQueue(questions.map((_, i) => i));
-                                    setCurrentQuestionIndex(0);
-                                }
-                            } else {
-                                setCurrentQuestionIndex(Math.min(currentQuestionIndex, newQueue.length - 1));
-                            }
-
+                            advanceMultipleChoice();
                             setShowFeedback(false);
                             setSelectedAnswer(null);
                         }, 1500);
@@ -838,13 +838,7 @@ $quiz_json = json_encode($quiz, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JS
                     if (isTestMode) {
                         // Test mode: ta bort frågan och gå vidare
                         setTimeout(() => {
-                            const newQueue = currentQueue.filter((_, i) => i !== currentQuestionIndex);
-                            setCurrentQueue(newQueue);
-                            if (newQueue.length === 0) {
-                                finishDirectionOrQuiz();
-                            } else {
-                                setCurrentQuestionIndex(Math.min(currentQuestionIndex, newQueue.length - 1));
-                            }
+                            advanceMultipleChoice();
                             setShowFeedback(false);
                             setSelectedAnswer(null);
                         }, 2500);
@@ -1250,12 +1244,13 @@ $quiz_json = json_encode($quiz, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JS
                                     {quizData.title}
                                 </p>
                                 {isTestMode && (() => {
-                                    const correctCount = questions.length - errorCount;
-                                    const pct = Math.round((correctCount / questions.length) * 100);
+                                    const totalAnswers = questions.length * (answerMode === 'hybrid' ? 2 : 1);
+                                    const correctCount = totalAnswers - errorCount;
+                                    const pct = Math.round((correctCount / totalAnswers) * 100);
                                     return (
                                         <div className="mb-4 p-4 rounded-lg" style={{backgroundColor: 'rgba(34,197,94,0.1)', border: '2px solid rgba(34,197,94,0.3)'}}>
-                                            <div className="text-5xl font-bold mb-1" style={{color: correctCount === questions.length ? '#22c55e' : 'var(--accent)'}}>
-                                                {correctCount} / {questions.length}
+                                            <div className="text-5xl font-bold mb-1" style={{color: correctCount === totalAnswers ? '#22c55e' : 'var(--accent)'}}>
+                                                {correctCount} / {totalAnswers}
                                             </div>
                                             <div className="text-lg font-medium" style={{color: 'var(--text-secondary)'}}>
                                                 {pct}% rätt
