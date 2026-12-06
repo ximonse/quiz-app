@@ -26,7 +26,7 @@
     border-radius:8px;background:var(--content-card);color:inherit;text-decoration:none;
 }
 .trail-list-row > div:first-child { flex: 1 1 15rem; min-width: 0; overflow-wrap: anywhere; }
-.trail-list-title { color: inherit; font-weight: 650; margin-inline-end: .28rem; }
+.trail-list-title { color: inherit; font-weight: 500; margin-inline-end: .28rem; }
 .trail-list-meta { display: flex; flex-wrap: wrap; gap: 0 .7rem; margin: 0; }
 .trail-list-row .trail-actions { gap: .3rem; font-size: .88rem; }
 .trail-list-row .trail-button { padding: .3rem .55rem; }

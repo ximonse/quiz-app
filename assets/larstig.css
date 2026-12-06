@@ -65,14 +65,37 @@
 .larstig #trail-choice button { display: block; width: 100%; text-align: left; margin: 0 0 8px; }
 .larstig #trail-choice button:not(:disabled):hover { background: var(--ls-subtle); }
 .larstig #trail-choice button:disabled { cursor: default; }
-.larstig .ls-feedback, .larstig .ls-support { margin: 12px 0; padding: 12px 16px; border-radius: 6px; background: var(--ls-subtle); }
-.larstig .ls-support summary { min-height: 44px; cursor: pointer; color: #315d82; }
+.larstig .ls-feedback { margin: 12px 0; padding: 12px 16px; border-radius: 6px; background: var(--ls-subtle); }
+.larstig .ls-support-open { border-color: transparent; padding: 1px 8px; color: #315d82; }
+.larstig .ls-support-open:hover { background: var(--ls-subtle); }
+.larstig .ls-support {
+    width: min(40rem, calc(100% - 24px));
+    max-width: none;
+    max-height: calc(100dvh - 24px);
+    padding: clamp(16px, 3vw, 24px);
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--ls-surface);
+    color: var(--text-primary);
+    box-shadow: 0 12px 36px #101e2b52;
+}
+.larstig .ls-support[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 12px; }
+.larstig .ls-support::backdrop { background: rgb(17 30 43 / 64%); backdrop-filter: blur(8px); }
+.larstig .ls-support h3 { margin: 0; }
+.larstig .ls-support-content { overflow: auto; overscroll-behavior: contain; }
+.larstig .ls-support-content:focus-visible { outline: 2px solid #315d82; outline-offset: -2px; }
+.larstig .ls-support-content p:last-child { margin-bottom: 0; }
+.larstig .ls-support-content .ls-reading { margin-bottom: 0; }
+.larstig .ls-support-actions { display: flex; justify-content: flex-end; }
 .larstig .ls-feedback[data-state='retry'], .larstig #trail-choice .answer-wrong { background: var(--ls-warning-bg) !important; color: var(--ls-warning) !important; }
 .larstig .ls-feedback[data-state='correct'], .larstig #trail-choice .answer-correct-pulse { background: var(--ls-success-bg) !important; color: var(--ls-success) !important; }
 
 .larstig .ls-media { margin: 0 0 12px; }
 .larstig .ls-media img { display: block; max-width: 100%; max-height: 28rem; object-fit: contain; }
 .larstig .ls-media figcaption { color: var(--ls-muted); font-size: .875rem; }
+.larstig .ls-media.ls-media--frame img { width: 100%; height: min(28rem, 50vh); max-height: none; margin: 0; }
+.larstig .ls-media.ls-media--frame figcaption { min-height: 1.4em; }
 .larstig #trail-materials { margin: 0 0 12px; padding: 8px 0; border: 0; }
 .larstig #trail-materials label { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
 .larstig #trail-materials input { width: 20px; height: 20px; accent-color: var(--ls-accent); }
@@ -143,7 +166,7 @@
 .larstig .ls-extras summary::-webkit-details-marker { display: none; }
 .larstig .ls-extras[open] summary svg path { d: path("M5 12h14"); }
 .larstig .ls-film { margin-bottom: 20px; }
-.larstig .ls-film-open, .larstig .ls-film-close {
+.larstig .ls-film-open {
     border: 1px solid #aebfcb;
     border-radius: 8px;
     background: var(--ls-accent-bg);
@@ -155,13 +178,13 @@
 .larstig .ls-film-open { margin-inline-end: 10px; }
 .larstig .ls-film-open span { margin-inline-end: 4px; font-size: .8em; }
 .larstig .ls-film > a { display: inline-block; font-size: .9rem; }
-html:has(.ls-film-dialog[open]) { overflow: hidden; }
+html:has(.ls-film-dialog[open], .ls-support[open]) { overflow: hidden; }
 .larstig .ls-film-dialog {
     box-sizing: border-box;
-    width: min(1050px, calc(100% - 24px));
+    width: min(1050px, calc(100% - 12px));
     max-width: none;
-    max-height: calc(100dvh - 24px);
-    padding: 10px;
+    max-height: calc(100dvh - 12px);
+    padding: 0;
     border: 1px solid #aebfcb;
     border-radius: 12px;
     background: var(--ls-surface);
@@ -170,7 +193,7 @@ html:has(.ls-film-dialog[open]) { overflow: hidden; }
     overscroll-behavior: contain;
 }
 .larstig .ls-film-dialog::backdrop {
-    background: rgb(17 30 43 / 64%);
+    background: rgb(12 21 31 / 82%);
     backdrop-filter: blur(3px);
 }
 .larstig .ls-film-dialog-header {
@@ -180,8 +203,8 @@ html:has(.ls-film-dialog[open]) { overflow: hidden; }
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    padding: 0 2px 8px;
+    gap: 6px;
+    padding-inline-start: 10px;
     background: var(--ls-surface);
 }
 .larstig .ls-film-dialog-header h2 {
@@ -189,14 +212,28 @@ html:has(.ls-film-dialog[open]) { overflow: hidden; }
     font-size: clamp(1.05rem, 3vw, 1.4rem);
     overflow-wrap: anywhere;
 }
-.larstig .ls-film-close { white-space: nowrap; }
+.larstig .ls-film-close {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #203d50;
+    cursor: pointer;
+    font: 500 1.65rem/1 system-ui, sans-serif;
+}
+.larstig .ls-film-close:hover { background: var(--ls-subtle); }
+.larstig .ls-film-close:focus-visible { outline-offset: -4px; }
 .larstig .ls-film-dialog video, .larstig .ls-film-dialog iframe {
     display: block;
     width: 100%;
     aspect-ratio: 16 / 9;
-    max-height: calc(100dvh - 94px);
+    max-height: calc(100dvh - 58px);
     border: 0;
-    border-radius: 6px;
+    border-radius: 0 0 10px 10px;
     background: #111820;
 }
 .larstig .ls-film-dialog video { object-fit: contain; }
@@ -204,15 +241,18 @@ html:has(.ls-film-dialog[open]) { overflow: hidden; }
 .larstig .ls-film-drive iframe { min-height: 340px; }
 @media (max-width: 520px) and (orientation: portrait) {
     .larstig .ls-film-drive {
-        height: 360px;
+        aspect-ratio: 19 / 20;
+        min-height: 360px;
         overflow: hidden;
-        border-radius: 6px;
+        border-radius: 0 0 10px 10px;
     }
     /* Give Drive a wider layout viewport while fitting the player in the dialog. */
     .larstig .ls-film-drive iframe {
         width: 125%;
-        height: 450px;
+        aspect-ratio: 19 / 20;
+        min-height: 450px;
         max-height: none;
+        border-radius: 0;
         transform: scale(.8);
         transform-origin: top left;
     }

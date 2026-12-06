@@ -320,6 +320,12 @@ async function preview(page) {
     await teacher.getByRole('alert').waitFor();
     await preview(teacher);
     assert.deepEqual(rows(), {sessions: [], attempts: []});
+    const revisionField = teacher.locator('#trail-editor-form input[name=revision]');
+    const reviewedRevision = await revisionField.inputValue();
+    await advance(teacher, 'Spara utkast');
+    assert.equal(await revisionField.inputValue(), reviewedRevision);
+    await saveDraft(teacher, Object.fromEntries(Object.entries(sample).reverse()));
+    assert.equal(await revisionField.inputValue(), reviewedRevision);
     await advance(teacher, 'Publicera granskad version');
     await teacher.getByRole('link',{name:'Elevlänk'}).waitFor();
     assert.equal(await teacher.locator('.studio-trail-head [data-state]').innerText(),'Publicerad');
@@ -422,8 +428,11 @@ async function preview(page) {
     await first.getByRole('button',{name:'Den kortare'}).waitFor();
     assert.equal(await first.locator('.ls-step[aria-current="step"] svg circle').count(),2);
     assert.equal(await first.locator('#trail-question').textContent().then(JSON.parse).then(x => 'correctId' in x), false);
-    await first.getByText('Visa undervisningstexten igen').click();
-    await first.getByText(sample.moments[1].blocks[0].body).waitFor();
+    await first.getByRole('button',{name:'Visa stödtext'}).click();
+    const firstSupport = first.getByRole('dialog',{name:'Stödtext'});
+    await firstSupport.getByText(sample.moments[1].blocks[0].body).waitFor();
+    await firstSupport.getByRole('button',{name:'Tillbaka till frågan'}).click();
+    await firstSupport.waitFor({state:'hidden'});
     await first.screenshot({path:shot('larstig-first-question.png'),fullPage:true});
     await first.setViewportSize({width:1024,height:768});
     const back = await first.getByRole('link',{name:'Tillbaka'}).boundingBox();
@@ -470,6 +479,18 @@ async function preview(page) {
     await advance(teacher, 'Publicera granskad version');
     await teacher.getByRole('alert').getByText('Genomför förhandsgranskningen av aktuellt utkast före publicering.').waitFor();
     await teacher.getByRole('link',{name:'Förhandsgranska utkast'}).click();
+    const otherPreview = await teacher.context().newPage();
+    await otherPreview.goto(teacher.url());
+    await otherPreview.getByRole('link',{name:'Avsluta',exact:true}).click();
+    await otherPreview.getByRole('button',{name:'Slutför'}).waitFor();
+    await advance(teacher);
+    await teacher.getByRole('heading',{name:'Längre kraftarm',exact:true}).waitFor();
+    await Promise.all([
+        otherPreview.waitForNavigation(),
+        otherPreview.getByRole('button',{name:'Slutför'}).click()
+    ]);
+    await otherPreview.getByRole('alert').getByText('Utkastet eller förhandsgranskningen har ändrats.').waitFor();
+    await otherPreview.close();
     const moments = teacher.getByRole('list',{name:'Arbetsmoment'});
     await moments.getByRole('link',{name:'Avsluta',exact:true}).click();
     await teacher.getByRole('button',{name:'Slutför'}).waitFor();
@@ -653,6 +674,7 @@ async function preview(page) {
         await page.locator('.ls-reading').getByText(sample.moments[1].blocks[0].body).waitFor();
         await page.locator('.ls-reading').getByRole('img',{name:'Illustration av en hävarm'}).waitFor();
         assert.equal(await page.locator('.ls-reading + #trail-form').count(),1);
+        assert.equal(await page.getByRole('button',{name:'Visa stödtext'}).count(),0);
         await page.locator('input[name=support][value="1"]').waitFor({state:'attached'});
         await advance(page,'Den kortare');
         await advance(page,'Fortsätt med frågan olöst');
@@ -697,12 +719,41 @@ async function preview(page) {
         await advance(page,previewing ? 'Nästa' : 'Jag är klar med uppgiften');
         await page.getByRole('heading',{name:'Repetition',exact:true}).waitFor();
         assert.equal(await page.locator('[aria-current=step]').textContent().then(x=>x.includes('Repetera')),true);
-        const support = page.locator('.ls-support');
-        assert.equal(await support.getByRole('img').isVisible(),false);
-        await support.getByText('Visa undervisningstexten igen').click();
+        const openSupport = page.getByRole('button',{name:'Visa stödtext'});
+        const support = page.getByRole('dialog',{name:'Stödtext'});
+        const closeSupport = support.getByRole('button',{name:'Tillbaka till frågan'});
+        assert.equal(await support.isVisible(),false);
+        assert.equal(await page.locator('input[name=support]').inputValue(),'0');
+        const supportSaved = !previewing && page.waitForResponse(response =>
+            response.status() === 204 && response.url().includes('/play/larstig.php'));
+        await openSupport.click();
         await support.getByRole('img',{name:'Illustration av en hävarm'}).waitFor();
+        assert.equal(await page.getByRole('button',{name:'Den kortare',exact:true}).evaluate(button => {
+            button.focus();
+            return button === document.activeElement;
+        }),false);
+        assert.equal(await support.evaluate(dialog => dialog.matches(':modal') && dialog.contains(document.activeElement)),true);
         await page.locator('input[name=support][value="1"]').waitFor({state:'attached'});
-        await support.getByText('Visa undervisningstexten igen').click();
+        if (saveImage) {
+            const viewport = page.viewportSize();
+            await page.screenshot({path:shot('larstig-support-phone.png')});
+            await page.setViewportSize({width:1024,height:768});
+            await page.screenshot({path:shot('larstig-support-tablet.png')});
+            await page.setViewportSize(viewport);
+        }
+        await closeSupport.click();
+        await support.waitFor({state:'hidden'});
+        assert.equal(await openSupport.evaluate(button => button === document.activeElement),true);
+        await openSupport.press('Enter');
+        await support.waitFor();
+        await page.keyboard.press('Escape');
+        await support.waitFor({state:'hidden'});
+        if (supportSaved) {
+            await supportSaved;
+            await page.reload();
+            await page.locator('input[name=support][value="1"]').waitFor({state:'attached'});
+            assert.equal(await support.isVisible(),false);
+        }
         await advance(page,'Den kortare');
         assert.equal(await page.getByRole('button',{name:'Fortsätt med frågan olöst'}).count(),0);
         for (let retry=0;retry<3;retry++) {
@@ -742,9 +793,9 @@ async function preview(page) {
     assert.deepEqual(JSON.parse(attempts),[
         {number:1,phase:'work',support:1},
         {number:2,phase:'review',support:1},
-        {number:3,phase:'review',support:0},
-        {number:4,phase:'review',support:0},
-        {number:5,phase:'review',support:0}
+        {number:3,phase:'review',support:1},
+        {number:4,phase:'review',support:1},
+        {number:5,phase:'review',support:1}
     ]);
     const legacyPupil = await browser.newPage({viewport:{width:390,height:844}});
     await login(legacyPupil, 'Grön Ek Vind', extendedId);

@@ -49,8 +49,8 @@
         wrong.forEach(el => el.classList.remove('blink-wrong'));
         if (result.reveal && wrong.length) {
             // Glide everything into the correct order on the line.
-            board.flip(() => { for (const object of presentation.item.objects) $('line').append($('board').querySelector(`.sort-object[data-id="${CSS.escape(object.id)}"]`)); });
-            nodes.forEach(el => el.classList.add('correct')); await wait(300);
+            board.flip(() => { for (const object of presentation.item.objects) $('line').append($('board').querySelector(`.sort-object[data-id="${CSS.escape(object.id)}"]`)); }, REVEAL_MS);
+            nodes.forEach(el => el.classList.add('correct')); await wait(REVEAL_MS + 100);
         }
         $('feedback').textContent = result.correct ? 'Rätt ordning!' : `${result.wrong} objekt på fel plats` + (result.reveal ? ' · så här är rätt ordning' : ' · objekten ligger kvar där du lade dem');
         updateProgress(); $('next').hidden = false; $('next').textContent = complete ? 'Visa resultat' : 'Nästa'; $('next').focus();

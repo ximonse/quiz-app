@@ -1,0 +1,1172 @@
+[
+  {
+    "file": "cirkel.png",
+    "id": "circle-standard",
+    "version": 1,
+    "nameSv": "Cirkel",
+    "tags": [
+      "cirkel"
+    ],
+    "properties": {},
+    "dimensions": 2
+  },
+  {
+    "file": "cirkel-vriden.png",
+    "id": "circle-rotated",
+    "version": 1,
+    "nameSv": "Cirkel · vriden",
+    "tags": [
+      "cirkel"
+    ],
+    "properties": {},
+    "dimensions": 2
+  },
+  {
+    "file": "cirkel-mindre.png",
+    "id": "circle-small",
+    "version": 1,
+    "nameSv": "Cirkel · mindre",
+    "tags": [
+      "cirkel"
+    ],
+    "properties": {},
+    "dimensions": 2
+  },
+  {
+    "file": "triangel.png",
+    "id": "triangle-standard",
+    "version": 1,
+    "nameSv": "Triangel",
+    "tags": [
+      "triangel"
+    ],
+    "properties": {
+      "sides": 3,
+      "corners": 3
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "triangel-vriden.png",
+    "id": "triangle-rotated",
+    "version": 1,
+    "nameSv": "Triangel · vriden",
+    "tags": [
+      "triangel"
+    ],
+    "properties": {
+      "sides": 3,
+      "corners": 3
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "triangel-mindre.png",
+    "id": "triangle-small",
+    "version": 1,
+    "nameSv": "Triangel · mindre",
+    "tags": [
+      "triangel"
+    ],
+    "properties": {
+      "sides": 3,
+      "corners": 3
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "kvadrat.png",
+    "id": "square-standard",
+    "version": 1,
+    "nameSv": "Kvadrat",
+    "tags": [
+      "kvadrat",
+      "rektangel",
+      "romb",
+      "parallellogram",
+      "fyrhörning"
+    ],
+    "properties": {
+      "sides": 4,
+      "corners": 4
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "kvadrat-vriden.png",
+    "id": "square-rotated",
+    "version": 1,
+    "nameSv": "Kvadrat · vriden",
+    "tags": [
+      "kvadrat",
+      "rektangel",
+      "romb",
+      "parallellogram",
+      "fyrhörning"
+    ],
+    "properties": {
+      "sides": 4,
+      "corners": 4
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "kvadrat-mindre.png",
+    "id": "square-small",
+    "version": 1,
+    "nameSv": "Kvadrat · mindre",
+    "tags": [
+      "kvadrat",
+      "rektangel",
+      "romb",
+      "parallellogram",
+      "fyrhörning"
+    ],
+    "properties": {
+      "sides": 4,
+      "corners": 4
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "rektangel.png",
+    "id": "rectangle-standard",
+    "version": 1,
+    "nameSv": "Rektangel",
+    "tags": [
+      "rektangel",
+      "parallellogram",
+      "fyrhörning"
+    ],
+    "properties": {
+      "sides": 4,
+      "corners": 4
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "rektangel-vriden.png",
+    "id": "rectangle-rotated",
+    "version": 1,
+    "nameSv": "Rektangel · vriden",
+    "tags": [
+      "rektangel",
+      "parallellogram",
+      "fyrhörning"
+    ],
+    "properties": {
+      "sides": 4,
+      "corners": 4
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "rektangel-mindre.png",
+    "id": "rectangle-small",
+    "version": 1,
+    "nameSv": "Rektangel · mindre",
+    "tags": [
+      "rektangel",
+      "parallellogram",
+      "fyrhörning"
+    ],
+    "properties": {
+      "sides": 4,
+      "corners": 4
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "romb.png",
+    "id": "rhombus-standard",
+    "version": 1,
+    "nameSv": "Romb",
+    "tags": [
+      "romb",
+      "parallellogram",
+      "fyrhörning"
+    ],
+    "properties": {
+      "sides": 4,
+      "corners": 4
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "romb-vriden.png",
+    "id": "rhombus-rotated",
+    "version": 1,
+    "nameSv": "Romb · vriden",
+    "tags": [
+      "romb",
+      "parallellogram",
+      "fyrhörning"
+    ],
+    "properties": {
+      "sides": 4,
+      "corners": 4
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "romb-mindre.png",
+    "id": "rhombus-small",
+    "version": 1,
+    "nameSv": "Romb · mindre",
+    "tags": [
+      "romb",
+      "parallellogram",
+      "fyrhörning"
+    ],
+    "properties": {
+      "sides": 4,
+      "corners": 4
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "parallellogram.png",
+    "id": "parallelogram-standard",
+    "version": 1,
+    "nameSv": "Parallellogram",
+    "tags": [
+      "parallellogram",
+      "fyrhörning"
+    ],
+    "properties": {
+      "sides": 4,
+      "corners": 4
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "parallellogram-vriden.png",
+    "id": "parallelogram-rotated",
+    "version": 1,
+    "nameSv": "Parallellogram · vriden",
+    "tags": [
+      "parallellogram",
+      "fyrhörning"
+    ],
+    "properties": {
+      "sides": 4,
+      "corners": 4
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "parallellogram-mindre.png",
+    "id": "parallelogram-small",
+    "version": 1,
+    "nameSv": "Parallellogram · mindre",
+    "tags": [
+      "parallellogram",
+      "fyrhörning"
+    ],
+    "properties": {
+      "sides": 4,
+      "corners": 4
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "parallelltrapets.png",
+    "id": "trapezoid-standard",
+    "version": 1,
+    "nameSv": "Parallelltrapets",
+    "tags": [
+      "parallelltrapets",
+      "fyrhörning"
+    ],
+    "properties": {
+      "sides": 4,
+      "corners": 4
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "parallelltrapets-vriden.png",
+    "id": "trapezoid-rotated",
+    "version": 1,
+    "nameSv": "Parallelltrapets · vriden",
+    "tags": [
+      "parallelltrapets",
+      "fyrhörning"
+    ],
+    "properties": {
+      "sides": 4,
+      "corners": 4
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "parallelltrapets-mindre.png",
+    "id": "trapezoid-small",
+    "version": 1,
+    "nameSv": "Parallelltrapets · mindre",
+    "tags": [
+      "parallelltrapets",
+      "fyrhörning"
+    ],
+    "properties": {
+      "sides": 4,
+      "corners": 4
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "femhorning.png",
+    "id": "pentagon-standard",
+    "version": 1,
+    "nameSv": "Femhörning",
+    "tags": [
+      "femhörning"
+    ],
+    "properties": {
+      "sides": 5,
+      "corners": 5
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "femhorning-vriden.png",
+    "id": "pentagon-rotated",
+    "version": 1,
+    "nameSv": "Femhörning · vriden",
+    "tags": [
+      "femhörning"
+    ],
+    "properties": {
+      "sides": 5,
+      "corners": 5
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "femhorning-mindre.png",
+    "id": "pentagon-small",
+    "version": 1,
+    "nameSv": "Femhörning · mindre",
+    "tags": [
+      "femhörning"
+    ],
+    "properties": {
+      "sides": 5,
+      "corners": 5
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "sexhorning.png",
+    "id": "hexagon-standard",
+    "version": 1,
+    "nameSv": "Sexhörning",
+    "tags": [
+      "sexhörning"
+    ],
+    "properties": {
+      "sides": 6,
+      "corners": 6
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "sexhorning-vriden.png",
+    "id": "hexagon-rotated",
+    "version": 1,
+    "nameSv": "Sexhörning · vriden",
+    "tags": [
+      "sexhörning"
+    ],
+    "properties": {
+      "sides": 6,
+      "corners": 6
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "sexhorning-mindre.png",
+    "id": "hexagon-small",
+    "version": 1,
+    "nameSv": "Sexhörning · mindre",
+    "tags": [
+      "sexhörning"
+    ],
+    "properties": {
+      "sides": 6,
+      "corners": 6
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "klot.png",
+    "id": "sphere-standard",
+    "version": 1,
+    "nameSv": "Klot",
+    "tags": [
+      "klot"
+    ],
+    "properties": {},
+    "dimensions": 3
+  },
+  {
+    "file": "kub.png",
+    "id": "cube-standard",
+    "version": 1,
+    "nameSv": "Kub",
+    "tags": [
+      "kub"
+    ],
+    "properties": {
+      "faces": 6,
+      "corners": 8,
+      "edges": 12
+    },
+    "dimensions": 3
+  },
+  {
+    "file": "ratblock.png",
+    "id": "cuboid-standard",
+    "version": 1,
+    "nameSv": "Rätblock",
+    "tags": [
+      "rätblock"
+    ],
+    "properties": {
+      "faces": 6,
+      "corners": 8,
+      "edges": 12
+    },
+    "dimensions": 3
+  },
+  {
+    "file": "cylinder.png",
+    "id": "cylinder-standard",
+    "version": 1,
+    "nameSv": "Cylinder",
+    "tags": [
+      "cylinder"
+    ],
+    "properties": {},
+    "dimensions": 3
+  },
+  {
+    "file": "kon.png",
+    "id": "cone-standard",
+    "version": 1,
+    "nameSv": "Kon",
+    "tags": [
+      "kon"
+    ],
+    "properties": {},
+    "dimensions": 3
+  },
+  {
+    "file": "pyramid.png",
+    "id": "pyramid-standard",
+    "version": 1,
+    "nameSv": "Pyramid",
+    "tags": [
+      "pyramid"
+    ],
+    "properties": {
+      "faces": 5,
+      "corners": 5,
+      "edges": 8
+    },
+    "dimensions": 3
+  },
+  {
+    "file": "liksidig-triangel.png",
+    "id": "triangle-equilateral",
+    "version": 1,
+    "nameSv": "Liksidig triangel",
+    "tags": [
+      "triangel",
+      "liksidig triangel",
+      "likbent triangel",
+      "spetsvinklig triangel"
+    ],
+    "properties": {
+      "sides": 3,
+      "corners": 3
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "liksidig-triangel-vriden.png",
+    "id": "triangle-equilateral-rotated",
+    "version": 1,
+    "nameSv": "Liksidig triangel · vriden",
+    "tags": [
+      "triangel",
+      "liksidig triangel",
+      "likbent triangel",
+      "spetsvinklig triangel"
+    ],
+    "properties": {
+      "sides": 3,
+      "corners": 3
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "likbent-triangel.png",
+    "id": "triangle-isosceles",
+    "version": 1,
+    "nameSv": "Likbent triangel",
+    "tags": [
+      "triangel",
+      "likbent triangel",
+      "spetsvinklig triangel"
+    ],
+    "properties": {
+      "sides": 3,
+      "corners": 3
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "likbent-triangel-vriden.png",
+    "id": "triangle-isosceles-rotated",
+    "version": 1,
+    "nameSv": "Likbent triangel · vriden",
+    "tags": [
+      "triangel",
+      "likbent triangel",
+      "spetsvinklig triangel"
+    ],
+    "properties": {
+      "sides": 3,
+      "corners": 3
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "ratvinklig-triangel.png",
+    "id": "triangle-right",
+    "version": 1,
+    "nameSv": "Rätvinklig triangel",
+    "tags": [
+      "triangel",
+      "rätvinklig triangel",
+      "oliksidig triangel"
+    ],
+    "properties": {
+      "sides": 3,
+      "corners": 3
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "ratvinklig-triangel-vriden.png",
+    "id": "triangle-right-rotated",
+    "version": 1,
+    "nameSv": "Rätvinklig triangel · vriden",
+    "tags": [
+      "triangel",
+      "rätvinklig triangel",
+      "oliksidig triangel"
+    ],
+    "properties": {
+      "sides": 3,
+      "corners": 3
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "trubbvinklig-triangel.png",
+    "id": "triangle-obtuse",
+    "version": 1,
+    "nameSv": "Trubbvinklig triangel",
+    "tags": [
+      "triangel",
+      "trubbvinklig triangel",
+      "oliksidig triangel"
+    ],
+    "properties": {
+      "sides": 3,
+      "corners": 3
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "trubbvinklig-triangel-vriden.png",
+    "id": "triangle-obtuse-rotated",
+    "version": 1,
+    "nameSv": "Trubbvinklig triangel · vriden",
+    "tags": [
+      "triangel",
+      "trubbvinklig triangel",
+      "oliksidig triangel"
+    ],
+    "properties": {
+      "sides": 3,
+      "corners": 3
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "oliksidig-triangel.png",
+    "id": "triangle-scalene",
+    "version": 1,
+    "nameSv": "Oliksidig triangel",
+    "tags": [
+      "triangel",
+      "oliksidig triangel",
+      "spetsvinklig triangel"
+    ],
+    "properties": {
+      "sides": 3,
+      "corners": 3
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "oliksidig-triangel-vriden.png",
+    "id": "triangle-scalene-rotated",
+    "version": 1,
+    "nameSv": "Oliksidig triangel · vriden",
+    "tags": [
+      "triangel",
+      "oliksidig triangel",
+      "spetsvinklig triangel"
+    ],
+    "properties": {
+      "sides": 3,
+      "corners": 3
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "cirkel-med-radie.png",
+    "id": "circle-radius",
+    "version": 1,
+    "nameSv": "Cirkel med radie",
+    "tags": [
+      "cirkel",
+      "radie"
+    ],
+    "properties": {},
+    "dimensions": 2
+  },
+  {
+    "file": "cirkel-med-diameter.png",
+    "id": "circle-diameter",
+    "version": 1,
+    "nameSv": "Cirkel med diameter",
+    "tags": [
+      "cirkel",
+      "diameter"
+    ],
+    "properties": {},
+    "dimensions": 2
+  },
+  {
+    "file": "rektangel-6-cm-4-cm.png",
+    "id": "rectangle-measured",
+    "version": 1,
+    "nameSv": "Rektangel 6 cm × 4 cm",
+    "tags": [
+      "rektangel",
+      "parallellogram",
+      "fyrhörning",
+      "mått",
+      "area",
+      "omkrets"
+    ],
+    "properties": {
+      "sides": 4,
+      "corners": 4
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "kvadrat-5-cm.png",
+    "id": "square-measured",
+    "version": 1,
+    "nameSv": "Kvadrat 5 cm",
+    "tags": [
+      "kvadrat",
+      "rektangel",
+      "romb",
+      "parallellogram",
+      "fyrhörning",
+      "mått",
+      "area",
+      "omkrets"
+    ],
+    "properties": {
+      "sides": 4,
+      "corners": 4
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "triangel-bas-8-cm-hojd-5-cm.png",
+    "id": "triangle-measured",
+    "version": 1,
+    "nameSv": "Triangel bas 8 cm, höjd 5 cm",
+    "tags": [
+      "triangel",
+      "mått",
+      "area",
+      "höjd"
+    ],
+    "properties": {
+      "sides": 3,
+      "corners": 3
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "ratblock-5-cm-3-cm-2-cm.png",
+    "id": "cuboid-measured",
+    "version": 1,
+    "nameSv": "Rätblock 5 cm × 3 cm × 2 cm",
+    "tags": [
+      "rätblock",
+      "mått",
+      "volym"
+    ],
+    "properties": {
+      "faces": 6,
+      "corners": 8,
+      "edges": 12
+    },
+    "dimensions": 3
+  },
+  {
+    "file": "linje.png",
+    "id": "line-line",
+    "version": 1,
+    "nameSv": "Linje",
+    "tags": [
+      "linje"
+    ],
+    "properties": {},
+    "dimensions": 2
+  },
+  {
+    "file": "strale.png",
+    "id": "line-ray",
+    "version": 1,
+    "nameSv": "Stråle",
+    "tags": [
+      "stråle"
+    ],
+    "properties": {},
+    "dimensions": 2
+  },
+  {
+    "file": "stracka.png",
+    "id": "line-segment",
+    "version": 1,
+    "nameSv": "Sträcka",
+    "tags": [
+      "sträcka"
+    ],
+    "properties": {},
+    "dimensions": 2
+  },
+  {
+    "file": "fyrhorning-oregelbunden.png",
+    "id": "quadrilateral-irregular",
+    "version": 1,
+    "nameSv": "Fyrhörning · oregelbunden",
+    "tags": [
+      "fyrhörning"
+    ],
+    "properties": {
+      "sides": 4,
+      "corners": 4
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "fyrhorning-oregelbunden-vriden.png",
+    "id": "quadrilateral-irregular-rotated",
+    "version": 1,
+    "nameSv": "Fyrhörning · oregelbunden · vriden",
+    "tags": [
+      "fyrhörning"
+    ],
+    "properties": {
+      "sides": 4,
+      "corners": 4
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "femhorning-oregelbunden.png",
+    "id": "pentagon-irregular",
+    "version": 1,
+    "nameSv": "Femhörning · oregelbunden",
+    "tags": [
+      "femhörning"
+    ],
+    "properties": {
+      "sides": 5,
+      "corners": 5
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "femhorning-oregelbunden-vriden.png",
+    "id": "pentagon-irregular-rotated",
+    "version": 1,
+    "nameSv": "Femhörning · oregelbunden · vriden",
+    "tags": [
+      "femhörning"
+    ],
+    "properties": {
+      "sides": 5,
+      "corners": 5
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "sexhorning-oregelbunden.png",
+    "id": "hexagon-irregular",
+    "version": 1,
+    "nameSv": "Sexhörning · oregelbunden",
+    "tags": [
+      "sexhörning"
+    ],
+    "properties": {
+      "sides": 6,
+      "corners": 6
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "sexhorning-oregelbunden-vriden.png",
+    "id": "hexagon-irregular-rotated",
+    "version": 1,
+    "nameSv": "Sexhörning · oregelbunden · vriden",
+    "tags": [
+      "sexhörning"
+    ],
+    "properties": {
+      "sides": 6,
+      "corners": 6
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "femhorning-med-diagonal.png",
+    "id": "pentagon-diagonal",
+    "version": 1,
+    "nameSv": "Femhörning med diagonal",
+    "tags": [
+      "femhörning",
+      "diagonal"
+    ],
+    "properties": {
+      "sides": 5,
+      "corners": 5
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "rektangel-med-rata-vinklar.png",
+    "id": "rectangle-right-angles",
+    "version": 1,
+    "nameSv": "Rektangel med räta vinklar",
+    "tags": [
+      "rektangel",
+      "parallellogram",
+      "fyrhörning",
+      "rät vinkel"
+    ],
+    "properties": {
+      "sides": 4,
+      "corners": 4
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "kvadrat-med-rata-vinklar.png",
+    "id": "square-right-angles",
+    "version": 1,
+    "nameSv": "Kvadrat med räta vinklar",
+    "tags": [
+      "kvadrat",
+      "rektangel",
+      "romb",
+      "parallellogram",
+      "fyrhörning",
+      "rät vinkel"
+    ],
+    "properties": {
+      "sides": 4,
+      "corners": 4
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "spetsig-vinkel.png",
+    "id": "angle-acute",
+    "version": 1,
+    "nameSv": "Spetsig vinkel",
+    "tags": [
+      "vinkel",
+      "spetsig vinkel"
+    ],
+    "properties": {},
+    "dimensions": 2
+  },
+  {
+    "file": "rat-vinkel.png",
+    "id": "angle-right",
+    "version": 1,
+    "nameSv": "Rät vinkel",
+    "tags": [
+      "vinkel",
+      "rät vinkel"
+    ],
+    "properties": {},
+    "dimensions": 2
+  },
+  {
+    "file": "trubbig-vinkel.png",
+    "id": "angle-obtuse",
+    "version": 1,
+    "nameSv": "Trubbig vinkel",
+    "tags": [
+      "vinkel",
+      "trubbig vinkel"
+    ],
+    "properties": {},
+    "dimensions": 2
+  },
+  {
+    "file": "rak-vinkel-180.png",
+    "id": "angle-straight",
+    "version": 1,
+    "nameSv": "Rak vinkel 180°",
+    "tags": [
+      "vinkel",
+      "rak vinkel",
+      "halvt varv"
+    ],
+    "properties": {},
+    "dimensions": 2
+  },
+  {
+    "file": "helt-varv-360.png",
+    "id": "angle-full",
+    "version": 1,
+    "nameSv": "Helt varv 360°",
+    "tags": [
+      "vinkel",
+      "helt varv"
+    ],
+    "properties": {},
+    "dimensions": 2
+  },
+  {
+    "file": "triangel-med-vinklar-v-v-v.png",
+    "id": "triangle-angle-sum",
+    "version": 1,
+    "nameSv": "Triangel med vinklar v₁, v₂, v₃",
+    "tags": [
+      "triangel",
+      "vinkel",
+      "vinkelsumma"
+    ],
+    "properties": {
+      "sides": 3,
+      "corners": 3
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "bokstaven-m-med-symmetrilinje.png",
+    "id": "symmetry-letter-m",
+    "version": 1,
+    "nameSv": "Bokstaven M med symmetrilinje",
+    "tags": [
+      "symmetri",
+      "symmetrilinje"
+    ],
+    "properties": {},
+    "dimensions": 2
+  },
+  {
+    "file": "femhorning-med-matt.png",
+    "id": "pentagon-perimeter",
+    "version": 1,
+    "nameSv": "Femhörning med mått",
+    "tags": [
+      "femhörning",
+      "mått",
+      "omkrets"
+    ],
+    "properties": {
+      "sides": 5,
+      "corners": 5
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "cirkel-med-medelpunkt-radie-och-diameter.png",
+    "id": "circle-parts",
+    "version": 1,
+    "nameSv": "Cirkel med medelpunkt, radie och diameter",
+    "tags": [
+      "cirkel",
+      "radie",
+      "diameter",
+      "medelpunkt"
+    ],
+    "properties": {},
+    "dimensions": 2
+  },
+  {
+    "file": "rektangel-med-b-och-h.png",
+    "id": "rectangle-letters",
+    "version": 1,
+    "nameSv": "Rektangel med b och h",
+    "tags": [
+      "rektangel",
+      "parallellogram",
+      "fyrhörning",
+      "area",
+      "bas",
+      "höjd"
+    ],
+    "properties": {
+      "sides": 4,
+      "corners": 4
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "kvadrat-med-s.png",
+    "id": "square-letters",
+    "version": 1,
+    "nameSv": "Kvadrat med s",
+    "tags": [
+      "kvadrat",
+      "rektangel",
+      "romb",
+      "parallellogram",
+      "fyrhörning",
+      "area"
+    ],
+    "properties": {
+      "sides": 4,
+      "corners": 4
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "triangel-med-b-och-h.png",
+    "id": "triangle-letters",
+    "version": 1,
+    "nameSv": "Triangel med b och h",
+    "tags": [
+      "triangel",
+      "area",
+      "bas",
+      "höjd"
+    ],
+    "properties": {
+      "sides": 3,
+      "corners": 3
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "parallellogram-med-hojd.png",
+    "id": "parallelogram-height",
+    "version": 1,
+    "nameSv": "Parallellogram med höjd",
+    "tags": [
+      "parallellogram",
+      "fyrhörning",
+      "area",
+      "bas",
+      "höjd"
+    ],
+    "properties": {
+      "sides": 4,
+      "corners": 4
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "romb-med-hojd.png",
+    "id": "rhombus-height",
+    "version": 1,
+    "nameSv": "Romb med höjd",
+    "tags": [
+      "romb",
+      "parallellogram",
+      "fyrhörning",
+      "area",
+      "bas",
+      "höjd"
+    ],
+    "properties": {
+      "sides": 4,
+      "corners": 4
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "trubbvinklig-triangel-med-hojd-utanfor.png",
+    "id": "triangle-height-outside",
+    "version": 1,
+    "nameSv": "Trubbvinklig triangel med höjd utanför",
+    "tags": [
+      "triangel",
+      "trubbvinklig triangel",
+      "area",
+      "bas",
+      "höjd"
+    ],
+    "properties": {
+      "sides": 3,
+      "corners": 3
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "ratvinklig-triangel-abc-6-cm-och-3-5-cm.png",
+    "id": "triangle-abc-measured",
+    "version": 1,
+    "nameSv": "Rätvinklig triangel ABC 6 cm och 3,5 cm",
+    "tags": [
+      "triangel",
+      "rätvinklig triangel",
+      "mått",
+      "area"
+    ],
+    "properties": {
+      "sides": 3,
+      "corners": 3
+    },
+    "dimensions": 2
+  },
+  {
+    "file": "ratblock-med-langd-bredd-och-hojd.png",
+    "id": "cuboid-words",
+    "version": 1,
+    "nameSv": "Rätblock med längd, bredd och höjd",
+    "tags": [
+      "rätblock",
+      "volym",
+      "längd",
+      "bredd",
+      "höjd"
+    ],
+    "properties": {
+      "faces": 6,
+      "corners": 8,
+      "edges": 12
+    },
+    "dimensions": 3
+  }
+]

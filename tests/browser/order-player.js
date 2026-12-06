@@ -33,7 +33,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   await page.screenshot({path:shot('order-before.png')});
   await page.click('#check'); await sleep(300);
   check(await page.locator('.sort-object.blink-wrong').count()===1 && await page.locator('.sort-object[data-id="a"].blink-wrong').count()===1,'only the shifted object blinks');
-  await sleep(1800);
+  await sleep(2400);
   check(JSON.stringify(await lineOrder())==='["a","b","c","d"]','first time: line reordered correctly');
   check(await page.locator('.sort-object.correct').count()===4,'all green after reveal');
   check((await page.textContent('#feedback')).includes('1 objekt på fel plats'),'feedback');

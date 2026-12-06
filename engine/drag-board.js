@@ -5,14 +5,16 @@
 // keyboard/motor-friendly alternative. Holding still on an item speaks it
 // (timing from hold-speak.js, which must load first).
 const DRAG_THRESHOLD = 8;
-function flipAnimate(root, change) {
+// Answer reveals glide slowly so pupils can follow where each object belongs.
+const REVEAL_MS = 900;
+function flipAnimate(root, change, duration = 260) {
     const nodes = [...root.querySelectorAll('[data-flip]')];
     const before = new Map(nodes.map(n => [n, n.getBoundingClientRect()]));
     change();
     for (const node of nodes) {
         const a = before.get(node), b = node.getBoundingClientRect();
         const dx = a.left - b.left, dy = a.top - b.top;
-        if ((dx || dy) && node.animate) node.animate([{transform: `translate(${dx}px,${dy}px)`}, {transform: 'none'}], {duration: 260, easing: 'ease-out'});
+        if ((dx || dy) && node.animate) node.animate([{transform: `translate(${dx}px,${dy}px)`}, {transform: 'none'}], {duration, easing: 'ease-in-out'});
     }
 }
 function insertionIndex(container, x, y, dragged, axis) {
@@ -30,11 +32,11 @@ function DragBoard({root, containerSelector, onSpeak = () => {}, onChange = () =
     const axisOf = container => container.dataset.axis || null;
     let locked = false, selected = null, drag = null;
     function containerOf(el) { return el.closest(containerSelector); }
-    function place(el, container, index) {
+    function place(el, container, index, duration) {
         flipAnimate(root, () => {
             const siblings = [...container.children].filter(c => c !== el && c.matches('[data-flip]'));
             container.insertBefore(el, siblings[index] || null);
-        });
+        }, duration);
         onChange();
     }
     function select(el) {
@@ -110,7 +112,7 @@ function DragBoard({root, containerSelector, onSpeak = () => {}, onChange = () =
         const el = selected; select(el); place(el, container, insertionIndex(container, e.clientX, e.clientY, el, axisOf(container)));
     });
     return {
-        place, flip: change => flipAnimate(root, change),
+        place, flip: (change, duration) => flipAnimate(root, change, duration),
         lock(value) { locked = value; if (selected) select(selected); },
     };
 }

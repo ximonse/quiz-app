@@ -25,13 +25,14 @@ $teacher = getCurrentTeacherID();
 $student = $preview ? null : classroomStudent();
 $url = 'larstig.php?id='.$id.($preview ? '&preview=1' : '').($shareAfterPreview ? '&share=1' : '');
 $escape = 'classroomEscape';
+$posting = $_SERVER['REQUEST_METHOD'] === 'POST';
 try {
     if ($preview && !$teacher) throw new QuizAiError('Förhandsgranskning kräver lärarinloggning.',403);
     if (!$preview && !$student) {
         header('Location: ../student/?trail='.$id,true,303);
         exit;
     }
-    if ($_SERVER['REQUEST_METHOD'] === 'POST') requireValidCsrf();
+    if ($posting) requireValidCsrf();
     $db = trailDb();
     if ($preview) {
         $trail = trailGet($db,$id,$teacher);
@@ -44,13 +45,13 @@ try {
         $revision = $previewState['revision'];
         $state = $previewState['state'];
         $lastPosition = count(trailBlocks($document))-1;
-        $browse = filter_var($_GET['browse'] ?? '',FILTER_VALIDATE_INT,
+        $browse = filter_var(($posting ? ($_POST['preview_browse'] ?? '') : ($_GET['browse'] ?? '')),FILTER_VALIDATE_INT,
             ['options'=>['min_range'=>0,'max_range'=>$lastPosition]]);
-        // Browsing selects a page without recording progress. Only a POST saves preview state.
+        // A browse page belongs to its form, not to the shared preview session.
         if ($browse !== false && ($browse !== $state['position'] || $state['finished'] ||
             ($browse === $lastPosition && !empty($state['queue'])))) {
             $state = array_replace($state,[
-                'position'=>$browse, 'finished'=>false, 'feedback'=>null, 'attempts'=>0, 'queue'=>[]
+                'position'=>$browse, 'finished'=>false, 'feedback'=>null, 'attempts'=>0, 'queue'=>[], 'supportSeen'=>false
             ]);
         }
     } else {
@@ -59,21 +60,23 @@ try {
         $state = json_decode($session['state'],true,flags:JSON_THROW_ON_ERROR);
         $revision = (int)$session['revision'];
     }
-    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if ($posting) {
         $posted = filter_var($_POST['revision'] ?? null,FILTER_VALIDATE_INT,['options'=>['min_range'=>0]]);
         $action = $_POST['action'] ?? null;
         $request = $_POST['request'] ?? null;
         $choice = $_POST['choice'] ?? '';
         $checked = $_POST['checked'] ?? [];
         $usedSupport = ($_POST['support'] ?? null) === '1';
-        if ($posted === false || !is_string($action) || !in_array($action,['answer','retry','next','checklist'],true) ||
+        $actions = $preview ? ['answer','retry','next','checklist'] : ['answer','retry','next','checklist','support'];
+        if ($posted === false || !is_string($action) || !in_array($action,$actions,true) ||
             !is_string($request) || !preg_match('/^[a-f0-9]{32}$/D',$request) ||
             !is_array($checked) || count($checked)>20 || array_filter($checked,static fn($item)=>!is_string($item)) ||
             !is_string($choice) || strlen($choice)>4096) {
             throw new QuizAiError('Handlingen kunde inte läsas.');
         }
         if ($preview) {
-            if ($revision !== $posted || ($_POST['version'] ?? null) !== $version) {
+            if ($revision !== $posted || ($_POST['version'] ?? null) !== $version ||
+                (isset($_POST['preview_browse']) && $browse === false)) {
                 throw new QuizAiError('Utkastet eller förhandsgranskningen har ändrats.',409);
             }
             [$state] = trailApply($document,$state,$action,$choice,$checked,$usedSupport);
@@ -85,12 +88,12 @@ try {
             }
         } else {
             trailProgress($db,$id,$student,$posted,$request,$action,$choice,$checked,$usedSupport);
+            if ($action === 'support') { http_response_code(204); exit; }
         }
         if ($preview) $_SESSION['trail_preview'] = $previewState;
         header('Location: '.$url,true,303);
         exit;
     }
-    if ($preview) $_SESSION['trail_preview'] = $previewState;
 } catch (QuizAiError $e) {
     http_response_code($e->status);
     header('Content-Type: text/html; charset=utf-8');
@@ -185,10 +188,10 @@ $readText = match ($block['type']) {
     'checklist' => implode('. ',array_column($window['items'] ?? $block['items'],'label')),
     default => $block['body'],
 };
-$renderImage = static function (array $image) use ($escape, $prose): void { ?>
+$renderImage = static function (array $image, bool $frame = false) use ($escape, $prose): void { ?>
     <?php if ($image['resource']['kind'] === 'placeholder'): ?><p><?= $escape($image['resource']['note']) ?></p>
-    <?php else: ?><figure class="ls-media"><img src="../api/question-image.php?file=<?= rawurlencode($image['resource']['image']['file']) ?>"
-        alt="<?= $escape($image['alt']) ?>"><?php if (isset($image['caption'])): ?><figcaption><?= $prose($image['caption']) ?></figcaption><?php endif; ?></figure><?php endif; ?>
+    <?php else: ?><figure class="ls-media<?= $frame ? ' ls-media--frame' : '' ?>"><img src="../api/question-image.php?file=<?= rawurlencode($image['resource']['image']['file']) ?>"
+        alt="<?= $escape($image['alt']) ?>"><?php if ($frame || isset($image['caption'])): ?><figcaption><?= $prose($image['caption'] ?? '') ?></figcaption><?php endif; ?></figure><?php endif; ?>
 <?php };
 ?>
 <!doctype html>
@@ -273,7 +276,7 @@ foreach ($document['moments'] as $step=>$entry):
             <dialog class="ls-film-dialog" id="trail-film-dialog" aria-labelledby="trail-film-title">
                 <header class="ls-film-dialog-header">
                     <h2 id="trail-film-title"><?= $escape($film['title']) ?></h2>
-                    <form method="dialog"><button type="submit" class="ls-film-close" autofocus>Stäng<span aria-hidden="true"> ×</span></button></form>
+                    <form method="dialog"><button type="submit" class="ls-film-close" aria-label="Stäng" autofocus><span aria-hidden="true">×</span></button></form>
                 </header>
                 <?php if ($directVideo): ?>
                     <video controls playsinline preload="none" src="<?= $escape($filmUrl) ?>"></video>
@@ -308,7 +311,7 @@ foreach ($document['moments'] as $step=>$entry):
     </div>
     <?php if ($revisiting && $isQuestion): ?><p><?= $escape($readText) ?></p><?php endif; ?>
 <?php elseif ($block['type'] === 'image'): ?>
-    <?php $renderImage($block); ?>
+    <?php $renderImage($block, frame: true); ?>
 <?php elseif ($block['type'] === 'practical'): ?>
     <p><?= $prose($block['instruction']) ?></p>
     <ul><?php foreach ($block['criteria'] as $criterion): ?><li><?= $prose($criterion) ?></li><?php endforeach; ?></ul>
@@ -332,9 +335,12 @@ foreach ($document['moments'] as $step=>$entry):
 <form method="post" id="trail-form"><?= csrfField() ?>
 <input type="hidden" name="revision" value="<?= $revision ?>">
 <input type="hidden" name="request" value="<?= $request ?>">
-<?php if ($preview): ?><input type="hidden" name="version" value="<?= $version ?>"><?php endif; ?>
+<?php if ($preview): ?>
+<input type="hidden" name="version" value="<?= $version ?>">
+<?php if ($browse !== false): ?><input type="hidden" name="preview_browse" value="<?= $browse ?>"><?php endif; ?>
+<?php endif; ?>
 <input type="hidden" name="choice" value="">
-<input type="hidden" name="support" value="<?= $isQuestion && $lessonText ? '1' : '0' ?>">
+<input type="hidden" name="support" value="<?= $isQuestion && ($lessonText || !empty($state['supportSeen'])) ? '1' : '0' ?>">
 <?php if ($block['type'] === 'checklist'): ?>
     <fieldset id="trail-materials"<?= $workList ? ' class="ls-worklist"' : '' ?>>
 <?php if ($workList): ?>
@@ -379,11 +385,19 @@ foreach ($document['moments'] as $step=>$entry):
 <?php endif; ?>
 <?php if ($isQuestion): ?>
 <?php if ($support !== null): ?>
-<details class="ls-support"><summary>Visa undervisningstexten igen</summary>
-<?php if ($supportImage): ?>
-    <div class="ls-reading"><p><?= $prose($support) ?></p><?php $renderImage($supportImage); ?></div>
-<?php else: ?><p><?= $prose($support) ?></p><?php endif; ?>
-</details>
+<button type="button" class="ls-button ls-support-open" aria-haspopup="dialog" aria-controls="trail-support">Visa stödtext</button>
+<dialog class="ls-support" id="trail-support" aria-labelledby="trail-support-title"
+    <?= !$preview && empty($state['supportSeen']) ? 'data-support-request="'.trailId().'"' : '' ?>>
+    <h3 id="trail-support-title" tabindex="-1" autofocus>Stödtext</h3>
+    <div class="ls-support-content" tabindex="0">
+        <?php if ($supportImage): ?>
+        <div class="ls-reading"><p><?= $prose($support) ?></p><?php $renderImage($supportImage); ?></div>
+        <?php else: ?><p><?= $prose($support) ?></p><?php endif; ?>
+    </div>
+    <div class="ls-support-actions">
+        <button type="button" class="ls-button ls-button--primary ls-support-close">Tillbaka till frågan</button>
+    </div>
+</dialog>
 <?php endif; ?>
 <?php if (!$isHotspot && $question['image'] && $question['image']['file'] !== ($lessonImage['resource']['image']['file'] ?? null)): ?>
 <figure class="ls-media"><img src="../api/question-image.php?file=<?= rawurlencode($question['image']['file']) ?>"

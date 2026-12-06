@@ -1,5 +1,7 @@
 # Quiz AI connection and teacher review
 
+For creation paths, quiz schemas, settings and spaced repetition, see the [quiz authoring reference](quiz-authoring.md).
+
 The connection runs on the PHP quiz host. It works with a remote AI client supporting API actions or Streamable HTTP MCP with a Bearer key. The Quiz scope can find and read quizzes, save new quizzes and edits for review, upload pictures, and publish a specified version when the user explicitly requests it. It has no access to pupil results.
 
 A super admin must enable **Tillåt AI-inställningar** for each teacher who needs to manage connections. This includes existing accounts. Issued API keys follow their existing expiry and revocation rules.
