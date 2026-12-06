@@ -607,7 +607,8 @@
     const momentPalette = {"intro":["bg-amber-100/90 text-amber-900 border-amber-200","bg-amber-50/60"],"prepare":["bg-stone-200/80 text-stone-800 border-stone-300","bg-stone-50"],"read":["bg-sky-100/90 text-sky-900 border-sky-200","bg-sky-50/50"],"watch":["bg-indigo-100/90 text-indigo-900 border-indigo-200","bg-indigo-50/50"],"do":["bg-emerald-100/90 text-emerald-900 border-emerald-200","bg-emerald-50/50"],"practice":["bg-orange-100/90 text-orange-900 border-orange-200","bg-orange-50/50"],"finish":["bg-teal-100/90 text-teal-900 border-teal-200","bg-teal-50/50"]};
     const questionIcons = {fact:'fact', glossary:'glossary', sort:'sort', order:'order',
         image_choice:'image_choice', image_hotspot:'image_hotspot'};
-    const fixedMoment = moment => moment.blocks.some(block => block.type === 'introduction' || block.type === 'conclusion');
+    const fixedMoment = moment => moment.label === 'purpose' ||
+        moment.blocks.some(block => block.type === 'introduction' || block.type === 'conclusion');
 
     function newBlock(type) {
         const entries = {
@@ -754,9 +755,13 @@
         }
 
 
+        const purpose = draft.moments[0].label === 'purpose' ? draft.moments[0] : null;
+        const isPurpose = current === purpose;
+        const firstMovable = purpose ? 2 : 1;
+
         function move(moment, target) {
             const source = draft.moments.indexOf(moment);
-            if (target <= 0 || target >= draft.moments.length - 1 || target === source) return;
+            if (target < firstMovable || target >= draft.moments.length - 1 || target === source) return;
             const order = draft.moments.slice();
             order.splice(source, 1);
             order.splice(target, 0, moment);
@@ -780,19 +785,31 @@
 
         if (draft.moments.length < 20) {
             add(choices, 'strong', 'Nytt moment');
+            if (!purpose) action(choices, 'Sida: Syfte', () => {
+                const id = newId('purpose');
+                const block = newBlock('text');
+                draft.moments.unshift({id,label:'purpose',title:'Syfte',blocks:[block]});
+                refresh(id, block.id);
+            });
             const defaults = {prepare:'checklist', read:'text', watch:'video', do:'practical', practice:'question'};
             for (const [type,label] of momentTypes.filter(([kind]) => kind !== 'finish')) {
                 action(choices, 'Moment: ' + label, () => {
                     const id = newId('moment');
                     const blockType = defaults[type];
                     const block = blockType === 'question' ? newQuestion('fact') : newBlock(blockType);
-                    const next = Math.max(1, Math.min(draft.moments.indexOf(current) + 1,draft.moments.length - 1));
+                    const next = Math.max(firstMovable, Math.min(draft.moments.indexOf(current) + 1,draft.moments.length - 1));
                     draft.moments.splice(next, 0, {id,label:type,title:label,blocks:[block]});
                     refresh(id, block.id);
                 });
             }
         }
-        if (current.blocks.length < 20) {
+        if (isPurpose) {
+            const available = ['text','image','video'].filter(type => !current.blocks.some(block => block.type === type));
+            if (available.length) add(choices, 'strong', 'Innehåll på syftessidan');
+            for (const type of available) {
+                action(choices, type === 'text' ? 'Text' : names[type], () => appendBlock(newBlock(type)));
+            }
+        } else if (current.blocks.length < 20) {
             add(choices, 'strong', 'Block i valt moment');
             for (const type of ['text','image','video','practical','checklist']) {
                 action(choices, names[type], () => appendBlock(newBlock(type)));
@@ -815,7 +832,7 @@
 
         draft.moments.forEach((moment, index) => {
             const row = add(list, 'li');
-            const tone = () => moment.blocks[0].type === 'introduction' ? 'intro' : moment.label;
+            const tone = () => moment.label === 'purpose' || moment.blocks[0].type === 'introduction' ? 'intro' : moment.label;
             row.className = 'shrink-0 md:shrink rounded-xl border transition-all duration-150';
             row.dataset.kind = tone();
             row.classList.add(momentPalette[tone()][1]);
@@ -838,56 +855,58 @@
             if (moment !== current) return;
             selector.setAttribute('aria-current', 'true');
             const panel = workspace;
-        const heading = add(panel, 'div');
+            const heading = add(panel, 'div');
             heading.className = 'studio-moment-heading flex flex-wrap items-center justify-between gap-3 pb-5 mb-6 border-b border-sand-200';
             const headingLeft = add(heading, 'div');
             headingLeft.className = 'flex items-center gap-3';
             add(headingLeft, 'span', 'Moment ' + (index + 1) + ' av ' + draft.moments.length).className = 'px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-sand-100 text-stone-700 border border-sand-200';
-            const kindBadge = add(headingLeft, 'span', momentTypes.find(([value]) => value === moment.label)?.[1] ?? 'Moment');
+            const kindBadge = add(headingLeft, 'span', isPurpose ? 'Syfte' : momentTypes.find(([value]) => value === moment.label)?.[1] ?? 'Moment');
             kindBadge.className = 'studio-moment-badge px-2.5 py-1 rounded-full text-xs font-semibold border';
             kindBadge.dataset.kind = tone();
             kindBadge.classList.add(...momentPalette[tone()][0].split(' '));
-            const setup = add(panel, 'div');
-            setup.className = 'trail-moment-setup grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_170px_auto] items-end gap-3 p-5 rounded-2xl bg-sand-50/80 border border-sand-200';
-            edit(setup, moment, 'title', 'Momentets titel').addEventListener('input', () => {
-                label.firstChild.textContent = title();
-                grip?.setAttribute('aria-label', 'Flytta ' + title());
-            });
-            const updateIcon = () => {
-                badge.replaceChildren(window.trailMomentIcons.render(moment));
-                iconButton.replaceChildren(window.trailMomentIcons.render(moment));
-            };
-            field(setup, 'Typ av moment', moment.label, value => {
-                moment.label = value;
-                const previousTone = row.dataset.kind;
-                row.dataset.kind = tone();
-                row.classList.replace(momentPalette[previousTone][1],momentPalette[tone()][1]);
-                kindBadge.classList.remove(...momentPalette[previousTone][0].split(' '));
-                kindBadge.classList.add(...momentPalette[tone()][0].split(' '));
-                kindBadge.textContent = momentTypes.find(([key]) => key === value)?.[1] ?? 'Moment';
-                kindBadge.dataset.kind = tone();
-                if (value !== 'do') delete moment.workIcon;
+            if (!isPurpose) {
+                const setup = add(panel, 'div');
+                setup.className = 'trail-moment-setup grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_170px_auto] items-end gap-3 p-5 rounded-2xl bg-sand-50/80 border border-sand-200';
+                edit(setup, moment, 'title', 'Momentets titel').addEventListener('input', () => {
+                    label.firstChild.textContent = title();
+                    grip?.setAttribute('aria-label', 'Flytta ' + title());
+                });
+                const updateIcon = () => {
+                    badge.replaceChildren(window.trailMomentIcons.render(moment));
+                    iconButton.replaceChildren(window.trailMomentIcons.render(moment));
+                };
+                field(setup, 'Typ av moment', moment.label, value => {
+                    moment.label = value;
+                    const previousTone = row.dataset.kind;
+                    row.dataset.kind = tone();
+                    row.classList.replace(momentPalette[previousTone][1],momentPalette[tone()][1]);
+                    kindBadge.classList.remove(...momentPalette[previousTone][0].split(' '));
+                    kindBadge.classList.add(...momentPalette[tone()][0].split(' '));
+                    kindBadge.textContent = momentTypes.find(([key]) => key === value)?.[1] ?? 'Moment';
+                    kindBadge.dataset.kind = tone();
+                    if (value !== 'do') delete moment.workIcon;
+                    updateIcon();
+                }, momentTypes);
+                const iconButton = action(setup, '', () => window.trailMomentIcons.picker(iconButton, moment, value => {
+                    if (value) moment.icon = value;
+                    else delete moment.icon;
+                    delete moment.workIcon;
+                    sync();
+                    updateIcon();
+                }));
+                const iconField = add(setup, 'div');
+                add(iconField, 'span', 'Ikon').className = 'block text-xs font-semibold uppercase tracking-wide text-stone-600';
+                iconField.append(iconButton);
+                iconButton.className = 'studio-btn mt-1.5';
+                iconButton.setAttribute('aria-label', 'Byt momentikon');
+                iconButton.title = 'Byt momentikon';
                 updateIcon();
-            }, momentTypes);
-            const iconButton = action(setup, '', () => window.trailMomentIcons.picker(iconButton, moment, value => {
-                if (value) moment.icon = value;
-                else delete moment.icon;
-                delete moment.workIcon;
-                sync();
-                updateIcon();
-            }));
-            const iconField = add(setup, 'div');
-            add(iconField, 'span', 'Ikon').className = 'block text-xs font-semibold uppercase tracking-wide text-stone-600';
-            iconField.append(iconButton);
-            iconButton.className = 'studio-btn mt-1.5';
-            iconButton.setAttribute('aria-label', 'Byt momentikon');
-            iconButton.title = 'Byt momentikon';
-            updateIcon();
+            }
 
             const preceding = draft.moments.slice(0,index).flatMap(entry => entry.blocks);
             moment.blocks.forEach((block, blockIndex) => {
                 const fields = blockFields(panel, block, preceding.concat(moment.blocks.slice(0, blockIndex)), blockIndex);
-                if (['introduction','conclusion'].includes(block.type)) return;
+                if (['introduction','conclusion'].includes(block.type) || (isPurpose && moment.blocks.length === 1)) return;
                 const controls = add(fields.firstElementChild, 'div');
                 controls.className = 'trail-block-actions flex items-center gap-1 shrink-0';
                 function moveBlock(offset) {
@@ -902,8 +921,8 @@
                     moment.blocks = order;
                     refresh(moment.id,block.id);
                 }
-                if (blockIndex && moment.blocks[blockIndex - 1].type !== 'introduction') action(controls,'Flytta block upp',()=>moveBlock(-1));
-                if (blockIndex + 1 < moment.blocks.length && moment.blocks[blockIndex + 1].type !== 'conclusion') action(controls,'Flytta block ned',()=>moveBlock(1));
+                if (!isPurpose && blockIndex && moment.blocks[blockIndex - 1].type !== 'introduction') action(controls,'Flytta block upp',()=>moveBlock(-1));
+                if (!isPurpose && blockIndex + 1 < moment.blocks.length && moment.blocks[blockIndex + 1].type !== 'conclusion') action(controls,'Flytta block ned',()=>moveBlock(1));
                 removeButton(controls, block.type === 'question' ? 'Ta bort fråga' : 'Ta bort block', 'Ta bort blocket från utkastet?', () => {
                     if (moment.blocks.length === 1) moment.blocks[0] = newBlock('text');
                     else moment.blocks.splice(blockIndex, 1);
@@ -914,8 +933,11 @@
                 });
             });
 
-            if (!fixedMoment(moment)) {
-                removeButton(heading, 'Ta bort moment', 'Ta bort momentet och alla dess frågor från utkastet?', () => {
+            if (isPurpose || !fixedMoment(moment)) {
+                const removeLabel = isPurpose ? 'Ta bort syftessidan' : 'Ta bort moment';
+                const removeMessage = isPurpose ? 'Ta bort syftessidan och dess innehåll från utkastet?' :
+                    'Ta bort momentet och alla dess frågor från utkastet?';
+                removeButton(heading, removeLabel, removeMessage, () => {
                     const removedIds = new Set(moment.blocks.map(block => block.id));
                     draft.moments.splice(index, 1);
                     for (const block of draft.moments.flatMap(entry => entry.blocks)) {

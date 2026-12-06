@@ -1,7 +1,7 @@
 'use strict';
 window.trailMomentIcons = (() => {
     const library = JSON.parse(document.getElementById('trail-fields').dataset.icons);
-    const defaults = {prepare:"prepare", read:"read", watch:"watch", do:"do", practice:"train", finish:"finish"};
+    const defaults = {purpose:'question', prepare:"prepare", read:"read", watch:"watch", do:"do", practice:"train", finish:"finish"};
     const oldIcons = {pencil:"do", tools:"tools", run:"run", binoculars:"binoculars", hands:"hands"};
 
     function key(moment) {

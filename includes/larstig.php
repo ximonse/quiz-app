@@ -388,6 +388,10 @@ function trailLessonPage(array $document, int $position): array {
         $blocks = $moment['blocks'];
         $count = count($blocks);
         if ($position < $offset + $count) {
+            if ($moment['label'] === 'purpose') {
+                $content = array_column($blocks,null,'type');
+                return [$offset,$offset+$count-1,$content['text'] ?? null,$content['image'] ?? null];
+            }
             for ($i = max(0,$position-$offset-2); $i <= $position-$offset; $i++) {
                 if ($blocks[$i]['type'] !== 'text') continue;
                 $next = $blocks[$i+1] ?? [];
@@ -426,7 +430,7 @@ function trailApply(array $document, array $state, string $action, string $choic
     $state += trailEmptyState();
     $blocks = trailBlocks($document);
     $repeating = trailRepeating($blocks,$state);
-    [, $pageEnd, $lessonText] = $repeating ? [$state['position'],$state['position'],null] :
+    [$pageStart, $pageEnd, $lessonText] = $repeating ? [$state['position'],$state['position'],null] :
         trailLessonPage($document,$state['position']);
     $block = $repeating ? trailCurrentBlock($blocks,$state) : $blocks[$pageEnd];
     $id = $block['id'];
@@ -456,7 +460,8 @@ function trailApply(array $document, array $state, string $action, string $choic
             $state['results'][$id] = $feedback['correct'] ? 'correct' : 'unresolved';
             if (!$repeating && !$feedback['correct'] && $document['settings']['repeatWrongAtEnd']) $state['queue'][] = $id;
         }
-        if (in_array($block['type'],['video','practical'],true)) $state['completed'][$id] = 'self_reported';
+        $isPurpose = ($document['moments'][0]['label'] ?? null) === 'purpose' && $pageStart === 0;
+        if (!$isPurpose && in_array($block['type'],['video','practical'],true)) $state['completed'][$id] = 'self_reported';
         if ($repeating) {
             array_shift($state['queue']);
         } else {

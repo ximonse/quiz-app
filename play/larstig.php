@@ -98,7 +98,7 @@ try {
     if ($e->status === 409) echo '<a href="'.$escape($url).'">Öppna sparad position</a>';
     exit;
 }
-$labels = ['prepare'=>'Material','read'=>'Läs','watch'=>'Titta','do'=>'Gör','practice'=>'Träna','finish'=>'Färdig'];
+$labels = ['purpose'=>'Syfte','prepare'=>'Material','read'=>'Läs','watch'=>'Titta','do'=>'Gör','practice'=>'Träna','finish'=>'Färdig'];
 $blocks = trailBlocks($document);
 $frontier = $state['position'];
 $completed = $state['finished'];
@@ -117,6 +117,7 @@ foreach ($document['moments'] as $index=>$moment) {
     if ($state['position'] < $position + count($moment['blocks'])) break;
     $position += count($moment['blocks']);
 }
+$isPurpose = !$repeating && $moment['label'] === 'purpose';
 $feedback = $revisiting ? null : $state['feedback'];
 $isQuestion = $block['type'] === 'question';
 $question = $isQuestion ? trailQuestionProjection($block) : null;
@@ -140,7 +141,7 @@ $showNext = trailMayAdvance($document,$block,$state,$repeating);
 $browseNext = $preview && (!$showNext || $repeating);
 $nextLabel = match ($block['type']) {
     'conclusion' => 'Slutför',
-    'video' => $preview ? 'Nästa' : 'Jag har tittat klart',
+    'video' => $preview || $isPurpose ? 'Nästa' : 'Jag har tittat klart',
     'practical' => $preview ? 'Nästa' : 'Jag är klar med uppgiften',
     default => $feedback && !$feedback['correct'] ? 'Fortsätt med frågan olöst' : 'Nästa'
 };
@@ -149,13 +150,17 @@ $workList = $block['type'] === 'checklist' && isset($block['maxVisible']);
 $checked = $state['checks'][$block['id']] ?? [];
 $window = $workList ? trailChecklistWindow($block,$checked) : null;
 $film = $block['type'] === 'video' ? $block : null;
-if (!$film && !$repeating && ($lessonText || in_array($block['type'],['question','checklist','practical','text'],true))) {
+if ($isPurpose) {
+    $content = array_column($moment['blocks'],null,'type');
+    $film = $content['video'] ?? null;
+} elseif (!$film && !$repeating && ($lessonText || in_array($block['type'],['question','checklist','practical','text'],true))) {
     for ($previous = $pageStart - 1; $previous >= max(0,$position-1); $previous--) {
         if ($blocks[$previous]['type'] === 'video') { $film = $blocks[$previous]; break; }
         if ($previous === $position) break;
     }
 }
 $icons = [
+    'purpose'=>'<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 2.8c-.7.3-1 1-1 2.2m0 3h.01"/>',
     'prepare'=>'<path d="M4 7h16v13H4zM8 7V4h8v3M4 12h16"/>',
     'read'=>'<path d="M12 5v15M3 4c4-1 7 0 9 2 2-2 5-3 9-2v15c-4-1-7 0-9 2-2-2-5-3-9-2z"/>',
     'watch'=>'<rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 8 6 4-6 4z"/>',
@@ -220,7 +225,16 @@ foreach ($document['moments'] as $step=>$entry):
 <?php $start = $end; endforeach; ?>
 </ol>
 <section class="ls-card" aria-labelledby="moment">
-<?php if ($block['type'] !== 'introduction'): ?>
+<?php if ($isPurpose): ?>
+<div class="ls-goal-card ls-purpose-card">
+    <h2 id="moment">Varför lära sig det här?</h2>
+    <?php if ($lessonText || $lessonImage): ?>
+        <div<?= $lessonText && $lessonImage ? ' class="ls-reading"' : '' ?>>
+            <?php if ($lessonText): ?><p><?= $prose($lessonText['body']) ?></p><?php endif; ?>
+            <?php if ($lessonImage) $renderImage($lessonImage); ?>
+        </div>
+    <?php endif; ?>
+<?php elseif ($block['type'] !== 'introduction'): ?>
 <h2 id="moment"><?= $atEnd ? 'Färdig' : ($repeating ? 'Repetition' : $escape($moment['title'])) ?></h2>
 <?php endif; ?>
 <?php if ($film): ?>
@@ -274,7 +288,9 @@ foreach ($document['moments'] as $step=>$entry):
     <?php else: ?><p><?= $escape($film['resource']['note']) ?></p><?php endif; ?>
     </div>
 <?php endif; ?>
-<?php if ($block['type'] === 'introduction'): ?>
+<?php if ($isPurpose): ?>
+</div>
+<?php elseif ($block['type'] === 'introduction'): ?>
     <div class="ls-goal-card">
         <h2 id="moment">Lektionsmål</h2>
         <ul class="ls-goals"><?php foreach ($document['learningGoals'] as $goal): ?><li><?= $prose($goal) ?></li><?php endforeach; ?></ul>

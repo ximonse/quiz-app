@@ -1188,6 +1188,67 @@ async function preview(page) {
     assert.deepEqual(rows(),pupilWork);
     assert.equal((await call('larstig_get',{id})).structuredContent.id,id);
 
+    const purposePage = await browser.newPage({viewport:{width:1024,height:768}});
+    await loginTeacher(purposePage, 'fixture', 'pw');
+    await purposePage.goto(fixture.base+'/admin/larstig.php?new=1');
+    const purposeDraft = structuredClone(sample);
+    purposeDraft.title = 'Hävarmar i vardagen';
+    await saveDraft(purposePage, purposeDraft);
+    const addToPurpose = async name => {
+        await purposePage.locator('.trail-add-menu summary').click();
+        await purposePage.getByRole('button',{name,exact:true}).click();
+    };
+    await addToPurpose('Sida: Syfte');
+    await purposePage.getByLabel('Text',{exact:true}).fill(
+        'Med en hävarm kan du lyfta något tungt med mindre kraft.\n\nTänk dig att du vill lyfta en sten. Med en lång bräda behöver du trycka mindre hårt än med en kort.');
+    await addToPurpose('Bild');
+    await purposePage.getByLabel('Välj bild').selectOption(image);
+    await purposePage.getByLabel('Alternativtext',{exact:true}).last().fill('En bräda ligger på ett stöd.');
+    await addToPurpose('Film');
+    await purposePage.getByLabel('Filmens titel').fill('Lyft en sten med en bräda');
+    await purposePage.getByLabel('Instruktion',{exact:true}).fill('Titta på var handen trycker på brädan.');
+    await purposePage.getByRole('textbox',{name:'Filmlänk',exact:true}).fill(driveFilm);
+    await advance(purposePage, 'Spara utkast');
+    const storedPurpose = JSON.parse(await purposePage.locator('#document').inputValue());
+    assert.deepEqual(storedPurpose.moments[0].blocks.map(block=>block.type),['text','image','video']);
+    assert.equal(storedPurpose.moments[1].blocks[0].type,'introduction');
+
+    await purposePage.context().route('https://drive.google.com/file/d/synthetic-film_1/**', route =>
+        route.fulfill({contentType:'text/html',body:'<p>Syntetisk film</p>'}));
+    await purposePage.getByRole('link',{name:'Förhandsgranska utkast'}).click();
+    const purposeCard = purposePage.locator('.ls-purpose-card');
+    await purposeCard.getByRole('heading',{name:'Varför lära sig det här?'}).waitFor();
+    assert.ok(await purposeCard.getByRole('img').evaluate(img=>img.complete && img.naturalWidth > 0));
+    assert.match(await purposeCard.textContent(), /Med en hävarm kan du lyfta/);
+    await purposePage.screenshot({path:shot('larstig-syfte-elev.png'),fullPage:true});
+    await purposePage.setViewportSize({width:390,height:844});
+    assert.ok(await purposeCard.evaluate(card=>card.scrollWidth <= card.clientWidth));
+    await purposePage.screenshot({path:shot('larstig-syfte-mobil.png'),fullPage:true});
+    await purposeCard.getByRole('button',{name:'Visa filmen'}).click();
+    await purposePage.frameLocator('#trail-film-dialog iframe').getByText('Syntetisk film').waitFor();
+    await purposePage.getByRole('button',{name:'Stäng'}).click();
+    await advance(purposePage);
+    await purposePage.getByRole('heading',{name:'Lektionsmål'}).waitFor();
+    assert.equal(await purposePage.locator('.ls-film').count(),0);
+    await purposePage.getByRole('link',{name:'Tillbaka'}).click();
+    await purposeCard.waitFor();
+    await purposePage.getByRole('link',{name:'Till utkastet'}).click();
+
+    // A media-only page also advances in a single step and keeps the optional page removable.
+    const filmOnly = storedPurpose.moments[0].blocks[2];
+    storedPurpose.moments[0].blocks = [filmOnly];
+    await saveDraft(purposePage, storedPurpose);
+    await purposePage.getByRole('link',{name:'Förhandsgranska utkast'}).click();
+    await purposeCard.getByRole('button',{name:'Visa filmen'}).waitFor();
+    await advance(purposePage);
+    await purposePage.getByRole('heading',{name:'Lektionsmål'}).waitFor();
+    await purposePage.getByRole('link',{name:'Till utkastet'}).click();
+    await purposePage.locator('.trail-order').getByRole('button',{name:/Syfte/}).click();
+    purposePage.once('dialog', dialog=>dialog.accept());
+    await purposePage.getByRole('button',{name:'Ta bort syftessidan'}).click();
+    assert.equal(JSON.parse(await purposePage.locator('#document').inputValue()).moments[0].label,'prepare');
+    await purposePage.close();
+
     const worker = `
         require "config.php";
         require "includes/larstig.php";
