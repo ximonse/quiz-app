@@ -143,7 +143,7 @@
 .larstig .ls-extras summary::-webkit-details-marker { display: none; }
 .larstig .ls-extras[open] summary svg path { d: path("M5 12h14"); }
 .larstig .ls-film { margin-bottom: 20px; }
-.larstig .ls-film-open, .larstig .ls-film-close {
+.larstig .ls-film-open {
     border: 1px solid #aebfcb;
     border-radius: 8px;
     background: var(--ls-accent-bg);
@@ -158,10 +158,10 @@
 html:has(.ls-film-dialog[open]) { overflow: hidden; }
 .larstig .ls-film-dialog {
     box-sizing: border-box;
-    width: min(1050px, calc(100% - 24px));
+    width: min(1050px, calc(100% - 12px));
     max-width: none;
-    max-height: calc(100dvh - 24px);
-    padding: 10px;
+    max-height: calc(100dvh - 12px);
+    padding: 0;
     border: 1px solid #aebfcb;
     border-radius: 12px;
     background: var(--ls-surface);
@@ -170,7 +170,7 @@ html:has(.ls-film-dialog[open]) { overflow: hidden; }
     overscroll-behavior: contain;
 }
 .larstig .ls-film-dialog::backdrop {
-    background: rgb(17 30 43 / 64%);
+    background: rgb(12 21 31 / 82%);
     backdrop-filter: blur(3px);
 }
 .larstig .ls-film-dialog-header {
@@ -180,8 +180,8 @@ html:has(.ls-film-dialog[open]) { overflow: hidden; }
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    padding: 0 2px 8px;
+    gap: 6px;
+    padding-inline-start: 10px;
     background: var(--ls-surface);
 }
 .larstig .ls-film-dialog-header h2 {
@@ -189,14 +189,28 @@ html:has(.ls-film-dialog[open]) { overflow: hidden; }
     font-size: clamp(1.05rem, 3vw, 1.4rem);
     overflow-wrap: anywhere;
 }
-.larstig .ls-film-close { white-space: nowrap; }
+.larstig .ls-film-close {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #203d50;
+    cursor: pointer;
+    font: 500 1.65rem/1 system-ui, sans-serif;
+}
+.larstig .ls-film-close:hover { background: var(--ls-subtle); }
+.larstig .ls-film-close:focus-visible { outline-offset: -4px; }
 .larstig .ls-film-dialog video, .larstig .ls-film-dialog iframe {
     display: block;
     width: 100%;
     aspect-ratio: 16 / 9;
-    max-height: calc(100dvh - 94px);
+    max-height: calc(100dvh - 58px);
     border: 0;
-    border-radius: 6px;
+    border-radius: 0 0 10px 10px;
     background: #111820;
 }
 .larstig .ls-film-dialog video { object-fit: contain; }
@@ -204,15 +218,18 @@ html:has(.ls-film-dialog[open]) { overflow: hidden; }
 .larstig .ls-film-drive iframe { min-height: 340px; }
 @media (max-width: 520px) and (orientation: portrait) {
     .larstig .ls-film-drive {
-        height: 360px;
+        aspect-ratio: 19 / 20;
+        min-height: 360px;
         overflow: hidden;
-        border-radius: 6px;
+        border-radius: 0 0 10px 10px;
     }
     /* Give Drive a wider layout viewport while fitting the player in the dialog. */
     .larstig .ls-film-drive iframe {
         width: 125%;
-        height: 450px;
+        aspect-ratio: 19 / 20;
+        min-height: 450px;
         max-height: none;
+        border-radius: 0;
         transform: scale(.8);
         transform-origin: top left;
     }

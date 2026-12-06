@@ -273,7 +273,7 @@ foreach ($document['moments'] as $step=>$entry):
             <dialog class="ls-film-dialog" id="trail-film-dialog" aria-labelledby="trail-film-title">
                 <header class="ls-film-dialog-header">
                     <h2 id="trail-film-title"><?= $escape($film['title']) ?></h2>
-                    <form method="dialog"><button type="submit" class="ls-film-close" autofocus>Stäng<span aria-hidden="true"> ×</span></button></form>
+                    <form method="dialog"><button type="submit" class="ls-film-close" aria-label="Stäng" autofocus><span aria-hidden="true">×</span></button></form>
                 </header>
                 <?php if ($directVideo): ?>
                     <video controls playsinline preload="none" src="<?= $escape($filmUrl) ?>"></video>
