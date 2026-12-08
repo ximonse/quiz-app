@@ -4,6 +4,7 @@
 require_once __DIR__.'/../config.php';
 require_once __DIR__.'/../includes/classroom-practice.php';
 require_once __DIR__.'/../includes/quiz-errors.php';
+require_once __DIR__.'/../includes/larstig-results.php';
 require_once __DIR__.'/../includes/teacher-shell.php';
 if (!isLoggedInAsTeacher()) { header('Location: ../index.php'); exit; }
 header('Cache-Control: no-store');
@@ -18,7 +19,15 @@ uasort($found,fn($a,$b)=>[empty($a['active']),$a['name']]<=>[empty($b['active'])
 $student=null;
 if ($id!=='') { try { $student=classroomOwned($data,'students',$id,$teacher); } catch (DomainException $e) { $student=null; } }
 $rows=[]; $quizResults=[];
+$trailResults=[]; $trailResultsUnavailable=false;
 if ($student) {
+    if (getenv('LARSTIG_DATA_DIR')) {
+        try {
+            $trailResults=trailPupilResults(trailDb(),$teacher,$student['id']);
+        } catch (QuizAiError|PDOException|JsonException $e) {
+            $trailResultsUnavailable=true;
+        }
+    }
     foreach (readJSON(QUIZZES_FILE) as $quizId=>$quiz) {
         if (($quiz['teacher_id'] ?? '')!==$teacher) continue;
         $results=quizPupilResults($quiz,$student['id']);
@@ -56,6 +65,22 @@ if ($student) {
 <?php endforeach; ?>
 </tbody></table></div>
 <?php endif; ?></section>
+<?php if (getenv('LARSTIG_DATA_DIR')): ?>
+<section class="panel" id="trail-results"><h2>Lärstigsresultat</h2>
+<?php if ($trailResultsUnavailable): ?><p class="muted">Lärstigsresultaten är inte tillgängliga just nu.</p>
+<?php elseif (!$trailResults): ?><p class="muted">Inga sparade lärstigsresultat ännu.</p>
+<?php else: ?>
+<div class="table-wrap"><table><thead><tr><th>Lärstig</th><th>Status</th><th>Felsvar</th></tr></thead><tbody>
+<?php foreach ($trailResults as $result): ?>
+<tr>
+    <td><?= classroomEscape($result['title']) ?></td>
+    <td><?= $result['finished'] ? 'Klar' : 'Påbörjad' ?></td>
+    <td><?= trailWrongQuestionsHtml($result) ?></td>
+</tr>
+<?php endforeach; ?>
+</tbody></table></div>
+<?php endif; ?></section>
+<?php endif; ?>
 <section class="panel"><h2>Övning</h2>
 <p class="muted"><?= classroomEscape($classes[$student['class_id']]['name'] ?? 'Borttagen klass') ?><?= empty($student['active'])?' · borttagen, historiken är kvar':'' ?> · inloggning <?= classroomEscape($student['code']) ?>. En rad per utdelning, även uppgifter eleven inte börjat på.</p>
 <?php classroomPracticeTable('Uppgift',$rows); ?></section>

@@ -456,7 +456,12 @@ async function preview(page) {
     await resumed.getByRole('button',{name:'Försök igen'}).waitFor();
     await first.close();
 
-    await saveDraft(teacher, {...sample,title:'Hävarm – ny version'});
+    const newRevision = structuredClone(sample);
+    newRevision.title = 'Hävarm – ny version';
+    const newItem = newRevision.moments[1].blocks[1].source.item;
+    newItem.concept = 'Vilken arm är längst i den nya versionen?';
+    newItem.wrong_options = ['Ett nytt alternativ','Oförändrat svar'];
+    await saveDraft(teacher, newRevision);
     await teacher.getByRole('link',{name:/Alla lärstigar/}).click();
     const changedCard = teacher.locator('.trail-list-row').filter({hasText:'Hävarm – ny version'});
     assert.equal(await changedCard.getAttribute('data-created'),creationTime);
@@ -495,7 +500,7 @@ async function preview(page) {
     await moments.getByRole('link',{name:'Avsluta',exact:true}).click();
     await teacher.getByRole('button',{name:'Slutför'}).waitFor();
     await teacher.getByRole('link',{name:'Tillbaka'}).click();
-    await teacher.getByRole('button',{name:'Den kortare'}).waitFor();
+    await teacher.getByRole('button',{name:'Ett nytt alternativ'}).waitFor();
     await teacher.screenshot({path:shot('larstig-teacher-browse.png'),fullPage:true});
     await teacher.getByRole('link',{name:'Nästa utan att svara'}).click();
     await advance(teacher, 'Slutför');
@@ -824,6 +829,42 @@ async function preview(page) {
     await teacher.getByText('Avancerat',{exact:true}).click();
     await advance(teacher,'Arkivera');
     await teacher.getByRole('button',{name:'Återställ som utkast'}).waitFor();
+
+    const resultsPage = await teacher.context().newPage();
+    await resultsPage.goto(fixture.base + '/admin/pupil.php?id=one');
+    const results = resultsPage.locator('#trail-results');
+    const oldVersion = results.getByRole('row').filter({hasText:sample.title});
+    assert.equal(await oldVersion.getByText('Klar',{exact:true}).count(),1);
+    const summary = oldVersion.locator('summary');
+    const answers = oldVersion.locator('.wrong-list');
+    assert.equal(await summary.textContent(),'1 fråga blev fel');
+    assert.equal(await answers.isVisible(),false);
+    await summary.press('Enter');
+    assert.equal(await answers.isVisible(),true);
+    assert.match(await answers.textContent(),/Vilken kraftarm kräver mindre kraft\?/);
+    assert.equal((await answers.textContent()).match(/Eleven svarade: Den kortare/g).length,3);
+    assert.match(await answers.textContent(),/Rätt svar: Den längre/);
+    await summary.press('Space');
+    assert.equal(await answers.isVisible(),false);
+    const archivedResult = results.getByRole('row').filter({hasText:extended.title});
+    await archivedResult.locator('summary').click();
+    assert.equal((await archivedResult.locator('.wrong-list').textContent()).match(/slutrepetition/g).length,4);
+    await results.screenshot({path:shot('larstig-pupil-results.png')});
+    await resultsPage.goto(fixture.base + '/admin/pupil.php?id=two');
+    await results.getByText('Inga sparade svar ännu.').waitFor();
+    assert.equal(await results.locator('details').count(),0);
+    assert.equal(await results.getByText(extended.title).count(),0);
+    await advance(second);
+    await advance(second);
+    await advance(second,'Den längre');
+    await resultsPage.reload();
+    await results.getByText('Inga felsvar.',{exact:true}).waitFor();
+    assert.equal(await results.locator('details').count(),0);
+    await resultsPage.goto(fixture.base + '/admin/pupil.php?id=other');
+    await resultsPage.getByRole('alert').getByText('Eleven hittades inte.').waitFor();
+    assert.equal(await results.count(),0);
+    await resultsPage.close();
+
     await advance(teacher,'Återställ som utkast');
     assert.equal(await teacher.getByRole('link',{name:'Elevlänk'}).count(),0);
 
@@ -943,6 +984,39 @@ async function preview(page) {
     const snapshot = (await call('larstig_get',{id:authored.id})).structuredContent.document.moments[1].blocks[0].source;
     assert.equal(snapshot.kind,'inline');
     assert.equal(snapshot.item.concept,'Fotosyntes');
+    const formattedAnswers = JSON.parse(php([...phpOptions, '-r', `
+        require "config.php";
+        require "includes/larstig-results.php";
+        $draft = json_decode(trailGet(trailDb(), $argv[1], "t1")["draft"], true);
+        $blocks = array_column(trailBlocks($draft), null, "id");
+        $gloss = $blocks["gloss"];
+        $hotspot = ["source"=>["quizType"=>"image_hotspot","item"=>[
+            "image"=>$blocks["pictures"]["source"]["item"]["choices"][0]["image"],
+            "areas"=>[
+                ["id"=>"a","shape"=>"ellipse","x"=>100,"y"=>200,"width"=>300,"height"=>400],
+                ["id"=>"b","shape"=>"polygon","x"=>500,"y"=>200,"width"=>300,"height"=>400,"points"=>[[10,20],[900,20],[420,890]]]
+            ],
+            "correctAreaId"=>"a"
+        ]]];
+        echo json_encode([
+            trailResultAnswerHtml($blocks["sort"], json_encode([["wheel",null],["grip","pivot"]])),
+            trailResultAnswerHtml($blocks["order"], json_encode(["end","start"])),
+            trailResultAnswerHtml($blocks["order"], "[]"),
+            trailResultAnswerHtml($blocks["pictures"], json_encode(["b"])),
+            trailResultAnswerHtml($blocks["pictures"], null),
+            trailResultAnswerHtml($gloss, array_search("Hund",trailOptions($gloss),true)),
+            trailResultAnswerHtml($hotspot, "b"),
+            trailResultAnswerHtml($hotspot, null),
+        ]);
+    `, authored.id], {cwd: fixture.dir, env: {...process.env,LARSTIG_DATA_DIR:dbDir}}));
+    assert.deepEqual(formattedAnswers.slice(0,3),[
+        'Hjulaxeln → Utanför fälten · Handtag → Stödpunkt', 'Sist → Först', 'Inga objekt placerades.'
+    ]);
+    assert.match(formattedAnswers[3], /alt="Handtaget"/);
+    assert.match(formattedAnswers[4], /alt="Stödpunkten"/);
+    assert.equal(formattedAnswers[5], 'Hund');
+    assert.match(formattedAnswers[6], /^Område B .*<svg x="500".*<polygon points="10,20 900,20 420,890"/);
+    assert.match(formattedAnswers[7], /^Område A .*<svg x="100".*<ellipse /);
     await teacher.goto(fixture.base + '/play/larstig.php?id='+authored.id+'&preview=1');
     const previewNote = teacher.locator('.ls-opening-note p');
     const noteBounds = await previewNote.evaluate(element => {
@@ -1337,7 +1411,7 @@ async function preview(page) {
     assert.equal(load.attempts.filter(row=>row.student.startsWith('load_')).length,32);
     console.log('SQLite: 32 synthetic pupils, 8 processes, 32 attempts, 32 identical replays. p95 transaction sequence '
         + times[Math.ceil(times.length*0.95)-1].toFixed(1)+' ms.');
-    console.log('PASS: trail import, preview, publication, class assignment, version pinning, two pupils, ownership, persisted checklist, media, practical work, end repetition, archive, scoped MCP, snapshots and five question types');
+    console.log('PASS: trail import, preview, publication, class assignment, version pinning, pupil results, ownership, persisted checklist, media, practical work, end repetition, archive, scoped MCP, snapshots and question types');
 })().catch(error => {
     console.error(error);
     process.exitCode = 1;
