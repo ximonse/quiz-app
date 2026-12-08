@@ -523,7 +523,7 @@ if (isset($quiz_stats['attempts']) && is_array($quiz_stats['attempts'])) {
                     <p class="text-gray-500 text-center py-4">Inga försök ännu</p>
                 <?php else: ?>
                     <div class="overflow-x-auto">
-                        <table class="w-full striped-results" id="attempts-table" data-sort-select="sort-attempts">
+                        <table class="w-full" id="attempts-table" data-sort-select="sort-attempts">
                             <thead class="bg-gray-50">
                                 <tr>
                                     <th class="px-4 py-3 text-left text-sm font-medium text-gray-700" data-sort="text" data-sort-key="name">Elev</th>

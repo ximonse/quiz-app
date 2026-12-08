@@ -184,7 +184,7 @@ if (count($results) > 0) {
         <h2 class="font-medium mb-3">Resultat per elev i <?= classroomEscape($classes[$classId]['name']) ?></h2>
         <?php if (!$pupilResults): ?><p>Inga sparade resultat för klassen.</p><?php else: ?>
         <div class="overflow-x-auto">
-        <table class="quiz-result-table striped-results">
+        <table class="quiz-result-table">
             <thead><tr><th data-sort="text">Elev</th><th data-sort="number">Senaste resultat</th><th data-sort="number">Försök</th></tr></thead>
             <tbody>
         <?php foreach ($pupilResults as $id => $entry): $latest = $entry['latest']; ?>
@@ -208,7 +208,7 @@ if (count($results) > 0) {
             <p class="text-sm" style="color: var(--text-secondary)">Inga resultat ännu.</p>
         <?php else: ?>
             <div class="overflow-x-auto">
-            <table class="quiz-result-table striped-results">
+            <table class="quiz-result-table">
                 <thead><tr><th data-sort="text">Elev</th><th data-sort="number">Resultat</th><th data-sort="number">Tidpunkt</th></tr></thead>
                 <tbody>
             <?php foreach (array_reverse(array_slice($results, -20)) as $r):

@@ -125,7 +125,7 @@ body.teacher-workflow{background:#f3f5f8;color:#1f2937;font:16px/1.45 system-ui,
 .teacher-workflow .workflow-receipt{display:flex;align-items:center;gap:2px 12px;flex-wrap:wrap}
 .teacher-workflow .workflow-footer{justify-content:flex-end}
 .teacher-workflow .workflow-assignments{list-style:none;margin:0;padding:0}
-.teacher-workflow .workflow-assignments li{display:flex;gap:3px 12px;flex-wrap:wrap;padding:5px 0;border-top:1px solid #e0e5ed}
+.teacher-workflow .workflow-assignments li{display:flex;gap:3px 12px;flex-wrap:wrap;padding:5px 0}
 .teacher-workflow .workflow-assignments a{font-weight:600}
 .teacher-workflow .workflow-panel :focus-visible{outline:2px solid #2156ad;outline-offset:2px}
 @media(max-width:700px){
@@ -251,6 +251,7 @@ body.teacher-content-design {
 :is(body:has(.teacher-main-nav),body.admin-profile) {
   --admin-bg:#f4f1ea;
   --admin-paper:#fff;
+  --admin-alternate-row:#f6f3ed;
   --admin-ink:#1c1917;
   --admin-muted:#51493f;
   --admin-line:#ded8cc;
@@ -389,11 +390,22 @@ th[data-sort][aria-sort="descending"] > button::after,.library-column[data-direc
 .quiz-result-table{width:100%;border-collapse:collapse;font-size:.875rem}
 .quiz-result-table :is(th,td){padding:4px 8px;text-align:left}
 .quiz-result-table th{font-weight:600}
-.striped-results > :is(thead,tbody) > tr > :is(th,td),
-.classroom .striped-results tr.detail td{border-block-end:0}
-.striped-results > tbody > tr:nth-child(even of :not(.detail,[hidden])),
-.striped-results > tbody > tr:nth-child(even of :not(.detail,[hidden])) + tr.detail{
-  background-color:color-mix(in srgb,var(--admin-bg) 42%,var(--admin-paper));
+:is(body:has(.teacher-main-nav),body.admin-profile) table{
+  background-color:var(--admin-paper);
+}
+:is(body:has(.teacher-main-nav),body.admin-profile) table > :is(thead,tbody) > tr > :is(th,td),
+.classroom:has(.teacher-main-nav) tr.detail td{
+  border-block-end:0;
+}
+:is(body:has(.teacher-main-nav),body.admin-profile) table > tbody > tr:nth-child(even of :not(.detail,[hidden])),
+:is(body:has(.teacher-main-nav),body.admin-profile) table > tbody > tr:nth-child(even of :not(.detail,[hidden])) + tr.detail{
+  background-color:var(--admin-alternate-row);
+}
+.striped-list > :is(article,details,div,li,p,section){
+  border:0;background-color:var(--admin-paper);
+}
+.striped-list > :is(article,details,div,li,p,section):where(:nth-child(even of :not([hidden]))){
+  background-color:var(--admin-alternate-row);
 }
 @media (max-width:660px) {
   .teacher-main-nav .teacher-brand {display:none}

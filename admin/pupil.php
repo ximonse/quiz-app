@@ -54,7 +54,7 @@ if ($student) {
 <?php if ($student): ?>
 <section class="panel"><h2>Quizresultat</h2>
 <?php if (!$quizResults): ?><p class="muted">Inga sparade quizresultat ännu.</p><?php else: ?>
-<div class="table-wrap"><table class="striped-results"><thead><tr><th data-sort="text">Quiz</th><th data-sort="number">Senaste resultat</th><th data-sort="number">Genomförda försök</th><th data-sort="number">Felsvar</th></tr></thead><tbody>
+<div class="table-wrap"><table><thead><tr><th data-sort="text">Quiz</th><th data-sort="number">Senaste resultat</th><th data-sort="number">Genomförda försök</th><th data-sort="number">Felsvar</th></tr></thead><tbody>
 <?php foreach ($quizResults as $quizId=>$entry): $latest=$entry['latest']; ?>
 <tr id="quiz-<?= classroomEscape($quizId) ?>">
     <td><a href="stats.php?id=<?= rawurlencode($quizId) ?>"><?= classroomEscape($entry['quiz']['title']) ?></a></td>
@@ -70,7 +70,7 @@ if ($student) {
 <?php if ($trailResultsUnavailable): ?><p class="muted">Lärstigsresultaten är inte tillgängliga just nu.</p>
 <?php elseif (!$trailResults): ?><p class="muted">Inga sparade lärstigsresultat ännu.</p>
 <?php else: ?>
-<div class="table-wrap"><table class="striped-results"><thead><tr><th data-sort="text">Lärstig</th><th data-sort="text">Status</th><th data-sort="number">Felsvar</th></tr></thead><tbody>
+<div class="table-wrap"><table><thead><tr><th data-sort="text">Lärstig</th><th data-sort="text">Status</th><th data-sort="number">Felsvar</th></tr></thead><tbody>
 <?php foreach ($trailResults as $result): ?>
 <tr>
     <td><?= classroomEscape($result['title']) ?></td>

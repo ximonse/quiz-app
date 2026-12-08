@@ -179,6 +179,12 @@ async function preview(page) {
     assert.equal(await sortCard.locator('.text-stone-500').first().evaluate(el => getComputedStyle(el).color),'rgb(41, 37, 36)');
     assert.deepEqual(await tags.allTextContents(), ['#Ritning', '#Fysik', '#Enkla maskiner']);
     assert.equal(await libraryTags.getByRole('option',{name:'Ritning (1)',exact:true}).count(),1);
+    await teacher.mouse.move(0,0);
+    const libraryTones = () => teacher.locator('#quiz-list > article:visible').evaluateAll(rows =>
+        rows.map(row => getComputedStyle(row).backgroundColor));
+    const initialTones = await libraryTones();
+    assert.ok(initialTones.length > 2);
+    assert.deepEqual(initialTones.slice(0,3),['rgb(255, 255, 255)','rgb(246, 243, 237)','rgb(255, 255, 255)']);
     await teacher.screenshot({path:shot('larstig-admin-library.png')});
     await teacher.setViewportSize({width:390,height:844});
     assert.equal(await teacher.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
@@ -188,6 +194,7 @@ async function preview(page) {
     assert.equal(await libraryTags.inputValue(),'ritning');
     assert.equal(await sortQuizTitle.isVisible(),true);
     assert.equal(await factQuizTitle.isVisible(),false);
+    assert.deepEqual(await libraryTones(),[initialTones[0]]);
     await teacher.reload();
     assert.equal(await libraryTags.inputValue(),'ritning');
     await libraryTags.selectOption('');
@@ -223,6 +230,14 @@ async function preview(page) {
         await followupMenu.getByRole('link',{name:'Admin'}).click();
         assert.equal(await followupMenu.getByRole('link',{name:'Admin'}).getAttribute('aria-current'),'page');
         assert.equal(await navCheckPage.getByRole('heading',{name:'Admin',exact:true}).isVisible(),true);
+        const pupilRows = navCheckPage.locator('#panel-pupils tbody tr');
+        assert.ok(await pupilRows.count() > 2);
+        const tableStyles = await pupilRows.evaluateAll(rows => rows.slice(0,3).map(row => ({
+            bordered:getComputedStyle(row.cells[0]).borderBottomWidth !== '0px',
+            tinted:getComputedStyle(row).backgroundColor === 'rgb(246, 243, 237)'
+        })));
+        assert.deepEqual(tableStyles,[{bordered:false,tinted:false},{bordered:false,tinted:true},{bordered:false,tinted:false}]);
+        await navCheckPage.screenshot({path:shot('admin-alternating-rows.png'),fullPage:true});
         await followupMenu.locator('.teacher-create-menu summary').click();
         await followupMenu.locator('.teacher-create-menu').getByRole('link',{name:'Quiz',exact:true}).click();
         assert.equal(new URL(navCheckPage.url()).pathname,'/admin/create.php');

@@ -81,7 +81,7 @@ function classroomKindLabel(string $kind): string {
 // Gemensam tabell för båda vyerna. $label avgör vad första kolumnen heter och
 // vad varje rad pekar på: elevens namn i klassvyn, uppgiftens namn i elevvyn.
 function classroomPracticeTable(string $first, array $rows): void {
-    echo '<div class="table-wrap"><table class="striped-results"><thead><tr><th data-sort="text">'.classroomEscape($first).'</th><th data-sort="text">Status</th><th data-sort="number">Senaste försöket</th><th data-sort="number">Försök</th><th data-sort="date">Senast övat</th></tr></thead><tbody>';
+    echo '<div class="table-wrap"><table><thead><tr><th data-sort="text">'.classroomEscape($first).'</th><th data-sort="text">Status</th><th data-sort="number">Senaste försöket</th><th data-sort="number">Försök</th><th data-sort="date">Senast övat</th></tr></thead><tbody>';
     foreach ($rows as $row) {
         echo '<tr><td>'.$row['first'].'</td><td>'.classroomEscape($row['status']).'</td><td>'.classroomEscape($row['effort']).'</td><td>'.($row['tries']===null ? '—' : (int)$row['tries']).'</td><td>'.classroomEscape($row['when'] ?? '—').'</td></tr>';
         // Färdig HTML, redan escapad av den som byggde den. Tom sträng ger ingen rad.

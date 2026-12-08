@@ -22,6 +22,8 @@ Simon har provat en lärstig med en elev vid ett tillfälle. Enligt Simon gick d
 
 - **Sorterbara lärstigsresultat.** Rubrikerna Lärstig, Status och Felsvar växlar sorteringsriktning. Felsvar sorteras efter antalet olika frågor med sparade felsvar. Ett syntetiskt Chromium-prov kontrollerar att sorteringen håller rätt rader och deras utfällda felsvar samman.
 
+- **Radton i lärarens listor.** Lärstigslistan och resultattabellerna använder samma diskreta ton på varannan rad som övriga lärarvyer. Bibliotekets filtrering räknar bara synliga rader när tonen växlar.
+
 - **Filmdialog och lärstigslista.** Elevvyn har en tätare filmdialog med mörkare bakgrund och ett stängkryss med 44 × 44 px träffyta. Titlar i lärstigslistan har vikt 500. PHP-syntax och det syntetiska Chromium-provet för Lärstig passerade. Filmöppning, stängning och återställt fokus kontrollerades med simulerad Drive-film. Fysisk iPad och driftsättning av dessa två ändringar återstår.
 
 - **Valfri syftessida.** Under **Lägg till → Sida: Syfte** kan läraren kombinera text, bild och film före Lektionsmål. Eleven ser innehållet på samma sida under **Varför lära sig det här?**. PHP-provet gick igenom alla sju kombinationer. Det syntetiska Chromium-provet verifierade sparning, återöppning, filmruta med simulerad Drive-resurs, navigering fram och tillbaka samt en syftessida med bara film. Elevvyn granskades visuellt i bred och smal vy. `npm test` passerade. GitHub Actions slutförde verifiering och SFTP-leverans av `3043720` den 6 december i [körning 47654333372](https://github.com/ximonse/quiz-app/actions/runs/47654333372). Fysisk iPad återstår.
