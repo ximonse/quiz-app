@@ -22,7 +22,7 @@ Simon har provat en lärstig med en elev vid ett tillfälle. Enligt Simon gick d
 
 - **Sorterbara lärstigsresultat.** Rubrikerna Lärstig, Status och Felsvar växlar sorteringsriktning. Felsvar sorteras efter antalet olika frågor med sparade felsvar. Ett syntetiskt Chromium-prov kontrollerar att sorteringen håller rätt rader och deras utfällda felsvar samman.
 
-- **Radton i lärarens listor.** Lärstigslistan och resultattabellerna använder samma diskreta ton på varannan rad som övriga lärarvyer. Bibliotekets filtrering räknar bara synliga rader när tonen växlar.
+- **Radton i lärarens listor.** Lärstigslistan och resultattabellerna använder samma diskreta ton på varannan rad som övriga lärarvyer. Första synliga raden får den mörkare tonen även efter sortering och filtrering.
 
 - **Filmdialog och lärstigslista.** Elevvyn har en tätare filmdialog med mörkare bakgrund och ett stängkryss med 44 × 44 px träffyta. Titlar i lärstigslistan har vikt 500. PHP-syntax och det syntetiska Chromium-provet för Lärstig passerade. Filmöppning, stängning och återställt fokus kontrollerades med simulerad Drive-film. Fysisk iPad och driftsättning av dessa två ändringar återstår.
 

@@ -184,7 +184,7 @@ async function preview(page) {
         rows.map(row => getComputedStyle(row).backgroundColor));
     const initialTones = await libraryTones();
     assert.ok(initialTones.length > 2);
-    assert.deepEqual(initialTones.slice(0,3),['rgb(255, 255, 255)','rgb(246, 243, 237)','rgb(255, 255, 255)']);
+    assert.deepEqual(initialTones.slice(0,3),['rgb(246, 243, 237)','rgb(255, 255, 255)','rgb(246, 243, 237)']);
     await teacher.screenshot({path:shot('larstig-admin-library.png')});
     await teacher.setViewportSize({width:390,height:844});
     assert.equal(await teacher.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
@@ -236,7 +236,7 @@ async function preview(page) {
             bordered:getComputedStyle(row.cells[0]).borderBottomWidth !== '0px',
             tinted:getComputedStyle(row).backgroundColor === 'rgb(246, 243, 237)'
         })));
-        assert.deepEqual(tableStyles,[{bordered:false,tinted:false},{bordered:false,tinted:true},{bordered:false,tinted:false}]);
+        assert.deepEqual(tableStyles,[{bordered:false,tinted:true},{bordered:false,tinted:false},{bordered:false,tinted:true}]);
         await navCheckPage.screenshot({path:shot('admin-alternating-rows.png'),fullPage:true});
         await followupMenu.locator('.teacher-create-menu summary').click();
         await followupMenu.locator('.teacher-create-menu').getByRole('link',{name:'Quiz',exact:true}).click();

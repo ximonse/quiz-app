@@ -397,14 +397,14 @@ th[data-sort][aria-sort="descending"] > button::after,.library-column[data-direc
 .classroom:has(.teacher-main-nav) tr.detail td{
   border-block-end:0;
 }
-:is(body:has(.teacher-main-nav),body.admin-profile) table > tbody > tr:nth-child(even of :not(.detail,[hidden])),
-:is(body:has(.teacher-main-nav),body.admin-profile) table > tbody > tr:nth-child(even of :not(.detail,[hidden])) + tr.detail{
+:is(body:has(.teacher-main-nav),body.admin-profile) table > tbody > tr:nth-child(odd of :not(.detail,[hidden])),
+:is(body:has(.teacher-main-nav),body.admin-profile) table > tbody > tr:nth-child(odd of :not(.detail,[hidden])) + tr.detail{
   background-color:var(--admin-alternate-row);
 }
 .striped-list > :is(article,details,div,li,p,section){
   border:0;background-color:var(--admin-paper);
 }
-.striped-list > :is(article,details,div,li,p,section):where(:nth-child(even of :not([hidden]))){
+.striped-list > :is(article,details,div,li,p,section):where(:nth-child(odd of :not([hidden]))){
   background-color:var(--admin-alternate-row);
 }
 @media (max-width:660px) {
