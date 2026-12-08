@@ -33,13 +33,15 @@ function libraryAssign(string $teacher, array $post): array {
             $recipient=explode(':',$selection,2);
             if (count($recipient)!==2) throw new DomainException('Välj en giltig mottagare.');
             [$type,$id]=$recipient;
-            if ($fromDialog && $kind==='quiz' && in_array($type,['classes','groups'],true)) {
+            if ($fromDialog && $kind==='quiz' && in_array($type,['classes','groups','students'],true)) {
                 $existing=array_filter($data['assignments'] ?? [],static fn($assignment)=>
                     $assignment['teacher_id']===$teacher && $assignment['kind']===$kind &&
                     $assignment['content_id']===$contentId && $assignment['target_type']===$type && $assignment['target_id']===$id);
                 if ($existing) {
                     if (!classroomContent(reset($existing))) throw new DomainException('Innehållet måste vara publicerat.');
-                    $names[]=['name'=>classroomOwned($data,$type,$id,$teacher)['name'],'id'=>reset($existing)['id']];
+                    $target=classroomOwned($data,$type,$id,$teacher);
+                    if ($type==='students' && empty($target['active'])) throw new DomainException('Välj en aktiv elev.');
+                    $names[]=['name'=>$target['name'],'id'=>reset($existing)['id']];
                     continue;
                 }
             }
@@ -104,9 +106,9 @@ function libraryDialogs(array $targets): void {
         <input type="search" id="share-query" class="w-full px-2.5 py-1.5 rounded-lg border border-sand-300" placeholder="Sök på namn" autocomplete="off">
         <div class="share-tabs" role="group" aria-label="Mottagartyp">
             <button type="button" class="share-tab" data-target-filter="">Alla</button>
-            <button type="button" data-target-filter="classes">Klasser</button>
-            <button type="button" data-target-filter="groups">Grupper</button>
-            <button type="button" data-target-filter="students">Enskilda elever</button>
+            <button type="button" class="share-tab" data-target-filter="classes">Klasser</button>
+            <button type="button" class="share-tab" data-target-filter="groups">Grupper</button>
+            <button type="button" class="share-tab" data-target-filter="students">Enskilda elever</button>
         </div>
         <div class="library-targets share-list">
             <?php foreach ($targets as $id=>$target): ?>

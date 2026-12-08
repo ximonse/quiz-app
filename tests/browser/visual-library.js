@@ -27,6 +27,7 @@ async function submit(page,name,scope=page) {
 }
 async function pupil(browser,code,url) {
     const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true});
+    page.setDefaultTimeout(7500);
     await page.goto(url);
     await page.getByLabel('Dina tre ord').fill(code);
     await page.getByLabel('PIN, fyra siffror').fill('4321');
@@ -40,7 +41,8 @@ async function pupil(browser,code,url) {
     fs.writeFileSync(classroomFile,JSON.stringify({
         classes:{c1:{id:'c1',teacher_id:'t1',name:'6A'},c2:{id:'c2',teacher_id:'other',name:'7A'}},
         students:{p1:pupilRow('p1','t1','Alex Lind','blå ek vind','c1'),p2:pupilRow('p2','t1','Kim Berg','röd bok is','c1'),
-            p3:pupilRow('p3','other','Skyddad Elev','gron gran sol','c2')},groups:{},assignments:{},attempts:{}
+            p3:pupilRow('p3','other','Skyddad Elev','gron gran sol','c2'),
+            p4:{...pupilRow('p4','t1','Inaktiv Elev','gul asp rot','c1'),active:false}},groups:{},assignments:{},attempts:{}
     }));
     const quizFile=path.join(fixture.dir,'data','quizzes.json');
     const quizzes=JSON.parse(fs.readFileSync(quizFile,'utf8'));
@@ -62,8 +64,33 @@ async function pupil(browser,code,url) {
         await submit(page,'Publicera quizet och välj mottagare');
         const quizShare=page.getByRole('dialog',{name:'Nytt vattenquiz'});
         await quizShare.waitFor();
-        assert.equal(await quizShare.getByRole('button',{name:'Enskilda elever'}).count(),0);
-        await quizShare.getByRole('button',{name:'Avbryt'}).click();
+        await quizShare.getByRole('button',{name:'Enskilda elever'}).click();
+        assert.equal(await quizShare.getByRole('checkbox').count(),2);
+        const quizCsrf=await quizShare.locator('input[name=csrf_token]').inputValue();
+        for (const [target,message] of [['students:p3','Objektet hittades inte.'],['students:p4','Välj en aktiv elev.']]) {
+            const form=new FormData();
+            for (const [key,value] of Object.entries({csrf_token:quizCsrf,action:'assign',content:'quiz:visual_draft'})) form.set(key,value);
+            form.append('targets[]','students:p1');
+            form.append('targets[]',target);
+            const rejected=await page.request.post(fixture.base+'/admin/dashboard.php',{multipart:form});
+            assert.ok((await rejected.text()).includes(message));
+            assert.equal(Object.keys(readClassroom().assignments).length,0);
+        }
+        await quizShare.getByRole('searchbox').fill('Alex');
+        await quizShare.getByRole('checkbox',{name:/Alex Lind/}).check();
+        await page.screenshot({path:shot('visual-quiz-share-ipad.png')});
+        await submit(page,'Dela',quizShare);
+        const [quizAssignment]=Object.values(readClassroom().assignments);
+        assert.equal(quizAssignment.target_type,'students');
+        assert.equal(quizAssignment.target_id,'p1');
+        assert.equal(quizAssignment.content_id,'visual_draft');
+        const quizFollowup=await quiz.getByRole('link',{name:'Följ upp Elev Alex Lind'}).getAttribute('href');
+        assert.equal(quizFollowup,'followup.php?assignment='+quizAssignment.id);
+        await quiz.getByRole('button',{name:'Dela igen',exact:true}).click();
+        const alreadyAssigned=quizShare.getByRole('checkbox',{name:/Alex Lind.*Redan utdelad/});
+        await alreadyAssigned.check();
+        await submit(page,'Dela igen',quizShare);
+        assert.deepEqual(Object.keys(readClassroom().assignments),[quizAssignment.id]);
 
         await page.goto(fixture.base+'/admin/larstig.php?new=1');
         const raw=page.locator('#trail-json');
@@ -142,7 +169,7 @@ async function pupil(browser,code,url) {
             multipart:{csrf_token:csrf,action:'assign',content:'trail:'+id,'targets[]':'students:p3'}
         });
         assert.ok((await forbidden.text()).includes('Objektet hittades inte.'));
-        const records=Object.values(readClassroom().assignments);
+        const records=Object.values(readClassroom().assignments).filter(assignment=>assignment.kind==='trail');
         assert.equal(records.length,1);
         assert.equal(records[0].target_type,'students');
         assert.equal(records[0].target_id,'p1');
@@ -173,11 +200,27 @@ async function pupil(browser,code,url) {
         assert.match(alex.url(),/play\/larstig\.php\?id=/);
         await alex.getByRole('link',{name:'Hem',exact:true}).click();
         await alex.getByRole('heading',{name:'Vattnets väg'}).waitFor();
+        const assignedQuiz=alex.locator('#assignments li').filter({has:alex.getByRole('heading',{name:'Nytt vattenquiz',exact:true})});
+        const startQuiz=await assignedQuiz.getByRole('link').getAttribute('href');
+        assert.equal(startQuiz,'open.php?assignment='+quizAssignment.id);
+        await assignedQuiz.getByRole('link').click();
+        await alex.waitForURL(/\/play\/quiz\.php/);
+        const [activity]=await Promise.all([
+            alex.waitForResponse(response=>new URL(response.url()).pathname==='/api/classroom-activity.php'),
+            alex.getByRole('button',{name:'Växter gör socker av ljus',exact:true}).click()
+        ]);
+        assert.equal(activity.status(),200);
+        await alex.getByText('Resultatet är sparat.',{exact:true}).waitFor();
+        await alex.goto(fixture.base+'/student/');
+        assert.match(await assignedQuiz.locator('.status').textContent(),/^Klart/);
         await alex.screenshot({path:shot('visual-pupil-home-mobile.png')});
         await qr.getByRole('button',{name:'Stäng'}).click();
         await page.screenshot({path:shot('visual-library-ipad.png')});
         const kim=await pupil(browser,'Röd Bok Is',fixture.base+'/student/');
         assert.equal(await kim.getByRole('heading',{name:'Vattnets väg'}).count(),0);
+        assert.equal(await kim.getByRole('heading',{name:'Nytt vattenquiz',exact:true}).count(),0);
+        const unavailable=await kim.request.get(fixture.base+'/student/'+startQuiz);
+        assert.equal(unavailable.status(),403);
         await page.setViewportSize({width:390,height:844});
         await row.getByRole('button',{name:'Dela igen',exact:true}).click();
         await page.getByRole('dialog',{name:'Vattnets väg'}).getByRole('button',{name:'Enskilda elever'}).click();
@@ -187,7 +230,7 @@ async function pupil(browser,code,url) {
         assert.equal(await controls.locator('#share-count').textContent(),'2 valda');
         assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),true);
         await submit(page,'Dela igen',controls);
-        assert.equal(Object.keys(readClassroom().assignments).length,2);
+        assert.equal(Object.keys(readClassroom().assignments).length,3);
         await alex.reload();
         assert.equal(await alex.getByRole('heading',{name:'Vattnets väg'}).count(),1);
         await kim.reload();
