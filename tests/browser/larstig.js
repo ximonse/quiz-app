@@ -849,6 +849,16 @@ async function preview(page) {
     const archivedResult = results.getByRole('row').filter({hasText:extended.title});
     await archivedResult.locator('summary').click();
     assert.equal((await archivedResult.locator('.wrong-list').textContent()).match(/slutrepetition/g).length,4);
+    const trailTitleSort = results.getByRole('button',{name:'Lärstig',exact:true});
+    await trailTitleSort.click();
+    assert.deepEqual(await results.locator('tbody tr td:first-child').allTextContents(),[sample.title, extended.title]);
+    await trailTitleSort.click();
+    assert.deepEqual(await results.locator('tbody tr td:first-child').allTextContents(),[extended.title, sample.title]);
+    const trailErrorsSort = results.getByRole('button',{name:'Felsvar',exact:true});
+    await trailErrorsSort.click();
+    assert.equal(await trailErrorsSort.locator('..').getAttribute('aria-sort'),'descending');
+    assert.equal(await archivedResult.locator('td:last-child').getAttribute('data-sort-value'),'1');
+    assert.equal(await archivedResult.locator('.wrong-list').isVisible(),true);
     await results.screenshot({path:shot('larstig-pupil-results.png')});
     await resultsPage.goto(fixture.base + '/admin/pupil.php?id=two');
     await results.getByText('Inga sparade svar ännu.').waitFor();

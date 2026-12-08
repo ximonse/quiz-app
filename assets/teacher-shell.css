@@ -383,6 +383,9 @@ th[data-sort] button.teacher-sort-heading, .library-sort-heading {
 .library-sort-heading {font-weight:600}
 th[data-sort][aria-sort="ascending"] > button::after,.library-column[data-direction="asc"] > button::after {content:" ↑"}
 th[data-sort][aria-sort="descending"] > button::after,.library-column[data-direction="desc"] > button::after {content:" ↓"}
+.quiz-result-table{width:100%;border-collapse:collapse;font-size:.875rem}
+.quiz-result-table :is(th,td){padding:4px 8px;text-align:left;border-bottom:1px solid var(--border)}
+.quiz-result-table th{font-weight:600}
 @media (max-width:660px) {
   .teacher-main-nav .teacher-brand {display:none}
   .teacher-main-nav[aria-label] {column-gap:5px;padding-inline:5px}
