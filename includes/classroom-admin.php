@@ -35,15 +35,15 @@ function classroomRemovePupil(array &$data, string $id): void {
     $data['students'][$id]['active']=false;
     foreach ($data['groups'] ?? [] as $gid=>$group) $data['groups'][$gid]['students']=array_values(array_diff($group['students'],[$id]));
 }
-// Dela ut quiz, flashcards eller en kortlek till en klass eller grupp.
-// Learning trails can only be assigned to classes in the teacher view.
+// The teacher library also supports individual recipients for quizzes and trails.
 // Samma regler för läraren i appen och för AI över MCP: ägarskap kontrolleras,
 // innehållet måste vara publicerat och tillgängligt för elever, och $source
 // skrivs på uppgiften så läraren ser vad en AI delat ut. Material (PDF) går
 // inte via den här vägen — uppladdningen hanteras bara i appen.
 function classroomAssign(array &$data, string $teacher, string $targetType, string $targetId, string $kind, string $contentId, string $source): array {
     $targetTypes=$kind==='trail' ? ['classes','students'] : ['classes','groups'];
-    if (!in_array($targetType,$targetTypes,true)) throw new DomainException($kind==='trail' ? 'Välj en klass eller en elev.' : 'Välj klass eller grupp.');
+    if ($kind==='quiz' && $source==='teacher') $targetTypes[]='students';
+    if (!in_array($targetType,$targetTypes,true)) throw new DomainException('Välj en giltig mottagare.');
     if (!in_array($kind,['quiz','cards','deck','trail'],true)) {
         throw new DomainException('Välj innehåll.');
     }

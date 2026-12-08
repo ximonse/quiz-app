@@ -29,7 +29,7 @@
     }
     function openShare(row, button) {
         const previous = new Set(JSON.parse(row.dataset.assigned));
-        allowed = row.dataset.kind === 'trail' ? ['classes','students'] : ['classes','groups'];
+        allowed = row.dataset.kind === 'trail' ? ['classes','students'] : ['classes','groups','students'];
         activeFilter = '';
         query.value = '';
         for (const recipient of recipients) {
