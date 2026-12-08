@@ -103,7 +103,7 @@ if ($assignment) {
 <optgroup label="Grupper"><?php foreach ($groups as $gid=>$g): ?><option value="groups:<?= classroomEscape($gid) ?>" <?= $selected==='groups:'.$gid?'selected':'' ?>><?= classroomEscape($g['name']) ?></option><?php endforeach; ?></optgroup>
 </select><button class="workflow-primary">Visa</button></form>
 <p class="muted">Klart räknas över de <?= count($assignments) ?> <?= count($assignments)===1?'utdelning':'utdelningar' ?> som når gruppen. Repetitionen samlar kort från dina fakta- och glosquiz som är publicerade och utdelade, när eleven övat på dem inloggad.</p>
-<div class="table-wrap"><table><thead><tr><th data-sort="text">Elev</th><th data-sort="number">Klart</th><th data-sort="date">Senast övat</th><th data-sort="number">Repetition att göra</th><th data-sort="text">Svagast just nu</th></tr></thead><tbody>
+<div class="table-wrap"><table class="striped-results"><thead><tr><th data-sort="text">Elev</th><th data-sort="number">Klart</th><th data-sort="date">Senast övat</th><th data-sort="number">Repetition att göra</th><th data-sort="text">Svagast just nu</th></tr></thead><tbody>
 <?php foreach ($rows as $sid=>$row): ?>
 <tr>
 <td><a href="pupil.php?id=<?= classroomEscape(urlencode($sid)) ?>"><?= classroomEscape($row['name']) ?></a></td>

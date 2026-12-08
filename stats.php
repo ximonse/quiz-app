@@ -523,7 +523,7 @@ if (isset($quiz_stats['attempts']) && is_array($quiz_stats['attempts'])) {
                     <p class="text-gray-500 text-center py-4">Inga försök ännu</p>
                 <?php else: ?>
                     <div class="overflow-x-auto">
-                        <table class="w-full" id="attempts-table" data-sort-select="sort-attempts">
+                        <table class="w-full striped-results" id="attempts-table" data-sort-select="sort-attempts">
                             <thead class="bg-gray-50">
                                 <tr>
                                     <th class="px-4 py-3 text-left text-sm font-medium text-gray-700" data-sort="text" data-sort-key="name">Elev</th>
@@ -533,7 +533,7 @@ if (isset($quiz_stats['attempts']) && is_array($quiz_stats['attempts'])) {
                                     <th class="px-4 py-3 text-left text-sm font-medium text-gray-700" data-sort="number" data-sort-key="errors">Antal fel</th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-gray-200">
+                            <tbody>
                                 <?php
                                 $attempts = isset($quiz_stats['attempts']) && is_array($quiz_stats['attempts'])
                                     ? array_reverse($quiz_stats['attempts'])
@@ -615,11 +615,7 @@ if (isset($quiz_stats['attempts']) && is_array($quiz_stats['attempts'])) {
                 const matchStudent = !studentFilter || student === studentFilter;
                 const matchStatus = !statusFilter || status === statusFilter;
 
-                if (matchStudent && matchStatus) {
-                    row.style.display = '';
-                } else {
-                    row.style.display = 'none';
-                }
+                row.hidden = !(matchStudent && matchStatus);
             });
         }
 
