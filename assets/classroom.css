@@ -45,6 +45,12 @@ body.classroom{margin:0;font:16px/1.5 system-ui,sans-serif;color:#1f2937;backgro
 .classroom tr.detail>td>details[open]{margin-bottom:4px}
 .classroom .wrong-list{margin:8px 0 4px;padding-left:20px}
 .classroom .wrong-list li{margin-bottom:8px}
+.classroom #trail-results td>details{margin:0}
+.classroom .trail-result-image{width:auto;height:auto;max-width:96px;max-height:72px;vertical-align:middle}
+.classroom .trail-result-hotspot{display:inline-block;position:relative;vertical-align:middle}
+.classroom .trail-result-hotspot img{display:block;max-width:160px;max-height:120px}
+.classroom .trail-result-hotspot>svg{position:absolute;inset:0;width:100%;height:100%}
+.classroom .trail-result-hotspot :is(polygon,ellipse,rect){fill:#60a5fa66;stroke:#1e3a8a;stroke-width:2px;vector-effect:non-scaling-stroke}
 /* Sidspecifik genväg direkt under den gemensamma headern. */
 .classroom .shortcut{margin:-8px 0 16px;font-size:14px}
 /* Uppföljning: markera bara det som faktiskt ligger efter. */
