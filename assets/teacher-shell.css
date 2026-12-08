@@ -125,7 +125,7 @@ body.teacher-workflow{background:#f3f5f8;color:#1f2937;font:16px/1.45 system-ui,
 .teacher-workflow .workflow-receipt{display:flex;align-items:center;gap:2px 12px;flex-wrap:wrap}
 .teacher-workflow .workflow-footer{justify-content:flex-end}
 .teacher-workflow .workflow-assignments{list-style:none;margin:0;padding:0}
-.teacher-workflow .workflow-assignments li{display:flex;gap:3px 12px;flex-wrap:wrap;padding:5px 0;border-top:1px solid #e0e5ed}
+.teacher-workflow .workflow-assignments li{display:flex;gap:3px 12px;flex-wrap:wrap;padding:5px 0}
 .teacher-workflow .workflow-assignments a{font-weight:600}
 .teacher-workflow .workflow-panel :focus-visible{outline:2px solid #2156ad;outline-offset:2px}
 @media(max-width:700px){
@@ -251,6 +251,7 @@ body.teacher-content-design {
 :is(body:has(.teacher-main-nav),body.admin-profile) {
   --admin-bg:#f4f1ea;
   --admin-paper:#fff;
+  --admin-alternate-row:#f6f3ed;
   --admin-ink:#1c1917;
   --admin-muted:#51493f;
   --admin-line:#ded8cc;
@@ -277,6 +278,9 @@ body.teacher-content-design {
 :is(body:has(.teacher-main-nav),body.admin-profile) th[data-sort] {font-weight:600}
 body:has(.teacher-main-nav) :is(.panel,.workflow-panel,.trail-panel,.question-card) {
   background:var(--admin-paper);border-color:var(--admin-line);box-shadow:var(--admin-shadow);
+}
+body:has(.teacher-main-nav) :is(.panel,.workflow-panel,.trail-panel,.question-card,.teacher-module) {
+  border-inline-width:0;
 }
 body.teacher-content-design:has(.teacher-main-nav) {
   --content-primary:var(--admin-accent);--content-primary-hover:var(--admin-accent-hover);
@@ -383,6 +387,26 @@ th[data-sort] button.teacher-sort-heading, .library-sort-heading {
 .library-sort-heading {font-weight:600}
 th[data-sort][aria-sort="ascending"] > button::after,.library-column[data-direction="asc"] > button::after {content:" ↑"}
 th[data-sort][aria-sort="descending"] > button::after,.library-column[data-direction="desc"] > button::after {content:" ↓"}
+.quiz-result-table{width:100%;border-collapse:collapse;font-size:.875rem}
+.quiz-result-table :is(th,td){padding:4px 8px;text-align:left}
+.quiz-result-table th{font-weight:600}
+:is(body:has(.teacher-main-nav),body.admin-profile) table{
+  background-color:var(--admin-paper);
+}
+:is(body:has(.teacher-main-nav),body.admin-profile) table > :is(thead,tbody) > tr > :is(th,td),
+.classroom:has(.teacher-main-nav) tr.detail td{
+  border-block-end:0;
+}
+:is(body:has(.teacher-main-nav),body.admin-profile) table > tbody > tr:nth-child(odd of :not(.detail,[hidden])),
+:is(body:has(.teacher-main-nav),body.admin-profile) table > tbody > tr:nth-child(odd of :not(.detail,[hidden])) + tr.detail{
+  background-color:var(--admin-alternate-row);
+}
+.striped-list > :is(article,details,div,li,p,section){
+  border:0;background-color:var(--admin-paper);
+}
+.striped-list > :is(article,details,div,li,p,section):where(:nth-child(odd of :not([hidden]))){
+  background-color:var(--admin-alternate-row);
+}
 @media (max-width:660px) {
   .teacher-main-nav .teacher-brand {display:none}
   .teacher-main-nav[aria-label] {column-gap:5px;padding-inline:5px}

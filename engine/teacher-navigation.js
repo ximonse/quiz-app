@@ -18,6 +18,8 @@ const tableCollator = new Intl.Collator('sv', {numeric: true, sensitivity: 'base
 for (const table of document.querySelectorAll('table:has(thead th[data-sort])')) {
     const body = table.tBodies[0];
     if (!body) continue;
+    const sortSelect = document.getElementById(table.dataset.sortSelect ?? '');
+    const selectSorts = new Map();
 
     for (const heading of table.tHead.querySelectorAll('th[data-sort]')) {
         const column = heading.cellIndex;
@@ -29,9 +31,7 @@ for (const table of document.querySelectorAll('table:has(thead th[data-sort])'))
         control.textContent = label;
         control.setAttribute('aria-label', label);
         heading.replaceChildren(control);
-        control.addEventListener('click', () => {
-            const previous = heading.getAttribute('aria-sort');
-            const descending = previous ? previous === 'ascending' : type !== 'text';
+        function sortRows(descending) {
             for (const other of table.tHead.querySelectorAll('[aria-sort]')) other.removeAttribute('aria-sort');
             heading.setAttribute('aria-sort', descending ? 'descending' : 'ascending');
 
@@ -56,6 +56,22 @@ for (const table of document.querySelectorAll('table:has(thead th[data-sort])'))
                 return descending ? -comparison : comparison;
             });
             for (const group of groups) body.append(...group.rows);
+        }
+        const key = heading.dataset.sortKey;
+        if (sortSelect && key) {
+            selectSorts.set(key+'-asc', () => sortRows(false));
+            selectSorts.set(key+'-desc', () => sortRows(true));
+        }
+        control.addEventListener('click', () => {
+            const previous = heading.getAttribute('aria-sort');
+            const descending = previous ? previous === 'ascending' : type !== 'text';
+            sortRows(descending);
+            if (sortSelect && key) sortSelect.value = key+(descending ? '-desc' : '-asc');
         });
+    }
+    if (sortSelect) {
+        const applySelection = () => selectSorts.get(sortSelect.value)?.();
+        sortSelect.addEventListener('change', applySelection);
+        applySelection();
     }
 }

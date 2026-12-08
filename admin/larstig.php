@@ -197,7 +197,7 @@ if ($row && $row['published'] && !$row['archived']) {
                 <option value="theme">Tema</option>
             </select></div>
         </div>
-        <div id="trail-list-items">
+        <div id="trail-list-items" class="striped-list">
         <?php foreach ($trails ?? [] as $trail):
             $entry = json_decode($trail['draft'], true);
             [$state, $status] = trailAdminStatus($trail, 'Utkast');

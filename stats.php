@@ -179,6 +179,7 @@ if (isset($quiz_stats['attempts']) && is_array($quiz_stats['attempts'])) {
     <title>Statistik - <?= htmlspecialchars($quiz['title'] ?? ($is_flashcard ? 'Flashcard-deck' : 'Quiz')) ?></title>
     <link rel="stylesheet" href="assets/vendor/tailwind-3.4.19.css">
     <link rel="stylesheet" href="assets/teacher-shell.css?v=<?= filemtime(__DIR__.'/assets/teacher-shell.css') ?>">
+    <script defer src="engine/teacher-navigation.js?v=<?= filemtime(__DIR__.'/engine/teacher-navigation.js') ?>"></script>
 </head>
 <body class="admin-profile bg-gradient-to-br from-blue-50 to-purple-50 min-h-screen p-4">
     <div class="max-w-6xl mx-auto">
@@ -501,14 +502,18 @@ if (isset($quiz_stats['attempts']) && is_array($quiz_stats['attempts'])) {
                             </select>
                         </div>
                         <div>
-                            <label class="block text-xs font-medium text-gray-700 mb-1">Sortera</label>
-                            <select id="sort-attempts" onchange="sortAttempts()" class="w-full px-3 py-2 border border-gray-300 rounded text-sm">
+                            <label for="sort-attempts" class="block text-xs font-medium text-gray-700 mb-1">Sortera</label>
+                            <select id="sort-attempts" class="w-full px-3 py-2 border border-gray-300 rounded text-sm">
                                 <option value="date-desc">Senaste först</option>
                                 <option value="date-asc">Äldsta först</option>
                                 <option value="errors-asc">Minst fel först</option>
                                 <option value="errors-desc">Flest fel först</option>
                                 <option value="time-asc">Snabbast först</option>
                                 <option value="time-desc">Långsammast först</option>
+                                <option value="name-asc">Elev A–Ö</option>
+                                <option value="name-desc">Elev Ö–A</option>
+                                <option value="status-asc">Ej klara först</option>
+                                <option value="status-desc">Klara först</option>
                             </select>
                         </div>
                     </div>
@@ -518,39 +523,37 @@ if (isset($quiz_stats['attempts']) && is_array($quiz_stats['attempts'])) {
                     <p class="text-gray-500 text-center py-4">Inga försök ännu</p>
                 <?php else: ?>
                     <div class="overflow-x-auto">
-                        <table class="w-full" id="attempts-table">
+                        <table class="w-full" id="attempts-table" data-sort-select="sort-attempts">
                             <thead class="bg-gray-50">
                                 <tr>
-                                    <th class="px-4 py-3 text-left text-sm font-medium text-gray-700">Elev</th>
-                                    <th class="px-4 py-3 text-left text-sm font-medium text-gray-700">Tidpunkt</th>
-                                    <th class="px-4 py-3 text-left text-sm font-medium text-gray-700">Status</th>
-                                    <th class="px-4 py-3 text-left text-sm font-medium text-gray-700">Tid</th>
-                                    <th class="px-4 py-3 text-left text-sm font-medium text-gray-700">Antal fel</th>
+                                    <th class="px-4 py-3 text-left text-sm font-medium text-gray-700" data-sort="text" data-sort-key="name">Elev</th>
+                                    <th class="px-4 py-3 text-left text-sm font-medium text-gray-700" data-sort="number" data-sort-key="date">Tidpunkt</th>
+                                    <th class="px-4 py-3 text-left text-sm font-medium text-gray-700" data-sort="text" data-sort-key="status">Status</th>
+                                    <th class="px-4 py-3 text-left text-sm font-medium text-gray-700" data-sort="number" data-sort-key="time">Tid</th>
+                                    <th class="px-4 py-3 text-left text-sm font-medium text-gray-700" data-sort="number" data-sort-key="errors">Antal fel</th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-gray-200">
+                            <tbody>
                                 <?php
                                 $attempts = isset($quiz_stats['attempts']) && is_array($quiz_stats['attempts'])
                                     ? array_reverse($quiz_stats['attempts'])
                                     : [];
-                                foreach ($attempts as $index => $attempt):
+                                foreach ($attempts as $attempt):
+                                    $stamp = empty($attempt['timestamp']) ? false : strtotime($attempt['timestamp']);
                                 ?>
                                     <tr class="attempt-row"
                                         data-student="<?= htmlspecialchars($attempt['student_name'] ?? 'Okänd') ?>"
-                                        data-status="<?= isset($attempt['completed']) && $attempt['completed'] ? 'completed' : 'incomplete' ?>"
-                                        data-timestamp="<?= strtotime($attempt['timestamp'] ?? 'now') ?>"
-                                        data-errors="<?= $attempt['errors'] ?? 0 ?>"
-                                        data-time="<?= $attempt['time_seconds'] ?? 0 ?>">
+                                        data-status="<?= isset($attempt['completed']) && $attempt['completed'] ? 'completed' : 'incomplete' ?>">
                                         <td class="px-4 py-3 text-sm font-medium"><?= htmlspecialchars($attempt['student_name'] ?? 'Okänd') ?></td>
-                                        <td class="px-4 py-3 text-sm"><?= isset($attempt['timestamp']) ? date('Y-m-d H:i', strtotime($attempt['timestamp'])) : '-' ?></td>
-                                        <td class="px-4 py-3">
+                                        <td class="px-4 py-3 text-sm" data-sort-value="<?= $stamp === false ? '' : $stamp ?>"><?= $stamp === false ? '-' : date('Y-m-d H:i', $stamp) ?></td>
+                                        <td class="px-4 py-3" data-sort-value="<?= !empty($attempt['completed']) ? 'Klarat' : 'Ej klart' ?>">
                                             <?php if (isset($attempt['completed']) && $attempt['completed']): ?>
                                                 <span class="bg-green-100 text-green-800 px-2 py-1 rounded text-sm">✅ Klarat</span>
                                             <?php else: ?>
                                                 <span class="bg-gray-100 text-gray-800 px-2 py-1 rounded text-sm">⏸️ Ej klart</span>
                                             <?php endif; ?>
                                         </td>
-                                        <td class="px-4 py-3 text-sm"><?= formatTime($attempt['time_seconds'] ?? 0) ?></td>
+                                        <td class="px-4 py-3 text-sm" data-sort-value="<?= (int)($attempt['time_seconds'] ?? 0) ?>"><?= formatTime($attempt['time_seconds'] ?? 0) ?></td>
                                         <td class="px-4 py-3 text-sm font-bold <?= ($attempt['errors'] ?? 0) == 0 ? 'text-green-600' : 'text-red-600' ?>">
                                             <?= $attempt['errors'] ?? 0 ?>
                                         </td>
@@ -612,40 +615,10 @@ if (isset($quiz_stats['attempts']) && is_array($quiz_stats['attempts'])) {
                 const matchStudent = !studentFilter || student === studentFilter;
                 const matchStatus = !statusFilter || status === statusFilter;
 
-                if (matchStudent && matchStatus) {
-                    row.style.display = '';
-                } else {
-                    row.style.display = 'none';
-                }
+                row.hidden = !(matchStudent && matchStatus);
             });
         }
 
-        function sortAttempts() {
-            const sortBy = document.getElementById('sort-attempts').value;
-            const tbody = document.querySelector('#attempts-table tbody');
-            const rows = Array.from(tbody.querySelectorAll('.attempt-row'));
-
-            rows.sort((a, b) => {
-                switch(sortBy) {
-                    case 'date-desc':
-                        return parseInt(b.dataset.timestamp) - parseInt(a.dataset.timestamp);
-                    case 'date-asc':
-                        return parseInt(a.dataset.timestamp) - parseInt(b.dataset.timestamp);
-                    case 'errors-asc':
-                        return parseInt(a.dataset.errors) - parseInt(b.dataset.errors);
-                    case 'errors-desc':
-                        return parseInt(b.dataset.errors) - parseInt(a.dataset.errors);
-                    case 'time-asc':
-                        return parseInt(a.dataset.time) - parseInt(b.dataset.time);
-                    case 'time-desc':
-                        return parseInt(b.dataset.time) - parseInt(a.dataset.time);
-                    default:
-                        return 0;
-                }
-            });
-
-            rows.forEach(row => tbody.appendChild(row));
-        }
     </script>
 </body>
 </html>

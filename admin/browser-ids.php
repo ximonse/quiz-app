@@ -28,9 +28,9 @@ $groups = browserIdentityGroups($teacherId, $quizzes, $stats, $flashcards);
     <?php if (!$groups): ?>
         <p class="rounded-lg p-4" style="background: var(--card-bg); border: 1px solid var(--border)">Inga resultat med webbläsar-ID ännu.</p>
     <?php else: ?>
-        <div class="space-y-3">
+        <div class="space-y-3 striped-list">
             <?php foreach ($groups as $id => $group): ?>
-                <section class="rounded-lg p-4" style="background: var(--card-bg); border: 1px solid var(--border)">
+                <section class="rounded-lg p-4">
                     <div class="flex flex-wrap justify-between gap-2 mb-2">
                         <h2 class="font-medium" style="color: var(--text-primary)">Webbläsare <?= htmlspecialchars(substr($id, 0, 8), ENT_QUOTES, 'UTF-8') ?></h2>
                         <span class="text-sm" style="color: var(--text-secondary)"><?= (int)$group['count'] ?> resultat</span>

@@ -78,7 +78,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f4f9;border:1px so
 <button type="button" id="copy-prompt">Kopiera prompt</button><span id="copy-status" role="status" aria-live="polite"></span>
 <p>Om AI:n inte hittar quizverktygen: kontrollera adressen, Bearer-nyckeln och att klienten faktiskt stöder den här typen av MCP-anslutning.</p>
 </section>
-<section><h2>Dina kopplingar</h2><ul><?php foreach ($tokens as $id=>$token): ?><li><strong><?= aiEscape($token['label']) ?></strong> — <?= match ($token['scope'] ?? 'quiz') { 'teacher'=>'Läraråtkomst', 'larstig'=>'Lärstig', default=>'Quiz' } ?> · <?= $token['write']?'Läsa och ändra':'Läsa' ?>,
+<section><h2>Dina kopplingar</h2><ul class="striped-list"><?php foreach ($tokens as $id=>$token): ?><li><strong><?= aiEscape($token['label']) ?></strong> — <?= match ($token['scope'] ?? 'quiz') { 'teacher'=>'Läraråtkomst', 'larstig'=>'Lärstig', default=>'Quiz' } ?> · <?= $token['write']?'Läsa och ändra':'Läsa' ?>,
 <?= !empty($token['revoked'])?'återkallad':(($token['expires']<=time())?'utgången':'giltig till '.date('Y-m-d',$token['expires'])) ?>
 <?php if (empty($token['revoked'])): ?><form method="post" style="display:inline"><?= csrfField() ?><input type="hidden" name="action" value="revoke"><input type="hidden" name="id" value="<?= aiEscape($id) ?>"><button type="submit">Återkalla</button></form><?php endif; ?></li><?php endforeach; ?></ul></section>
 <p class="note"><strong>Under uppdatering:</strong> Appen och AI-API:t utvecklas fortfarande. API-funktionen och hur anslutningen görs kan ändras utan förvarning.</p>

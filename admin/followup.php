@@ -120,7 +120,7 @@ if ($assignment) {
 <section class="workflow-panel">
     <div class="workflow-heading"><h2>Utdelningar</h2></div>
     <?php if (!$assignments): ?><p>Inga utdelningar till eleverna i det här urvalet ännu.</p><?php else: ?>
-    <ul class="workflow-assignments">
+    <ul class="workflow-assignments striped-list">
     <?php foreach (array_reverse($assignments,true) as $aid=>$a):
         $recipient=$data[$a['target_type']][$a['target_id']]['name'] ?? 'Borttagen mottagare'; ?>
         <li><a href="followup.php?assignment=<?= rawurlencode($aid) ?>"><?= classroomEscape($a['title']) ?></a>

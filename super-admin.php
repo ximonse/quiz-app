@@ -173,7 +173,7 @@ foreach ($stats as $quiz_stats) {
                             <th class="px-4 py-3 text-left text-sm font-medium text-gray-700">Åtgärder</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-gray-200">
+                    <tbody>
                         <?php foreach ($teachers as $tid => $teacher): ?>
                             <?php
                             $teacher_quizzes = array_filter($quizzes, function($q) use ($tid) {

@@ -183,7 +183,7 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
     <!-- Teacher content library -->
     <h1 id="library-title" class="text-xl sm:text-2xl font-bold tracking-tight text-stone-900 mb-2.5">Innehåll</h1>
     <?php if ($trailError): ?><p role="status" class="mb-2 text-sm text-gray-700"><?= $e($trailError) ?></p><?php endif; ?>
-    <section class="bg-white rounded-xl border border-sand-200 shadow-xs overflow-visible" aria-label="Ditt innehåll">
+    <section class="teacher-module bg-white rounded-xl border border-sand-200 shadow-xs overflow-visible" aria-label="Ditt innehåll">
         <div class="px-3 py-2.5 border-b border-sand-200 bg-sand-50/70 rounded-t-xl flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
             <div class="library-filter-controls">
                 <?php if ($myQuizzes || $trails): ?>
@@ -233,7 +233,7 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
             <span class="library-column hidden lg:block"><button type="button" class="library-sort-heading" data-library-sort="updated" data-sort-first="desc">Ändrad</button></span>
             <span class="text-right">Åtgärder</span>
         </div>
-        <div id="quiz-list" class="divide-y divide-sand-200/80">
+        <div id="quiz-list" class="striped-list">
             <?php foreach ($myQuizzes as $quiz):
                 $storedQuiz=$quiz; $quiz=aiEffectiveQuiz($quiz);
                 $type = $quiz['type'] ?? 'glossary';

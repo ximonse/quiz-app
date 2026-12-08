@@ -70,12 +70,12 @@ if ($student) {
 <?php if ($trailResultsUnavailable): ?><p class="muted">Lärstigsresultaten är inte tillgängliga just nu.</p>
 <?php elseif (!$trailResults): ?><p class="muted">Inga sparade lärstigsresultat ännu.</p>
 <?php else: ?>
-<div class="table-wrap"><table><thead><tr><th>Lärstig</th><th>Status</th><th>Felsvar</th></tr></thead><tbody>
+<div class="table-wrap"><table><thead><tr><th data-sort="text">Lärstig</th><th data-sort="text">Status</th><th data-sort="number">Felsvar</th></tr></thead><tbody>
 <?php foreach ($trailResults as $result): ?>
 <tr>
     <td><?= classroomEscape($result['title']) ?></td>
     <td><?= $result['finished'] ? 'Klar' : 'Påbörjad' ?></td>
-    <td><?= trailWrongQuestionsHtml($result) ?></td>
+    <td data-sort-value="<?= $result['latest'] === null ? '' : count($result['questions']) ?>"><?= trailWrongQuestionsHtml($result) ?></td>
 </tr>
 <?php endforeach; ?>
 </tbody></table></div>

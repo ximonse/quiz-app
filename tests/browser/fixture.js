@@ -20,7 +20,7 @@ function freePort() {
 function startFixture({phpOptions = [], env = {}} = {}) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'quiz-browser-'));
     for (const d of ['admin', 'ai', 'api', 'assets', 'engine', 'includes', 'play', 'q', 'student']) fs.cpSync(path.join(root, d), path.join(dir, d), {recursive: true});
-    for (const f of ['config.php', 'index.php', 'super-admin.php']) fs.copyFileSync(path.join(root, f), path.join(dir, f));
+    for (const f of ['config.php', 'index.php', 'stats.php', 'super-admin.php']) fs.copyFileSync(path.join(root, f), path.join(dir, f));
     const schema = 'docs/larstig/schema/larstig.schema.json';
     fs.mkdirSync(path.dirname(path.join(dir,schema)),{recursive:true});
     fs.copyFileSync(path.join(root,schema),path.join(dir,schema));

@@ -119,15 +119,15 @@ if (count($results) > 0) {
 
     <!-- Overview cards -->
     <div class="grid grid-cols-3 gap-4 mb-6">
-        <div class="rounded-lg p-4 text-center" style="background: var(--card-bg); border: 1px solid var(--border)">
+        <div class="panel rounded-lg p-4 text-center">
             <div class="text-2xl font-bold" style="color: var(--accent)"><?= count($results) ?></div>
             <div class="text-xs" style="color: var(--text-secondary)">Genomförda</div>
         </div>
-        <div class="rounded-lg p-4 text-center" style="background: var(--card-bg); border: 1px solid var(--border)">
+        <div class="panel rounded-lg p-4 text-center">
             <div class="text-2xl font-bold" style="color: var(--accent)"><?= $avgScore ?>%</div>
             <div class="text-xs" style="color: var(--text-secondary)">Snitträtt</div>
         </div>
-        <div class="rounded-lg p-4 text-center" style="background: var(--card-bg); border: 1px solid var(--border)">
+        <div class="panel rounded-lg p-4 text-center">
             <div class="text-2xl font-bold" style="color: var(--accent)"><?= count($items) ?></div>
             <div class="text-xs" style="color: var(--text-secondary)">Frågor</div>
         </div>
@@ -135,7 +135,7 @@ if (count($results) > 0) {
 
     <!-- Hardest questions -->
     <?php if (!empty($questionErrors)): ?>
-    <div class="rounded-lg p-4 mb-6" style="background: var(--card-bg); border: 1px solid var(--border)">
+    <div class="panel rounded-lg p-4 mb-6">
         <h2 class="font-medium mb-3">Svåraste frågorna</h2>
         <?php if (in_array($quiz['type'] ?? '', ['fact', 'glossary'], true)): ?>
         <p class="text-sm mb-3" style="color: var(--text-secondary)">Fel räknas per frågeplats. Har frågorna flyttats kan äldre fel gälla en annan fråga.</p>
@@ -155,7 +155,7 @@ if (count($results) > 0) {
     <?php endif; ?>
 
     <?php if ($objectErrors): ?>
-    <div class="rounded-lg p-4 mb-6" style="background: var(--card-bg); border: 1px solid var(--border)">
+    <div class="panel rounded-lg p-4 mb-6">
         <h2 class="font-medium mb-3"><?= $quiz['type'] === 'order' ? 'Objekt som oftast står på fel plats' : 'Objekt som oftast hamnar fel' ?></h2>
         <?php foreach (array_slice($objectErrors, 0, 10) as $entry):
             if ($quiz['type'] === 'order'): $position = array_search($entry['object_id'], array_column($entry['item']['objects'], 'id')); ?>
@@ -180,31 +180,42 @@ if (count($results) > 0) {
     <?php endif; ?>
 
     <?php if ($classId !== ''): ?>
-    <section class="rounded-lg p-4 mb-6" style="background: var(--card-bg); border: 1px solid var(--border)">
+    <section class="panel rounded-lg p-4 mb-6">
         <h2 class="font-medium mb-3">Resultat per elev i <?= classroomEscape($classes[$classId]['name']) ?></h2>
         <?php if (!$pupilResults): ?><p>Inga sparade resultat för klassen.</p><?php else: ?>
-        <div class="space-y-1">
+        <div class="overflow-x-auto">
+        <table class="quiz-result-table">
+            <thead><tr><th data-sort="text">Elev</th><th data-sort="number">Senaste resultat</th><th data-sort="number">Försök</th></tr></thead>
+            <tbody>
         <?php foreach ($pupilResults as $id => $entry): $latest = $entry['latest']; ?>
-            <div class="flex items-center justify-between gap-3 py-2 border-b" style="border-color: var(--border)">
-                <a class="text-blue-700 underline" href="pupil.php?id=<?= rawurlencode($id) ?>#quiz-<?= rawurlencode($quizId) ?>"><?= classroomEscape($pupils[$id]['name']) ?></a>
-                <span class="text-sm">Senast <strong><?= (int)($latest['score'] ?? 0) ?>/<?= (int)($latest['total'] ?? 0) ?></strong> · <?= $entry['count'] ?> försök</span>
-            </div>
+            <tr>
+                <td><a class="text-blue-700 underline" href="pupil.php?id=<?= rawurlencode($id) ?>#quiz-<?= rawurlencode($quizId) ?>"><?= classroomEscape($pupils[$id]['name']) ?></a></td>
+                <td data-sort-value="<?= ($latest['total'] ?? 0) > 0 ? (int)($latest['score'] ?? 0) / (int)$latest['total'] : '' ?>"><?= (int)($latest['score'] ?? 0) ?>/<?= (int)($latest['total'] ?? 0) ?></td>
+                <td><?= $entry['count'] ?></td>
+            </tr>
         <?php endforeach; ?>
+            </tbody>
+        </table>
         </div>
         <?php endif; ?>
     </section>
     <?php endif; ?>
 
     <!-- Recent results -->
-    <div class="rounded-lg p-4 mb-6" style="background: var(--card-bg); border: 1px solid var(--border)">
+    <div class="panel rounded-lg p-4 mb-6">
         <h2 class="font-medium mb-3">Senaste resultat</h2>
         <?php if (empty($results)): ?>
             <p class="text-sm" style="color: var(--text-secondary)">Inga resultat ännu.</p>
         <?php else: ?>
-            <div class="space-y-1">
-            <?php foreach (array_reverse(array_slice($results, -20)) as $r): ?>
-                <div class="flex items-center justify-between gap-3 py-2 border-b" style="border-color: var(--border)">
-                    <div>
+            <div class="overflow-x-auto">
+            <table class="quiz-result-table">
+                <thead><tr><th data-sort="text">Elev</th><th data-sort="number">Resultat</th><th data-sort="number">Tidpunkt</th></tr></thead>
+                <tbody>
+            <?php foreach (array_reverse(array_slice($results, -20)) as $r):
+                $stamp = empty($r['timestamp']) ? false : strtotime((string)$r['timestamp']);
+            ?>
+                <tr>
+                    <td data-sort-value="<?= classroomEscape($r['student_name'] ?? 'Okänd') ?>">
                         <div class="text-sm"><?= htmlspecialchars($r['student_name'] ?? 'Okänd') ?></div>
                         <?php if ($quiz['type'] === 'image_choice'): ?>
                             <?php if (isset($r['choice_counts']['right'], $r['choice_counts']['wrong'], $r['choice_counts']['missed'])): ?>
@@ -213,15 +224,13 @@ if (count($results) > 0) {
                                 <div class="text-xs" style="color: var(--text-secondary)">Bildval: uppdelning saknas för äldre resultat</div>
                             <?php endif; ?>
                         <?php endif; ?>
-                    </div>
-                    <div class="flex items-center gap-2 shrink-0">
-                        <span class="text-sm font-medium" style="color: var(--accent)"><?= (int)($r['score'] ?? 0) ?>/<?= (int)($r['total'] ?? 0) ?></span>
-                        <?php // Resultat sparade innan tidsstampeln fanns saknar den helt.
-                        $stamp = !empty($r['timestamp']) ? strtotime((string)$r['timestamp']) : false; ?>
-                        <span class="text-xs" style="color: var(--text-secondary)"><?= $stamp ? date('j/n H:i', $stamp) : 'okänt datum' ?></span>
-                    </div>
-                </div>
+                    </td>
+                    <td class="font-medium" style="color: var(--accent)" data-sort-value="<?= ($r['total'] ?? 0) > 0 ? (int)($r['score'] ?? 0) / (int)$r['total'] : '' ?>"><?= (int)($r['score'] ?? 0) ?>/<?= (int)($r['total'] ?? 0) ?></td>
+                    <td style="color: var(--text-secondary)" data-sort-value="<?= $stamp === false ? '' : $stamp ?>"><?= $stamp !== false ? date('j/n H:i', $stamp) : 'okänt datum' ?></td>
+                </tr>
             <?php endforeach; ?>
+                </tbody>
+            </table>
             </div>
         <?php endif; ?>
     </div>
