@@ -119,15 +119,15 @@ if (count($results) > 0) {
 
     <!-- Overview cards -->
     <div class="grid grid-cols-3 gap-4 mb-6">
-        <div class="rounded-lg p-4 text-center" style="background: var(--card-bg); border: 1px solid var(--border)">
+        <div class="panel rounded-lg p-4 text-center">
             <div class="text-2xl font-bold" style="color: var(--accent)"><?= count($results) ?></div>
             <div class="text-xs" style="color: var(--text-secondary)">Genomförda</div>
         </div>
-        <div class="rounded-lg p-4 text-center" style="background: var(--card-bg); border: 1px solid var(--border)">
+        <div class="panel rounded-lg p-4 text-center">
             <div class="text-2xl font-bold" style="color: var(--accent)"><?= $avgScore ?>%</div>
             <div class="text-xs" style="color: var(--text-secondary)">Snitträtt</div>
         </div>
-        <div class="rounded-lg p-4 text-center" style="background: var(--card-bg); border: 1px solid var(--border)">
+        <div class="panel rounded-lg p-4 text-center">
             <div class="text-2xl font-bold" style="color: var(--accent)"><?= count($items) ?></div>
             <div class="text-xs" style="color: var(--text-secondary)">Frågor</div>
         </div>
@@ -135,7 +135,7 @@ if (count($results) > 0) {
 
     <!-- Hardest questions -->
     <?php if (!empty($questionErrors)): ?>
-    <div class="rounded-lg p-4 mb-6" style="background: var(--card-bg); border: 1px solid var(--border)">
+    <div class="panel rounded-lg p-4 mb-6">
         <h2 class="font-medium mb-3">Svåraste frågorna</h2>
         <?php if (in_array($quiz['type'] ?? '', ['fact', 'glossary'], true)): ?>
         <p class="text-sm mb-3" style="color: var(--text-secondary)">Fel räknas per frågeplats. Har frågorna flyttats kan äldre fel gälla en annan fråga.</p>
@@ -155,7 +155,7 @@ if (count($results) > 0) {
     <?php endif; ?>
 
     <?php if ($objectErrors): ?>
-    <div class="rounded-lg p-4 mb-6" style="background: var(--card-bg); border: 1px solid var(--border)">
+    <div class="panel rounded-lg p-4 mb-6">
         <h2 class="font-medium mb-3"><?= $quiz['type'] === 'order' ? 'Objekt som oftast står på fel plats' : 'Objekt som oftast hamnar fel' ?></h2>
         <?php foreach (array_slice($objectErrors, 0, 10) as $entry):
             if ($quiz['type'] === 'order'): $position = array_search($entry['object_id'], array_column($entry['item']['objects'], 'id')); ?>
@@ -180,7 +180,7 @@ if (count($results) > 0) {
     <?php endif; ?>
 
     <?php if ($classId !== ''): ?>
-    <section class="rounded-lg p-4 mb-6" style="background: var(--card-bg); border: 1px solid var(--border)">
+    <section class="panel rounded-lg p-4 mb-6">
         <h2 class="font-medium mb-3">Resultat per elev i <?= classroomEscape($classes[$classId]['name']) ?></h2>
         <?php if (!$pupilResults): ?><p>Inga sparade resultat för klassen.</p><?php else: ?>
         <div class="overflow-x-auto">
@@ -202,7 +202,7 @@ if (count($results) > 0) {
     <?php endif; ?>
 
     <!-- Recent results -->
-    <div class="rounded-lg p-4 mb-6" style="background: var(--card-bg); border: 1px solid var(--border)">
+    <div class="panel rounded-lg p-4 mb-6">
         <h2 class="font-medium mb-3">Senaste resultat</h2>
         <?php if (empty($results)): ?>
             <p class="text-sm" style="color: var(--text-secondary)">Inga resultat ännu.</p>

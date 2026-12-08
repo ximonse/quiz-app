@@ -278,6 +278,9 @@ body.teacher-content-design {
 body:has(.teacher-main-nav) :is(.panel,.workflow-panel,.trail-panel,.question-card) {
   background:var(--admin-paper);border-color:var(--admin-line);box-shadow:var(--admin-shadow);
 }
+body:has(.teacher-main-nav) :is(.panel,.workflow-panel,.trail-panel,.question-card,.teacher-module) {
+  border-inline-width:0;
+}
 body.teacher-content-design:has(.teacher-main-nav) {
   --content-primary:var(--admin-accent);--content-primary-hover:var(--admin-accent-hover);
   --content-border:var(--admin-line);--content-card:#faf9f6;--content-shadow:var(--admin-shadow);
