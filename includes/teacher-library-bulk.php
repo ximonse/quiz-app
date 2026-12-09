@@ -1,0 +1,161 @@
+<?php
+// Bulk actions for the teacher's content library: one POST carries several
+// picked rows. Ownership of every picked row is checked before the first write,
+// as in classroomAdminAction()'s reset_many. A row the app must refuse (a trail
+// with pupil work, a revision that moved, a trail without a completed preview)
+// is skipped with its reason instead of failing the whole batch, so one blocked
+// row never hides what the other rows did.
+require_once __DIR__.'/quiz-tags.php';
+
+const LIBRARY_BULK_LIMIT = 250;
+
+/** Picked rows as [['kind'=>'quiz'|'trail','id'=>string,'revision'=>string], ...]. */
+function libraryBulkPicks(array $post): array {
+    $picked = $post['picked'] ?? [];
+    if (!is_array($picked) || !$picked) throw new DomainException('Markera minst en rad i listan.');
+    if (count($picked) > LIBRARY_BULK_LIMIT) throw new DomainException('Markera högst '.LIBRARY_BULK_LIMIT.' rader i samma åtgärd.');
+    $picks = [];
+    foreach ($picked as $value) {
+        if (!is_string($value)) throw new DomainException('Markeringen kunde inte läsas. Ladda om sidan.');
+        $parts = explode(':', $value);
+        if (count($parts) !== 3 || !in_array($parts[0], ['quiz','trail'], true) ||
+            !preg_match('/^[A-Za-z0-9_-]{1,100}$/D', $parts[1]) || !preg_match('/^[a-f0-9]{8,128}$/D', $parts[2])) {
+            throw new DomainException('Markeringen kunde inte läsas. Ladda om sidan.');
+        }
+        $picks[$parts[0].':'.$parts[1]] = ['kind'=>$parts[0], 'id'=>$parts[1], 'revision'=>$parts[2]];
+    }
+    return array_values($picks);
+}
+
+/** Tag labels from one text field, validated the same way the MCP tool validates them. */
+function libraryBulkTags(mixed $value, string $field): array {
+    $text = is_string($value) ? trim($value) : '';
+    if ($text === '') return [];
+    if (strlen($text) > 500) throw new DomainException('Taggarna får vara högst 500 tecken.');
+    $labels = array_values(quizTagLabels($text));
+    if (count($labels) > 50) throw new DomainException('Ange högst 50 taggar att '.$field.'.');
+    return $labels;
+}
+
+/**
+ * Run one bulk action. Returns the receipt text for the teacher. Nothing is
+ * written when a picked row belongs to someone else: that is tampering or a
+ * stale page, not an everyday refusal.
+ */
+function libraryBulkRun(string $teacher, array $post): string {
+    $action = (string)($post['bulk'] ?? '');
+    if (!in_array($action, ['delete','archive','publish','tag'], true)) throw new DomainException('Okänd åtgärd.');
+    $picks = libraryBulkPicks($post);
+    $quizPicks = array_values(array_filter($picks, static fn(array $pick) => $pick['kind'] === 'quiz'));
+    $trailPicks = array_values(array_filter($picks, static fn(array $pick) => $pick['kind'] === 'trail'));
+
+    $add = $action === 'tag' ? libraryBulkTags($post['tag_add'] ?? null, 'lägga till') : [];
+    $remove = $action === 'tag' ? libraryBulkTags($post['tag_remove'] ?? null, 'ta bort') : [];
+    if ($action === 'tag' && !$add && !$remove) throw new DomainException('Skriv minst en tagg att lägga till eller ta bort.');
+
+    $done = [];      // Titles of the rows the action changed.
+    $skipped = [];   // "Titel: anledning" per row the app refused.
+    $titles = [];
+
+    // --- Quizzes ---------------------------------------------------------
+    if ($quizPicks) {
+        require_once __DIR__.'/../ai/quiz-service.php';
+        $stored = aiRead(QUIZZES_FILE);
+        foreach ($quizPicks as $pick) {
+            // Same answer for an unknown and someone else's quiz.
+            $quiz = aiOwn($stored, $pick['id'], $teacher);
+            $titles['quiz:'.$pick['id']] = (string)(aiEffectiveQuiz($quiz)['title'] ?? 'Quiz');
+        }
+        if ($action === 'archive') {
+            foreach ($quizPicks as $pick) $skipped[] = $titles['quiz:'.$pick['id']].': quiz kan inte arkiveras än';
+        } elseif ($action === 'delete') {
+            $ids = array_column($quizPicks, 'id');
+            $removed = updateJSONLocked(QUIZZES_FILE, static function (&$quizzes) use ($ids, $teacher) {
+                $gone = [];
+                foreach ($ids as $id) {
+                    if (($quizzes[$id]['teacher_id'] ?? '') !== $teacher) continue;
+                    unset($quizzes[$id]);
+                    $gone[] = $id;
+                }
+                return $gone;
+            });
+            foreach ($quizPicks as $pick) {
+                if (in_array($pick['id'], $removed, true)) $done[] = $titles['quiz:'.$pick['id']];
+                else $skipped[] = $titles['quiz:'.$pick['id']].': kunde inte raderas, ladda om sidan';
+            }
+        } elseif ($action === 'publish') {
+            foreach ($quizPicks as $pick) {
+                $title = $titles['quiz:'.$pick['id']];
+                if (aiReviewState($stored[$pick['id']]) === 'published') { $skipped[] = $title.': redan publicerat'; continue; }
+                try { aiPublishQuiz($pick['id'], $teacher, $pick['revision']); $done[] = $title; }
+                catch (QuizAiError $e) { $skipped[] = $title.': '.rtrim($e->getMessage(), '.'); }
+            }
+        } else {
+            // Tags are staged like every other quiz edit: a published quiz keeps
+            // showing its published version to pupils until the teacher publishes.
+            $changed = updateJSONLocked(QUIZZES_FILE, static function (&$quizzes) use ($quizPicks, $teacher, $add, $remove) {
+                $result = [];
+                foreach ($quizPicks as $pick) {
+                    $quiz = $quizzes[$pick['id']] ?? null;
+                    if (($quiz['teacher_id'] ?? '') !== $teacher) { $result[$pick['id']] = 'ladda om sidan'; continue; }
+                    if (!hash_equals(aiRevision($quiz), $pick['revision'])) { $result[$pick['id']] = 'quizet ändrades, ladda om sidan'; continue; }
+                    $tags = quizTagLabels((string)(aiEffectiveQuiz($quiz)['tags'] ?? ''));
+                    $edited = $tags;
+                    foreach ($remove as $label) unset($edited[quizTagKey($label)]);
+                    foreach ($add as $label) $edited[quizTagKey($label)] ??= $label;
+                    if ($edited === $tags) { $result[$pick['id']] = 'taggarna fanns redan'; continue; }
+                    $text = implode(', ', $edited);
+                    if (strlen($text) > 500) { $result[$pick['id']] = 'för många taggar på quizet'; continue; }
+                    aiStageDocument($quiz, ['tags'=>$text]);
+                    $quizzes[$pick['id']] = $quiz;
+                    $result[$pick['id']] = true;
+                }
+                return $result;
+            });
+            foreach ($quizPicks as $pick) {
+                $title = $titles['quiz:'.$pick['id']];
+                if (($changed[$pick['id']] ?? null) === true) $done[] = $title;
+                else $skipped[] = $title.': '.($changed[$pick['id']] ?? 'kunde inte ändras');
+            }
+        }
+    }
+
+    // --- Learning trails -------------------------------------------------
+    if ($trailPicks) {
+        require_once __DIR__.'/larstig.php';
+        $db = trailDb();
+        $rows = [];
+        foreach ($trailPicks as $pick) {
+            // trailGet() answers the same way for an unknown and someone else's trail.
+            $rows[$pick['id']] = trailGet($db, $pick['id'], $teacher);
+            $titles['trail:'.$pick['id']] = (string)(json_decode($rows[$pick['id']]['draft'], true)['title'] ?? 'Lärstig');
+        }
+        foreach ($trailPicks as $pick) {
+            $title = $titles['trail:'.$pick['id']];
+            $row = $rows[$pick['id']];
+            try {
+                if ($action === 'tag') { $skipped[] = $title.': lärstigar har inga taggar'; continue; }
+                if ($action === 'delete') { trailDelete($db, $teacher, $pick['id'], $pick['revision']); }
+                elseif ($action === 'archive') {
+                    if ($row['archived']) { $skipped[] = $title.': redan arkiverad'; continue; }
+                    trailHide($db, $teacher, $pick['id'], true);
+                } else {
+                    if ($row['archived']) { $skipped[] = $title.': arkiverad, återställ den först'; continue; }
+                    if ($row['published'] === $row['draft_revision']) { $skipped[] = $title.': redan publicerad'; continue; }
+                    // Keeps the preview gate: a trail the teacher has not gone
+                    // through as a pupil is refused here too.
+                    trailPublish($db, $teacher, $pick['id'], $pick['revision'],
+                        ($_SESSION['trail_preview_complete'][$pick['id']] ?? null) === $pick['revision']);
+                }
+                $done[] = $title;
+            } catch (QuizAiError $e) { $skipped[] = $title.': '.rtrim($e->getMessage(), '.'); }
+        }
+    }
+
+    $verb = ['delete'=>'raderade', 'archive'=>'arkiverade', 'publish'=>'publicerade', 'tag'=>'fick nya taggar'][$action];
+    $receipt = $done ? count($done).' '.($action === 'tag' ? 'markerade '.$verb : $verb).': '.implode(', ', $done).'.'
+        : 'Inget ändrades.';
+    if ($skipped) $receipt .= ' Hoppade över '.count($skipped).': '.implode('; ', $skipped).'.';
+    if ($done && $action === 'tag') $receipt .= ' Taggarna ligger som utkast på publicerade quiz tills du publicerar dem igen.';
+    return $receipt;
+}

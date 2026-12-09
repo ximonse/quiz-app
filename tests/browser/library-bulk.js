@@ -1,0 +1,108 @@
+// Picking several rows in the library and acting on them once. Synthetic
+// fixture only: no local accounts, quizzes or trail database are touched.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const {execFileSync} = require('node:child_process');
+const {startFixture, shot, launch} = require('./fixture');
+
+const dbDir = fs.mkdtempSync(path.join(os.tmpdir(), 'trail-bulk-'));
+const php = (args, options = {}) => execFileSync('php', args, {encoding: 'utf8', ...options}).trim();
+const phpOptions = php(['-r', 'echo in_array("sqlite",PDO::getAvailableDrivers(),true) ? "yes" : "no";']) === 'yes' ? [] :
+    ['-d', 'extension_dir=' + path.join(path.dirname(php(['-r', 'echo PHP_BINARY;'])), 'ext'), '-d', 'extension=pdo_sqlite'];
+const fixture = startFixture({phpOptions, env: {LARSTIG_DATA_DIR: dbDir}});
+
+async function submit(page, name, scope = page) {
+    await Promise.all([page.waitForNavigation(), scope.getByRole('button', {name, exact: true}).click()]);
+}
+
+(async () => {
+    const quizFile = path.join(fixture.dir, 'data', 'quizzes.json');
+    const quizzes = JSON.parse(fs.readFileSync(quizFile, 'utf8'));
+    const readQuizzes = () => JSON.parse(fs.readFileSync(quizFile, 'utf8'));
+    // Three drafts to pick from, one of them with a tag already in place.
+    for (const [id, title, tags] of [['bulk_a', 'Bulk ett', 'NO'], ['bulk_b', 'Bulk två', ''], ['bulk_c', 'Bulk tre', '']]) {
+        quizzes[id] = {...quizzes.q_fact, id, title, tags, publication: 'draft', published_at: undefined};
+        delete quizzes[id].published_at;
+    }
+    fs.writeFileSync(quizFile, JSON.stringify(quizzes));
+    await fixture.ready();
+    const browser = await launch();
+    try {
+        const page = await browser.newPage({viewport: {width: 1024, height: 768}});
+        page.setDefaultTimeout(7500);
+        const errors = [];
+        page.on('pageerror', error => errors.push(error.message));
+        page.on('dialog', dialog => dialog.accept());
+        await page.goto(fixture.base + '/index.php');
+        await page.fill('input[name=username]', 'fixture');
+        await page.fill('input[name=password]', 'pw');
+        await submit(page, 'Logga in som lärare');
+
+        const bar = page.locator('#library-bulk');
+        const count = page.locator('#library-bulk-count');
+        assert.ok(await bar.isHidden(), 'The action bar showed up before anything was picked.');
+
+        await page.locator('[data-content="quiz:bulk_a"] input[name="picked[]"]').check();
+        await page.locator('[data-content="quiz:bulk_b"] input[name="picked[]"]').check();
+        await bar.waitFor();
+        assert.equal((await count.textContent()).trim(), '2 markerade');
+
+        // Tagging is a quiz action; archiving is only a trail state so far.
+        assert.ok(await page.locator('[data-bulk-archive]').isDisabled(), 'Archive was offered for quizzes.');
+        assert.ok(await page.locator('[data-bulk-tag]').isEnabled(), 'Tagging was not offered for quizzes.');
+
+        // A filter that hides a picked row keeps the pick and says so.
+        await page.fill('#search-input', 'Bulk ett');
+        await page.waitForFunction(() => !document.getElementById('library-bulk-note').hidden);
+        assert.equal((await count.textContent()).trim(), '2 markerade');
+        assert.match(await page.locator('#library-bulk-note').textContent(), /1 av dem döljs/);
+        await page.screenshot({path: shot('library-bulk-selection.png'), fullPage: true});
+
+        await page.fill('#search-input', '');
+        await page.locator('#library-bulk-tag-toggle').click();
+        await page.fill('#library-tag-add', 'ht26');
+        await page.fill('#library-tag-remove', 'NO');
+        await submit(page, 'Spara taggarna');
+        const tagged = readQuizzes();
+        assert.equal(tagged.bulk_a.tags, 'ht26', 'Bulk tagging did not replace the picked quiz tags.');
+        assert.equal(tagged.bulk_b.tags, 'ht26', 'Bulk tagging skipped the second picked quiz.');
+        assert.equal(tagged.bulk_c.tags, '', 'Bulk tagging reached a row that was not picked.');
+        const receipt = page.locator('.bg-green-100');
+        assert.match(await receipt.textContent(), /2 markerade fick nya taggar/);
+        assert.match(await receipt.textContent(), /ligger som utkast/);
+
+        // Marks are not carried over a reload, so nothing is acted on twice.
+        assert.ok(await bar.isHidden(), 'The action bar stayed open after the action.');
+
+        // Publishing several drafts at once, then deleting one of them.
+        for (const id of ['bulk_a', 'bulk_c']) await page.locator(`[data-content="quiz:${id}"] input[name="picked[]"]`).check();
+        await submit(page, 'Publicera');
+        const published = readQuizzes();
+        assert.equal(published.bulk_a.publication, 'published', 'Bulk publish left the quiz unpublished.');
+        assert.equal(published.bulk_c.publication, 'published', 'Bulk publish skipped a picked draft.');
+        assert.equal(published.bulk_b.publication, 'draft', 'Bulk publish reached a row that was not picked.');
+
+        await page.locator('#library-pick-all').check();
+        const everything = await page.locator('#quiz-list input[name="picked[]"]:checked').count();
+        assert.equal(everything, await page.locator('#quiz-list input[name="picked[]"]').count(), 'Select all missed rows.');
+        await page.locator('#library-bulk-clear').click();
+        assert.ok(await bar.isHidden(), 'Clearing the selection left the bar open.');
+
+        await page.locator('[data-content="quiz:bulk_b"] input[name="picked[]"]').check();
+        await page.locator('[data-content="quiz:bulk_c"] input[name="picked[]"]').check();
+        await submit(page, 'Radera');
+        const left = readQuizzes();
+        assert.ok(!left.bulk_b && !left.bulk_c, 'Bulk delete did not remove the picked quizzes.');
+        assert.ok(left.bulk_a, 'Bulk delete removed a row that was not picked.');
+        assert.match(await page.locator('.bg-green-100').textContent(), /2 raderade/);
+
+        assert.deepEqual(errors, [], 'Page errors: ' + errors.join(' | '));
+        console.log('PASS: library bulk selection, tagging, publishing and deleting');
+    } finally {
+        await browser.close();
+        fixture.stop();
+        fs.rmSync(dbDir, {recursive: true, force: true});
+    }
+})();

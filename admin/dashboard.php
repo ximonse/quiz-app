@@ -7,6 +7,7 @@ require_once __DIR__ . '/../includes/classroom-admin.php';
 require_once __DIR__ . '/../includes/quiz-tags.php';
 require_once __DIR__ . '/../includes/larstig.php';
 require_once __DIR__ . '/../includes/teacher-library-actions.php';
+require_once __DIR__ . '/../includes/teacher-library-bulk.php';
 if (!isLoggedInAsTeacher()) { header('Location: ../index.php'); exit; }
 header('Cache-Control: no-store');
 
@@ -24,6 +25,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'assig
     catch (RuntimeException $e) { $_SESSION['dashboard_error'] = 'Utdelningen kunde inte sparas. Försök igen.'; }
     $view = array_filter(array_intersect_key($_GET, array_flip(['q','sort','tag','kind','status'])), 'is_string');
     header('Location: dashboard.php'.($view ? '?'.http_build_query($view) : '')); exit;
+}
+
+// Several picked rows in one action. Redirects, so a reload never repeats it.
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'bulk') {
+    requireValidCsrf();
+    try { $_SESSION['dashboard_message'] = libraryBulkRun($teacherId, $_POST); }
+    catch (DomainException | QuizAiError $e) { $_SESSION['dashboard_error'] = $e->getMessage(); }
+    catch (RuntimeException | PDOException $e) { $_SESSION['dashboard_error'] = 'Åtgärden kunde inte genomföras. Försök igen.'; }
+    $view = array_filter(array_intersect_key($_GET, array_flip(['q','sort','tag','kind','status'])), 'is_string');
+    header('Location: dashboard.php'.($view ? '?'.http_build_query($view) : ''), true, 303); exit;
 }
 
 // --- Handle delete ---
@@ -226,8 +237,30 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
         <?php if (!$myQuizzes && !$trails): ?>
             <p class="text-sm text-gray-700">Här visas innehållet du skapar.</p>
         <?php else: ?>
+        <form method="post" id="library-bulk" class="library-bulk" hidden aria-label="Åtgärder för markerade rader">
+            <?= csrfField() ?>
+            <input type="hidden" name="action" value="bulk">
+            <div class="library-bulk-row">
+                <output id="library-bulk-count" aria-live="polite"></output>
+                <span class="library-bulk-buttons">
+                    <button type="submit" name="bulk" value="publish" data-bulk-publish>Publicera</button>
+                    <button type="submit" name="bulk" value="archive" data-bulk-archive>Arkivera lärstigar</button>
+                    <button type="button" id="library-bulk-tag-toggle" aria-expanded="false" aria-controls="library-bulk-tags" data-bulk-tag>Taggar</button>
+                    <button type="submit" name="bulk" value="delete" class="library-bulk-danger" data-bulk-delete>Radera</button>
+                    <button type="button" id="library-bulk-clear">Avmarkera</button>
+                </span>
+            </div>
+            <div class="library-bulk-row" id="library-bulk-tags" hidden>
+                <label for="library-tag-add">Lägg till</label>
+                <input type="text" id="library-tag-add" name="tag_add" maxlength="500" placeholder="t.ex. prov, ht26" autocomplete="off">
+                <label for="library-tag-remove">Ta bort</label>
+                <input type="text" id="library-tag-remove" name="tag_remove" maxlength="500" placeholder="t.ex. ht25" autocomplete="off">
+                <button type="submit" name="bulk" value="tag">Spara taggarna</button>
+            </div>
+            <p class="library-bulk-note" id="library-bulk-note" hidden></p>
+        </form>
         <div class="hidden md:grid library-layout items-center gap-3 px-3.5 py-1.5 text-[11px] font-bold text-stone-500 border-b border-sand-200 bg-sand-50/40">
-            <span class="library-column"><button type="button" class="library-sort-heading" data-library-sort="title" data-sort-first="asc">Titel &amp; innehåll</button></span>
+            <span class="library-column library-column-title"><label class="library-pick-all"><input type="checkbox" id="library-pick-all" aria-label="Markera alla rader som visas"></label><button type="button" class="library-sort-heading" data-library-sort="title" data-sort-first="asc">Titel &amp; innehåll</button></span>
             <span class="library-column"><button type="button" class="library-sort-heading" data-library-sort="status" data-sort-first="asc">Status</button></span>
             <span class="library-column"><button type="button" class="library-sort-heading" data-library-sort="recipients" data-sort-first="desc">Utdelad till</button></span>
             <span class="library-column hidden lg:block"><button type="button" class="library-sort-heading" data-library-sort="updated" data-sort-first="desc">Ändrad</button></span>
@@ -261,6 +294,7 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
                  data-subject="<?= $subject ?>"
                  data-tags="<?= htmlspecialchars(implode(',', array_keys($tags))) ?>">
                     <div class="flex items-center gap-2.5 min-w-0">
+                        <label class="library-pick"><input type="checkbox" form="library-bulk" name="picked[]" value="quiz:<?= $e($quiz['id']) ?>:<?= $e(aiRevision($storedQuiz)) ?>" aria-label="Markera <?= $e($quiz['title']) ?>"></label>
                         <?= $libraryIcon(false) ?>
                         <div class="min-w-0 flex-1"><div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                             <h3 class="font-display font-bold text-[13.5px] text-stone-900 leading-tight"><a href="<?= $e($editUrl) ?>"><?= $e($quiz['title']) ?></a></h3>
@@ -319,6 +353,7 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
                      data-title="<?= $e($document['title'] ?? '') ?>" data-type="Lärstig" data-subject="<?= $e($document['theme'] ?? '') ?>"
                      data-tags="" data-audience="<?= $e($document['audience'] ?? '') ?>">
                     <div class="flex items-center gap-2.5 min-w-0">
+                        <label class="library-pick"><input type="checkbox" form="library-bulk" name="picked[]" value="trail:<?= $e($trail['id']) ?>:<?= $e($trail['draft_revision']) ?>" aria-label="Markera <?= $e($document['title'] ?? '') ?>"></label>
                         <?= $libraryIcon(true) ?>
                         <div class="min-w-0 flex-1"><div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5"><h3 class="font-display font-bold text-[13.5px] text-stone-900 leading-tight"><a href="<?= $e($link) ?>" data-library-link><?= $e($document['title'] ?? '') ?></a></h3>
                         <p class="text-[11.5px] text-stone-500"><?= $e(implode(' · ', $trailMeta)) ?></p></div></div>
@@ -441,6 +476,8 @@ function filterQuizzes() {
     document.getElementById('quiz-no-results').hidden = visible > 0;
     document.getElementById('library-reset').hidden = !query && !status && libraryKind === defaultLibraryKind && !pickedTag &&
         document.getElementById('sort-select').value === 'updated-desc';
+    // Markeringarna står kvar; bara räkningen och knapparna uppdateras.
+    window.updateLibrarySelection?.();
     updateLibraryUrl();
 }
 
@@ -514,6 +551,81 @@ if (document.getElementById('quiz-list')) {
         sortQuizzes();
         search.focus();
     });
+}
+
+// Markering av flera rader. Valen sitter i raderna, inte i filtret, så de
+// står kvar när läraren söker eller byter status. Rader som filtret döljer
+// räknas separat och nämns i bekräftelsen, så ingen raderar i blindo.
+const libraryBulkForm = document.getElementById('library-bulk');
+if (libraryBulkForm) {
+    const picks = () => [...document.querySelectorAll('#quiz-list input[name="picked[]"]')];
+    const pickAll = document.getElementById('library-pick-all');
+    const count = document.getElementById('library-bulk-count');
+    const note = document.getElementById('library-bulk-note');
+    const tagRow = document.getElementById('library-bulk-tags');
+    const tagToggle = document.getElementById('library-bulk-tag-toggle');
+    const word = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+
+    const chosen = () => picks().filter(box => box.checked).map(box => ({box, row: box.closest('.library-record')}));
+    const visibleBoxes = () => picks().filter(box => !box.closest('.library-record').hidden);
+
+    window.updateLibrarySelection = function () {
+        const selected = chosen();
+        const hidden = selected.filter(entry => entry.row.hidden).length;
+        const quizzes = selected.filter(entry => entry.row.dataset.kind === 'quiz').length;
+        const trails = selected.length - quizzes;
+        const publishable = selected.filter(entry => entry.row.dataset.state !== 'published').length;
+        libraryBulkForm.hidden = selected.length === 0;
+        count.textContent = word(selected.length, 'markerad', 'markerade');
+        note.hidden = hidden === 0;
+        note.textContent = hidden ? hidden + ' av dem döljs av filtret just nu.' : '';
+        libraryBulkForm.querySelector('[data-bulk-archive]').disabled = trails === 0;
+        libraryBulkForm.querySelector('[data-bulk-tag]').disabled = quizzes === 0;
+        libraryBulkForm.querySelector('[data-bulk-publish]').disabled = publishable === 0;
+        const boxes = visibleBoxes();
+        pickAll.checked = boxes.length > 0 && boxes.every(box => box.checked);
+        pickAll.indeterminate = !pickAll.checked && boxes.some(box => box.checked);
+        if (quizzes === 0 && !tagRow.hidden) {
+            tagRow.hidden = true;
+            tagToggle.setAttribute('aria-expanded', 'false');
+        }
+    };
+
+    for (const box of picks()) box.addEventListener('change', updateLibrarySelection);
+    pickAll.addEventListener('change', () => {
+        for (const box of visibleBoxes()) box.checked = pickAll.checked;
+        updateLibrarySelection();
+    });
+    document.getElementById('library-bulk-clear').addEventListener('click', () => {
+        for (const box of picks()) box.checked = false;
+        updateLibrarySelection();
+    });
+    tagToggle.addEventListener('click', () => {
+        tagRow.hidden = !tagRow.hidden;
+        tagToggle.setAttribute('aria-expanded', String(!tagRow.hidden));
+        if (!tagRow.hidden) document.getElementById('library-tag-add').focus();
+    });
+
+    libraryBulkForm.addEventListener('submit', event => {
+        const action = event.submitter?.value;
+        const selected = chosen();
+        if (!selected.length) { event.preventDefault(); return; }
+        const hidden = selected.filter(entry => entry.row.hidden).length;
+        const titles = selected.slice(0, 6).map(entry => '· ' + entry.row.dataset.title).join('\n');
+        const more = selected.length > 6 ? '\n· … och ' + (selected.length - 6) + ' till' : '';
+        const extra = hidden ? '\n\n' + word(hidden, 'rad', 'rader') + ' döljs av filtret just nu.' : '';
+        if (action === 'delete') {
+            if (!confirm('Radera ' + word(selected.length, 'markerad rad', 'markerade rader') + ' permanent?\n\n' + titles + more +
+                '\n\nSparade elevresultat för quizen försvinner. Lärstigar som elever har börjat på kan inte raderas — arkivera dem i stället.' + extra)) event.preventDefault();
+        } else if (action === 'archive') {
+            if (!confirm('Arkivera markerade lärstigar? De slutar vara publicerade och går att återställa.' + extra)) event.preventDefault();
+        } else if (action === 'publish') {
+            if (!confirm('Publicera ' + word(selected.length, 'markerad rad', 'markerade rader') + '? Eleverna når innehållet direkt.\n\n' + titles + more +
+                '\n\nEn lärstig som du inte har gått igenom som elev publiceras inte.' + extra)) event.preventDefault();
+        }
+    });
+
+    updateLibrarySelection();
 }
 
 for (const button of document.querySelectorAll('[data-trail-copy],[data-library-copy]')) {

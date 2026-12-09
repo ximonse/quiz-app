@@ -47,7 +47,10 @@ php tests/storage.test.php
 php tests/ai-service.test.php
 php tests/repetition.test.php
 php tests/browser-ids.test.php
+php tests/library-bulk.test.php
 ```
+
+`tests/library-bulk.test.php` hoppar över lärstigsdelen när PHP saknar `pdo_sqlite`; kör den då som webbläsartesterna gör, med `-d extension=pdo_sqlite`.
 
 Webbläsare: installera med `npm ci --prefix tests/browser --ignore-scripts`, kör `npx playwright install chromium` från `tests/browser/`, sedan `npm test` där. Linux behöver normalt `npx playwright install --with-deps chromium`.
 
