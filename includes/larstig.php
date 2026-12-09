@@ -137,17 +137,22 @@ function trailGet(PDO $db, string $id, string $teacher): array {
     return $row;
 }
 
-// A started session remains visible even after unpublishing or archiving.
+// Archiving is the teacher's own shelf state and does not reach the pupil, who
+// finds the trail under Tidigare. Unpublishing stops new starts, while a
+// started session keeps its own version and remains visible.
 function trailAssignmentContent(PDO $db, string $id, string $teacher, ?string $student): ?array {
-    $row = trailRow($db, 'SELECT v.document, s.state FROM trails t
+    // archived följer med, så elevsidan kan lägga en arkiverad lärstig under
+    // Tidigare i stället för bland dagens uppgifter. Åtkomsten rörs inte.
+    $row = trailRow($db, 'SELECT v.document, s.state, t.archived FROM trails t
         LEFT JOIN trail_sessions s ON s.trail=t.id AND s.student=?
         JOIN trail_versions v ON v.trail=t.id AND v.id=COALESCE(s.version, t.published)
-        WHERE t.id=? AND t.teacher=? AND (t.archived=0 OR s.version IS NOT NULL)',
+        WHERE t.id=? AND t.teacher=?',
         [$student, $id, $teacher]);
     if (!$row) return null;
     $document = json_decode($row['document'], true, flags: JSON_THROW_ON_ERROR);
     $state = $row['state'] === null ? null : json_decode($row['state'], true, flags: JSON_THROW_ON_ERROR);
-    return ['title'=>$document['title'], 'progress'=>$state === null ? 'new' : (!empty($state['finished']) ? 'done' : 'started')];
+    return ['title'=>$document['title'], 'archived'=>!empty($row['archived']),
+        'progress'=>$state === null ? 'new' : (!empty($state['finished']) ? 'done' : 'started')];
 }
 
 function trailDraftKeyOrder(mixed $value): mixed {
@@ -232,15 +237,22 @@ function trailPublishLocked(PDO $db, array $row, string $revision, bool $session
     trailQuery($db, 'UPDATE trails SET published=? WHERE id=? AND teacher=?', [$revision,$row['id'],$row['teacher']]);
 }
 
+// Avpublicering tar tillbaka lärstigen från eleverna. Arkivering är lärarens
+// egen undanläggning och rör inte publiceringen: eleverna når lärstigen kvar,
+// under Tidigare, precis som ett arkiverat quiz. Se D21.
 function trailHide(PDO $db, string $teacher, string $id, bool $archive): void {
+    if ($archive) { trailArchive($db,$teacher,$id,true); return; }
     trailGet($db,$id,$teacher);
-    trailQuery($db,'UPDATE trails SET published=NULL,archived=CASE WHEN CAST(? AS INTEGER)=1 THEN 1 ELSE archived END WHERE id=? AND teacher=?',
-        [(int)$archive,$id,$teacher]);
+    trailQuery($db,'UPDATE trails SET published=NULL WHERE id=? AND teacher=?',[$id,$teacher]);
+}
+
+function trailArchive(PDO $db, string $teacher, string $id, bool $archived): void {
+    trailGet($db,$id,$teacher);
+    trailQuery($db,'UPDATE trails SET archived=? WHERE id=? AND teacher=?',[(int)$archived,$id,$teacher]);
 }
 
 function trailRestore(PDO $db, string $teacher, string $id): void {
-    trailGet($db,$id,$teacher);
-    trailQuery($db,'UPDATE trails SET archived=0 WHERE id=? AND teacher=?',[$id,$teacher]);
+    trailArchive($db,$teacher,$id,false);
 }
 
 function trailDelete(PDO $db, string $teacher, string $id, string $revision): void {

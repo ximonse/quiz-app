@@ -107,3 +107,25 @@
 .studio-library-frame .menu-items :is(a,button):hover { background:#EFF6F4; }
 .studio-library-frame .studio-bar { margin-bottom:14px; }
 @media (max-width:767px) { .studio-library-frame .library-row-tools { padding-top:4px; } }
+
+/* Markering av flera rader. Sitter i bibliotekets egen vy och rör inga andra sidor. */
+.studio-library .library-pick, .studio-library .library-pick-all { display:inline-flex; align-items:center; justify-content:center; padding:5px; margin:-5px 0 -5px -5px; cursor:pointer; }
+.studio-library .library-pick input, .studio-library .library-pick-all input { width:15px; height:15px; accent-color:#16483D; cursor:pointer; }
+.studio-library .library-column-title { display:flex; align-items:center; gap:7px; min-width:0; }
+.studio-library .library-bulk { position:sticky; top:0; z-index:20; display:flex; flex-direction:column; gap:7px; padding:9px 14px; border-bottom:1px solid #E7E0D4; background:#EFF6F4; }
+.studio-library .library-bulk[hidden] { display:none; }
+.studio-library .library-bulk-row { display:flex; flex-wrap:wrap; align-items:center; gap:7px; font-size:14px; color:#1C1917; }
+.studio-library .library-bulk-row output { font-weight:700; }
+.studio-library .library-bulk-buttons { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-left:auto; }
+.studio-library .library-bulk :is(button, input[type=text]) { font-size:14px; border-radius:7px; border:1px solid #CFC7B8; background:#FFFFFF; padding:5px 11px; }
+.studio-library .library-bulk button { font-weight:600; color:#16483D; cursor:pointer; }
+.studio-library .library-bulk button:hover:not(:disabled) { background:#E3EFEB; }
+.studio-library .library-bulk button:disabled { opacity:.42; cursor:not-allowed; }
+.studio-library .library-bulk .library-bulk-danger { color:#9F1239; }
+.studio-library .library-bulk .library-bulk-danger:hover:not(:disabled) { background:#FDE7EC; }
+.studio-library .library-bulk input[type=text] { flex:1 1 9rem; min-width:0; }
+.studio-library .library-bulk-note { font-size:14px; color:#44403C; }
+@media (pointer:coarse) {
+    .studio-library .library-pick input, .studio-library .library-pick-all input { width:19px; height:19px; }
+    .studio-library .library-bulk :is(button, input[type=text]) { min-height:40px; font-size:16px; }
+}

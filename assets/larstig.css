@@ -390,6 +390,7 @@ html:has(.ls-film-dialog[open], .ls-support[open]) { overflow: hidden; }
 }
 .pupil-home .assignment-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .pupil-home .assignment h2 { margin: 0; font-size: 1.125rem; }
+.pupil-home .assignment h3 { margin: 0; font-size: 1.125rem; }
 .pupil-home .assignment-meta { margin: 0 0 3px; }
 .pupil-home .assignment-action { flex-shrink: 0; font-weight: 650; }
 .pupil-home .assignment-action:not(.ls-button--primary) { border-color: var(--entry-control-border); }
@@ -531,3 +532,23 @@ html:has(.ls-film-dialog[open], .ls-support[open]) { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
     .pupil-study :is(.card-inner, .flip-card-inner) { transition: none; }
 }
+/* Tidigare uppgifter: avslutat och arkiverat ligger hopfällt under dagens
+   lista, nedtonat men med samma pekmål och samma kortform som ovanför. */
+.pupil-home .past-work { padding: 10px 16px; }
+.pupil-home .past-work > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; list-style: none; }
+.pupil-home .past-work > summary::-webkit-details-marker { display: none; }
+.pupil-home .past-work > summary h2 { margin: 0; font-size: 1.125rem; }
+/* Pilen visar att rubriken fälls ut; <summary> tappar annars sin markör här. */
+.pupil-home .past-work > summary::after {
+    content: "";
+    width: 9px;
+    height: 9px;
+    margin-inline-start: auto;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(45deg);
+}
+.pupil-home .past-work[open] > summary::after { transform: rotate(-135deg); }
+.pupil-home .past-work > p { margin: 2px 0 10px; }
+.pupil-home .past-list { margin-bottom: 4px; }
+.pupil-home .past-list .assignment { background: var(--ls-subtle); }

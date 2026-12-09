@@ -87,6 +87,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             try {
             updateJSONLocked(QUIZZES_FILE, function (&$lockedQuizzes) use ($quizId, $newTitle, $newSettings, $newItems, $teacherId, $expectedRevision) {
                 $current = aiOwn($lockedQuizzes, $quizId, $teacherId);
+                aiRequireWritable($current);
                 if (!hash_equals(aiRevision($current), $expectedRevision)) {
                     throw new QuizAiError('Quizet ändrades sedan du öppnade sidan. Ladda om innan du sparar.', 409);
                 }

@@ -843,7 +843,7 @@ async function preview(page) {
     await resumed.getByRole('heading',{name:'Färdig'}).waitFor();
     await teacher.getByText('Avancerat',{exact:true}).click();
     await advance(teacher,'Arkivera');
-    await teacher.getByRole('button',{name:'Återställ som utkast'}).waitFor();
+    await teacher.getByRole('button',{name:'Återställ till biblioteket'}).waitFor();
 
     const resultsPage = await teacher.context().newPage();
     await resultsPage.goto(fixture.base + '/admin/pupil.php?id=one');
@@ -890,7 +890,7 @@ async function preview(page) {
     assert.equal(await results.count(),0);
     await resultsPage.close();
 
-    await advance(teacher,'Återställ som utkast');
+    await advance(teacher,'Återställ till biblioteket');
     assert.equal(await teacher.getByRole('link',{name:'Elevlänk'}).count(),0);
 
     const mcpToken = async scope => {
@@ -972,7 +972,8 @@ async function preview(page) {
     assert.equal(archived.status,'archived');
     const restoredByMcp = (await teacherCall('larstig_change_status',{...publish,action:'restore',request_id:'restore-mcp',
         state_revision:archived.state_revision})).structuredContent;
-    assert.equal(restoredByMcp.status,'draft');
+    // Arkivering rör inte publiceringen, så lärstigen är publicerad igen efter återställning.
+    assert.equal(restoredByMcp.status,'published');
     const prepareCards = {action:'create_pupils',class_id:'empty',names:['MCP Testelev'],request_id:'mcp-card-test'};
     const handoff = (await teacherCall('classroom_prepare_login_cards',prepareCards)).structuredContent;
     assert.ok(!JSON.stringify(handoff).includes('MCP Testelev'));

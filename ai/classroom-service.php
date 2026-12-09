@@ -24,7 +24,7 @@ function aiClassroomList(array $actor): array {
             'pupils' => count(array_filter($group['students'], fn($sid) => isset($active[$sid])))];
     }
     return ['classes' => $classes, 'groups' => $groups,
-        'note' => 'Assign with quiz_assign only when the user names the quiz and the class or group. The content must be published first, and an assignment cannot be withdrawn from the app.'];
+        'note' => 'Assign with quiz_assign only when the user names the quiz and the class or group. The content must be published first. The pupils see it at once; only the teacher can end an assignment in the app, and an ended assignment stays open to the pupil under Tidigare.'];
 }
 // Hand published content to one class or group. Idempotent on request_id: a retry
 // returns the assignment the first call made instead of a duplicate, because a

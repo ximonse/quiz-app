@@ -106,6 +106,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                 throw new QuizAiError('Quizet finns inte.', 404);
             if (!hash_equals(aiRevision($current[$quiz_id]), $_POST['edit_revision'] ?? ''))
                 throw new QuizAiError('Quizet ändrades. Ladda om sidan innan du sparar.', 409);
+            aiRequireWritable($current[$quiz_id]);
             aiStageDocument($current[$quiz_id],$editable);
         });
     } catch (QuizAiError $e) { http_response_code($e->status); echo htmlspecialchars($e->getMessage()); exit; }
