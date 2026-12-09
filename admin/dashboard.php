@@ -279,7 +279,7 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
             <p class="library-bulk-note" id="library-bulk-note" hidden></p>
         </form>
         <div class="hidden md:grid library-layout items-center gap-3 px-3.5 py-1.5 text-[11px] font-bold text-stone-500 border-b border-sand-200 bg-sand-50/40">
-            <span class="library-column library-column-title"><label class="library-pick-all"><input type="checkbox" id="library-pick-all" aria-label="Markera alla rader som visas"></label><button type="button" class="library-sort-heading" data-library-sort="title" data-sort-first="asc">Titel &amp; innehåll</button></span>
+            <span class="library-column library-column-title"><label class="library-pick-all"><input type="checkbox" id="library-pick-all"><span class="library-pick-all-text">Alla</span></label><button type="button" class="library-sort-heading" data-library-sort="title" data-sort-first="asc">Titel &amp; innehåll</button></span>
             <span class="library-column"><button type="button" class="library-sort-heading" data-library-sort="status" data-sort-first="asc">Status</button></span>
             <span class="library-column"><button type="button" class="library-sort-heading" data-library-sort="recipients" data-sort-first="desc">Utdelad till</button></span>
             <span class="library-column hidden lg:block"><button type="button" class="library-sort-heading" data-library-sort="updated" data-sort-first="desc">Ändrad</button></span>
@@ -633,6 +633,10 @@ if (libraryBulkForm) {
         const boxes = visibleBoxes();
         pickAll.checked = boxes.length > 0 && boxes.every(box => box.checked);
         pickAll.indeterminate = !pickAll.checked && boxes.some(box => box.checked);
+        // Rutan gäller det listan visar just nu, så den säger hur många det är.
+        pickAll.disabled = boxes.length === 0;
+        pickAll.setAttribute('aria-label', 'Markera alla ' + word(boxes.length, 'rad som visas', 'rader som visas'));
+        pickAll.title = pickAll.getAttribute('aria-label');
         if (taggable === 0 && !tagRow.hidden) {
             tagRow.hidden = true;
             tagToggle.setAttribute('aria-expanded', 'false');

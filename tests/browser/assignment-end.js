@@ -45,6 +45,14 @@ function startFixture() {
     check(/Markera minst en utdelning/.test(lastDialog),'An empty pick did not warn the teacher: '+lastDialog);
     check(Object.values(state().assignments).every(a=>!a.ended),'An empty pick ended something anyway');
 
+    // Utdelat och resultat har samma toppruta, över hela listan.
+    await teacher.goto(base+'/admin/classes.php#panel-overview');
+    const overview=teacher.locator('#pick-all-assignments');
+    await overview.check();
+    const marked=await teacher.locator('input.apick:checked').count();
+    check(marked===await teacher.locator('input.apick').count() && marked>0,'The overview select all missed rows');
+    await teacher.goto(base+'/admin/class.php?id='+encodeURIComponent(classId));
+
     // Select all, then end every assignment the class can see in one action.
     await teacher.locator('#pick-all-assignments').check();
     check(await boxes.nth(0).isChecked() && await boxes.nth(total-1).isChecked(),'Select all missed a row');
