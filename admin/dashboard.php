@@ -600,6 +600,15 @@ if (libraryBulkForm) {
         for (const box of picks()) box.checked = false;
         updateLibrarySelection();
     });
+    // Enter i ett taggfält ska spara taggarna, inte publicera: utan detta
+    // skickar webbläsaren formuläret via dess första knapp, som är Publicera.
+    for (const field of [document.getElementById('library-tag-add'), document.getElementById('library-tag-remove')]) {
+        field.addEventListener('keydown', event => {
+            if (event.key !== 'Enter') return;
+            event.preventDefault();
+            libraryBulkForm.requestSubmit(tagRow.querySelector('[value=tag]'));
+        });
+    }
     tagToggle.addEventListener('click', () => {
         tagRow.hidden = !tagRow.hidden;
         tagToggle.setAttribute('aria-expanded', String(!tagRow.hidden));
@@ -620,7 +629,11 @@ if (libraryBulkForm) {
         } else if (action === 'archive') {
             if (!confirm('Arkivera markerade lärstigar? De slutar vara publicerade och går att återställa.' + extra)) event.preventDefault();
         } else if (action === 'publish') {
-            if (!confirm('Publicera ' + word(selected.length, 'markerad rad', 'markerade rader') + '? Eleverna når innehållet direkt.\n\n' + titles + more +
+            // Säg rakt ut vad som hoppas över: granskningssidan, och för
+            // "Publicerat + utkast" att de väntande ändringarna går live.
+            const pending = selected.filter(entry => entry.row.dataset.state === 'changed').length;
+            const staged = pending ? '\n\n' + word(pending, 'rad har', 'rader har') + ' väntande ändringar som går ut till eleverna direkt.' : '';
+            if (!confirm('Publicera ' + word(selected.length, 'markerad rad', 'markerade rader') + ' utan att öppna granskningssidan?\n\n' + titles + more + staged +
                 '\n\nEn lärstig som du inte har gått igenom som elev publiceras inte.' + extra)) event.preventDefault();
         }
     });

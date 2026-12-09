@@ -73,6 +73,16 @@ async function submit(page, name, scope = page) {
         assert.match(await receipt.textContent(), /2 markerade fick nya taggar/);
         assert.match(await receipt.textContent(), /ligger som utkast/);
 
+        // Enter in a tag field saves the tags; it must not reach Publicera,
+        // which is the form's first submit button.
+        await page.locator('[data-content="quiz:bulk_c"] input[name="picked[]"]').check();
+        await page.locator('#library-bulk-tag-toggle').click();
+        await page.fill('#library-tag-add', 'enter-test');
+        await Promise.all([page.waitForNavigation(), page.locator('#library-tag-add').press('Enter')]);
+        const afterEnter = readQuizzes();
+        assert.equal(afterEnter.bulk_c.tags, 'enter-test', 'Enter in the tag field did not save the tags.');
+        assert.equal(afterEnter.bulk_c.publication, 'draft', 'Enter in the tag field published the quiz.');
+
         // Marks are not carried over a reload, so nothing is acted on twice.
         assert.ok(await bar.isHidden(), 'The action bar stayed open after the action.');
 
