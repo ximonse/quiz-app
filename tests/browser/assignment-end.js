@@ -69,9 +69,14 @@ function startFixture() {
     check((await pupil.locator('body').innerText()).includes('Inget att göra just nu'),'The pupil got no word about the empty list');
     check(await past.locator('.past-list li').first().isVisible(),'Tidigare uppgifter was not open when the list was empty');
     await pupil.screenshot({path:shot('assignment-end-pupil.png'),fullPage:true});
-    const opened=past.locator('.past-list a.assignment-action').first();
-    await Promise.all([pupil.waitForNavigation(), opened.click()]);
-    check(!/\/student\/$/.test(pupil.url()),'An ended assignment would not open: '+pupil.url());
+    // Every shelved assignment still opens. Fetched rather than clicked: one of
+    // them is a PDF, and a download aborts the navigation instead of finishing it.
+    const links=await past.locator('.past-list a.assignment-action').evaluateAll(as=>as.map(a=>a.getAttribute('href')));
+    check(links.length>0,'Tidigare uppgifter held no openable assignment');
+    for (const href of links) {
+      const answer=await pupil.request.get(base+'/student/'+href);
+      check(answer.ok(),'An ended assignment would not open: '+href+' gave '+answer.status());
+    }
 
     // Resume one and it returns to the list.
     await teacher.goto(base+'/admin/class.php?id='+encodeURIComponent(classId));
