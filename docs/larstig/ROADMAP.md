@@ -6,4 +6,12 @@
 - **1.2 · Lärarens lärstig.** Framtida mål: formativ översikt över läsning, praktik, repetition, återkommande fel och genomförande. Återanvändbara moment, mallar, reflektion, metakognitiva frågor, exit tickets, kontrollpunkter och lärarverifiering. Överväg visuell editor först vid belagt behov. Bild- och textinlämning samt realtidsöversikt kräver egna beslut om pedagogik och data.
 - **2.0 · Adaptiv lärstig.** Möjliga mål: kunskapsaspekter, kunskapskartor, alternativa frågevarianter, variationsteoretiska mönster, fördröjd och tvärgående repetition, adaptiva lärvägar och villkorade förgreningar. Utred integration med externa simuleringar och egna appar, interaktiva undersökningar och alternativa lärandespår.
 
+## Gemensamt hyllplan för Quiz och Lärstig
+
+Beställt av Simon 2026-12-09, se [D20 och D21](../DECISIONS.md). Går på tvären genom etapperna ovan: livscykel, etiketter, mottagare och uppföljning ska vara desamma oavsett innehållstyp, och byggas en gång. Lärstig kräver elevinloggning; gästlänken stannar hos Quiz.
+
+- **A · Livscykel och mottagare.** Avpublicera, arkivera och återställ även för quiz, med inaktivt innehåll samlat under "Tidigare quiz" hos eleven. Taggar och filtrering för lärstig. Tvärgrupper som mottagare för lärstig. Ta tillbaka en utdelning, kallad Avsluta, som gör innehållet inaktivt utan att radera historiken; repetitionsfrågor från ett avslutat quiz fortsätter fungera. Massmarkering för radera, publicera, arkivera och tagga på båda typerna. Massmarkering i biblioteket är genomförd, se D19. Känd bugg att ta med: `student/index.php` räknar elevens repetitionskort utan den filtrering `play/review.php` gör, så ett raderat eller avpublicerat quiz kan ge eleven "öva på tre frågor" och en tom repetition.
+- **B · Tidsspärr och statistik.** Tidsspärr för lärstig, byggd på quizets `time_lock`. Statistik med snitt och svåraste frågor för alla, per klass, per grupp och per elev, lika för båda typerna.
+- **C · Bryggan.** Flashcards ur en lärstigs frågor. Skapa en lärstig från ett befintligt quiz. En quizbetonad lärstigsmall med ett enda frågemoment.
+
 Inbyggd AI-chatt, automatiserad pedagogisk bedömning, drag-och-släpp-editor och direkt AI-generering genom ett nytt komplext gränssnitt ligger utanför v1 och saknar beslutad etapp. Framtida funktioner kräver ett eget uppdrag.
