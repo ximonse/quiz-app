@@ -75,8 +75,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'creat
                 'results' => []
             ];
 
-            $opens = trim($_POST['time_lock_opens'] ?? '');
-            $closes = trim($_POST['time_lock_closes'] ?? '');
+            $opens = quizTimeLockValue($_POST['time_lock_opens'] ?? null);
+            $closes = quizTimeLockValue($_POST['time_lock_closes'] ?? null);
             if ($opens || $closes) {
                 $quiz['settings']['time_lock'] = [
                     'opens' => $opens ?: null,

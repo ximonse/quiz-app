@@ -1,14 +1,25 @@
 <?php
 require_once 'config.php';
+require_once __DIR__ . '/includes/login-limits.php';
 
 // Hantera inloggning
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     requireValidCsrf();
-    $username = $_POST['username'] ?? '';
-    $password = $_POST['password'] ?? '';
+    $username = is_string($_POST['username'] ?? null) ? $_POST['username'] : '';
+    $password = is_string($_POST['password'] ?? null) ? $_POST['password'] : '';
+    $teachers = readJSON(TEACHERS_FILE);
+    $knownAccount = $username === 'superadmin' || in_array($username, array_column($teachers, 'username'), true);
+    $login = loginWithLimit($username, $knownAccount, function () use ($username, $password, $teachers) {
+        if ($username === 'superadmin' && superAdminPasswordMatches($password)) return ['super_admin' => true];
+        foreach ($teachers as $tid => $teacher) {
+            if ($teacher['username'] === $username && $teacher['active'] && password_verify($password, $teacher['password_hash']))
+                return ['teacher_id' => $tid, 'name' => $teacher['name']];
+        }
+        return null;
+    }, $blocked);
 
     // Kolla super admin
-    if ($username === 'superadmin' && $password === SUPER_ADMIN_PASSWORD) {
+    if (!empty($login['super_admin'])) {
         session_regenerate_id(true);
         // Rensa de andra rollerna: ett kvarglömt teacher_id skulle annars följa med.
         unset($_SESSION['pupil'], $_SESSION['teacher_id'], $_SESSION['teacher_name']);
@@ -18,25 +29,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     // Kolla lärare
-    $teachers = readJSON(TEACHERS_FILE);
-    foreach ($teachers as $tid => $teacher) {
-        if ($teacher['username'] === $username &&
-            $teacher['active'] &&
-            password_verify($password, $teacher['password_hash'])) {
-            session_regenerate_id(true);
-            // Rensa de andra rollerna. Ett kvarglömt super_admin skulle dessutom hindra
-            // den långlivade lärarkakan, eftersom superadmin håller en sessionskaka.
-            unset($_SESSION['pupil'], $_SESSION['super_admin']);
-            $_SESSION['teacher_id'] = $tid;
-            $_SESSION['teacher_name'] = $teacher['name'];
-            // session_regenerate_id() ovan återutfärdade kakan utan livslängd.
-            rememberTeacherSession();
-            header('Location: admin/dashboard.php');
-            exit;
-        }
+    if (!empty($login['teacher_id'])) {
+        session_regenerate_id(true);
+        // Rensa de andra rollerna. Ett kvarglömt super_admin skulle dessutom hindra
+        // den långlivade lärarkakan, eftersom superadmin håller en sessionskaka.
+        unset($_SESSION['pupil'], $_SESSION['super_admin']);
+        $_SESSION['teacher_id'] = $login['teacher_id'];
+        $_SESSION['teacher_name'] = $login['name'];
+        // session_regenerate_id() ovan återutfärdade kakan utan livslängd.
+        rememberTeacherSession();
+        header('Location: admin/dashboard.php');
+        exit;
     }
 
-    $error = "Felaktigt användarnamn eller lösenord";
+    $error = $blocked
+        ? "För många felaktiga försök. Vänta en kvart och försök igen."
+        : "Felaktigt användarnamn eller lösenord";
 }
 
 // Hantera utloggning

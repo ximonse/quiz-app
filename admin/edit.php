@@ -47,8 +47,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $quiz['settings']['spaced_repetition'] = isset($_POST['spaced_repetition']);
 
         // Time lock
-        $opens = trim($_POST['time_lock_opens'] ?? '');
-        $closes = trim($_POST['time_lock_closes'] ?? '');
+        $opens = quizTimeLockValue($_POST['time_lock_opens'] ?? null);
+        $closes = quizTimeLockValue($_POST['time_lock_closes'] ?? null);
         $quiz['settings']['time_lock'] = ($opens || $closes) ? ['opens' => $opens ?: null, 'closes' => $closes ?: null] : null;
 
         // Re-parse CSV if provided
@@ -283,11 +283,11 @@ $s = $quiz['settings'];
             <div class="grid grid-cols-2 gap-4">
                 <div>
                     <label class="block text-xs mb-1" style="color: var(--text-secondary)">Öppnar</label>
-                    <input type="datetime-local" name="time_lock_opens" value="<?= htmlspecialchars($s['time_lock']['opens'] ?? '') ?>" class="w-full px-2 py-1 border rounded text-sm" style="background: var(--card-bg); color: var(--text-primary); border-color: var(--border)">
+                    <input type="datetime-local" name="time_lock_opens" value="<?= htmlspecialchars(quizTimeLockInput($s['time_lock']['opens'] ?? null)) ?>" class="w-full px-2 py-1 border rounded text-sm" style="background: var(--card-bg); color: var(--text-primary); border-color: var(--border)">
                 </div>
                 <div>
                     <label class="block text-xs mb-1" style="color: var(--text-secondary)">Stänger</label>
-                    <input type="datetime-local" name="time_lock_closes" value="<?= htmlspecialchars($s['time_lock']['closes'] ?? '') ?>" class="w-full px-2 py-1 border rounded text-sm" style="background: var(--card-bg); color: var(--text-primary); border-color: var(--border)">
+                    <input type="datetime-local" name="time_lock_closes" value="<?= htmlspecialchars(quizTimeLockInput($s['time_lock']['closes'] ?? null)) ?>" class="w-full px-2 py-1 border rounded text-sm" style="background: var(--card-bg); color: var(--text-primary); border-color: var(--border)">
                 </div>
             </div>
         </fieldset>

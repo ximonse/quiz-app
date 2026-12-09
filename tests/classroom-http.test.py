@@ -132,6 +132,17 @@ return false;
     uploaded = json.loads(image_upload(png, 'unsafe.php')[1])
     check(uploaded.get('success') and uploaded['filename'].endswith('.png'), 'Upload retained an executable extension')
     check(not json.loads(image_upload(b'not an image', 'fake.png')[1]).get('success'), 'Invalid raster accepted')
+    # The legacy editors delete images by name; a path must never reach unlink().
+    def delete_image(name):
+        return json.loads(req(teacher, '/edit-flashcard.php?deck_id=d_fixture', form={'csrf_token':teacher_csrf,'action':'delete_image','filename':name})[1])
+    for unsafe in ['../teachers.json', '../classroom.json', '../../config.php']:
+        check(not delete_image(unsafe).get('success'), 'Image deletion accepted a path: '+unsafe)
+    check((fixture/'data/teachers.json').is_file() and (fixture/'config.php').is_file(), 'Image deletion removed app data')
+    check(delete_image(uploaded['filename']).get('success') and not (fixture/'data/images'/uploaded['filename']).exists(), 'Uploaded image could not be deleted')
+    # Without a configured password the super admin account is closed.
+    placeholder=client()
+    status, text, url = req(placeholder, '/index.php', form={'username':'superadmin','password':'CHANGE_ME','csrf_token':csrf(placeholder,'/index.php')})
+    check('Felaktigt användarnamn eller lösenord' in text and not url.endswith('/super-admin.php'), 'Placeholder super admin password accepted')
 
     check(admin({'action':'class','name':'6A'})[0] == 200, 'Class create failed')
     c1 = next(iter(state()['classes']))
@@ -624,6 +635,16 @@ return false;
     if '--robots' in sys.argv:
         from classroom_robots import run_robots
         run_robots(fixture)
+    # Teacher passwords cannot be guessed: 8 failures lock the account for a while,
+    # even against the right password, while other teachers can still log in.
+    guesser=client(); guess_csrf=csrf(guesser,'/index.php')
+    for _ in range(8):
+        req(guesser,'/index.php',form={'username':'other','password':'wrong','csrf_token':guess_csrf})
+    status, text, _ = req(guesser,'/index.php',form={'username':'other','password':'other-pass','csrf_token':guess_csrf})
+    check('För många felaktiga försök' in text and 'href="classes.php"' not in text, 'Teacher login is not limited')
+    fresh=client()
+    status, text, _ = req(fresh,'/index.php',form={'username':'fixture','password':'fixture-pass','csrf_token':csrf(fresh,'/index.php')})
+    check('href="classes.php"' in text, 'Login limit blocked another teacher')
     log.flush()
     server_log=(fixture/'server.log').read_text('utf-8')
     check(not any(x in server_log for x in ['PHP Warning','PHP Fatal','PHP Parse']), 'PHP runtime warning: '+server_log[-2500:])

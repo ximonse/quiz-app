@@ -22,23 +22,14 @@ if (!isset($quizzes[$quizId])) {
 
 try { $quiz=aiStudentQuiz($quizzes[$quizId],isset($_GET['preview'])); }
 catch (QuizAiError $e) { aiJson(['error'=>$e->getMessage()],$e->status); exit; }
-$now = date('Y-m-d H:i');
-$status = 'open';
-
-if (!isset($_GET['preview']) && !empty($quiz['settings']['time_lock'])) {
-    $lock = $quiz['settings']['time_lock'];
-    if (!empty($lock['opens']) && $now < $lock['opens']) {
-        $status = 'not_yet';
-        echo json_encode([
-            'status' => $status,
-            'opens' => $lock['opens'],
-            'title' => $quiz['title']
-        ]);
-        exit;
-    }
-    if (!empty($lock['closes']) && $now > $lock['closes']) {
-        $status = 'training_only';
-    }
+$status = isset($_GET['preview']) ? 'open' : quizTimeLockState($quiz['settings']['time_lock'] ?? null);
+if ($status === 'not_yet') {
+    echo json_encode([
+        'status' => $status,
+        'opens' => quizTimeLockValue($quiz['settings']['time_lock']['opens'] ?? null),
+        'title' => $quiz['title']
+    ]);
+    exit;
 }
 
 // Strip teacher-only fields before sending
