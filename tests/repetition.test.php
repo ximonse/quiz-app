@@ -62,4 +62,28 @@ repetitionRecordAnswers('s3','qc',[['q'=>'0','w'=>2]]);
 $card2=repetitionRead()['cards']['s3:qc:0'];
 check($card2['reps']===2 && $card2['lapses']===1,'A second, wrong-heavy answer must add a rep and a lapse.');
 
+// Bara kort vars quiz gar att ova pa raknas. Elevens startsida och
+// repetitionsspelaren delar filtret, sa siffran kan inte lova fragor som
+// sedan saknas.
+$lesson=['teacher_id'=>'t1','type'=>'fact','settings'=>['spaced_repetition'=>true],
+    'items'=>[['concept'=>'Vad ar en ramp?','description'=>'Lutande plan','wrong_options'=>['Hjul','Skruv','Havstang']]]];
+writeJSON(QUIZZES_FILE,[
+    'q_live'=>$lesson+['id'=>'q_live'],
+    'q_shelved'=>array_replace($lesson,['id'=>'q_shelved','archived'=>true]),
+    'q_hidden'=>array_replace($lesson,['id'=>'q_hidden','publication'=>'draft']),
+    'q_off'=>array_replace($lesson,['id'=>'q_off','settings'=>[]]),
+    'q_other'=>array_replace($lesson,['id'=>'q_other','teacher_id'=>'t2']),
+]);
+foreach (['q_live','q_shelved','q_hidden','q_off','q_other','q_gone'] as $quizId)
+    repetitionRecordAnswers('s9',$quizId,[['q'=>'0','w'=>3]]);
+// Forfall korten, sa de ligger i dagens ko.
+$pool=repetitionRead();
+foreach ($pool['cards'] as $key=>$card)
+    if (str_starts_with($key,'s9:')) $pool['cards'][$key]['due']=(new DateTimeImmutable('-1 day'))->format('Y-m-d');
+writeJSON(REPETITION_FILE,$pool);
+$playable=repetitionPlayableCards('s9','t1');
+$reached=array_column(array_column($playable,'card'),'quiz_id');
+check($reached===['q_live','q_shelved'],'Wrong repetition cards offered: '.implode(', ',$reached));
+check($playable[0]['prompt']==='Vad ar en ramp?','The card lost its question.');
+
 echo "PASS: $passed repetition/FSRS checks.\n";

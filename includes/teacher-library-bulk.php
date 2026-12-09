@@ -44,7 +44,7 @@ function libraryBulkTags(mixed $value, string $field): array {
  */
 function libraryBulkRun(string $teacher, array $post): string {
     $action = (string)($post['bulk'] ?? '');
-    if (!in_array($action, ['delete','archive','publish','tag'], true)) throw new DomainException('Okänd åtgärd.');
+    if (!in_array($action, ['delete','archive','restore','unpublish','publish','tag'], true)) throw new DomainException('Okänd åtgärd.');
     $picks = libraryBulkPicks($post);
     $quizPicks = array_values(array_filter($picks, static fn(array $pick) => $pick['kind'] === 'quiz'));
     $trailPicks = array_values(array_filter($picks, static fn(array $pick) => $pick['kind'] === 'trail'));
@@ -66,8 +66,15 @@ function libraryBulkRun(string $teacher, array $post): string {
             $quiz = aiOwn($stored, $pick['id'], $teacher);
             $titles['quiz:'.$pick['id']] = (string)(aiEffectiveQuiz($quiz)['title'] ?? 'Quiz');
         }
-        if ($action === 'archive') {
-            foreach ($quizPicks as $pick) $skipped[] = $titles['quiz:'.$pick['id']].': quiz kan inte arkiveras än';
+        if (in_array($action, ['archive','restore','unpublish'], true)) {
+            foreach ($quizPicks as $pick) {
+                $title = $titles['quiz:'.$pick['id']];
+                try {
+                    if ($action === 'unpublish') aiUnpublishQuiz($pick['id'], $teacher);
+                    else aiArchiveQuiz($pick['id'], $teacher, $action === 'archive');
+                    $done[] = $title;
+                } catch (QuizAiError $e) { $skipped[] = $title.': '.rtrim($e->getMessage(), '.'); }
+            }
         } elseif ($action === 'delete') {
             $ids = array_column($quizPicks, 'id');
             $removed = updateJSONLocked(QUIZZES_FILE, static function (&$quizzes) use ($ids, $teacher) {
@@ -98,6 +105,7 @@ function libraryBulkRun(string $teacher, array $post): string {
                 foreach ($quizPicks as $pick) {
                     $quiz = $quizzes[$pick['id']] ?? null;
                     if (($quiz['teacher_id'] ?? '') !== $teacher) { $result[$pick['id']] = 'ladda om sidan'; continue; }
+                    if (aiArchived($quiz)) { $result[$pick['id']] = 'arkiverat, återställ det först'; continue; }
                     if (!hash_equals(aiRevision($quiz), $pick['revision'])) { $result[$pick['id']] = 'quizet ändrades, ladda om sidan'; continue; }
                     $tags = quizTagLabels((string)(aiEffectiveQuiz($quiz)['tags'] ?? ''));
                     $edited = $tags;
@@ -138,7 +146,14 @@ function libraryBulkRun(string $teacher, array $post): string {
                 if ($action === 'delete') { trailDelete($db, $teacher, $pick['id'], $pick['revision']); }
                 elseif ($action === 'archive') {
                     if ($row['archived']) { $skipped[] = $title.': redan arkiverad'; continue; }
-                    trailHide($db, $teacher, $pick['id'], true);
+                    trailArchive($db, $teacher, $pick['id'], true);
+                } elseif ($action === 'restore') {
+                    if (!$row['archived']) { $skipped[] = $title.': inte arkiverad'; continue; }
+                    trailArchive($db, $teacher, $pick['id'], false);
+                } elseif ($action === 'unpublish') {
+                    if ($row['archived']) { $skipped[] = $title.': arkiverad, återställ den först'; continue; }
+                    if (!$row['published']) { $skipped[] = $title.': inte publicerad'; continue; }
+                    trailHide($db, $teacher, $pick['id'], false);
                 } else {
                     if ($row['archived']) { $skipped[] = $title.': arkiverad, återställ den först'; continue; }
                     if ($row['published'] === $row['draft_revision']) { $skipped[] = $title.': redan publicerad'; continue; }
@@ -152,7 +167,8 @@ function libraryBulkRun(string $teacher, array $post): string {
         }
     }
 
-    $verb = ['delete'=>'raderade', 'archive'=>'arkiverade', 'publish'=>'publicerade', 'tag'=>'fick nya taggar'][$action];
+    $verb = ['delete'=>'raderade', 'archive'=>'arkiverade', 'restore'=>'återställda', 'unpublish'=>'avpublicerade',
+        'publish'=>'publicerade', 'tag'=>'fick nya taggar'][$action];
     $receipt = $done ? count($done).' '.($action === 'tag' ? 'markerade '.$verb : $verb).': '.implode(', ', $done).'.'
         : 'Inget ändrades.';
     if ($skipped) $receipt .= ' Hoppade över '.count($skipped).': '.implode('; ', $skipped).'.';

@@ -49,8 +49,9 @@ async function submit(page, name, scope = page) {
         await bar.waitFor();
         assert.equal((await count.textContent()).trim(), '2 markerade');
 
-        // Tagging is a quiz action; archiving is only a trail state so far.
-        assert.ok(await page.locator('[data-bulk-archive]').isDisabled(), 'Archive was offered for quizzes.');
+        // Knapparna speglar markeringen: inget arkiverat ännu, alltså inget att återställa.
+        assert.ok(await page.locator('[data-bulk-archive]').isEnabled(), 'Archive was not offered.');
+        assert.ok(await page.locator('[data-bulk-restore]').isDisabled(), 'Restore was offered without anything archived.');
         assert.ok(await page.locator('[data-bulk-tag]').isEnabled(), 'Tagging was not offered for quizzes.');
 
         // A filter that hides a picked row keeps the pick and says so.
@@ -93,6 +94,20 @@ async function submit(page, name, scope = page) {
         assert.equal(published.bulk_a.publication, 'published', 'Bulk publish left the quiz unpublished.');
         assert.equal(published.bulk_c.publication, 'published', 'Bulk publish skipped a picked draft.');
         assert.equal(published.bulk_b.publication, 'draft', 'Bulk publish reached a row that was not picked.');
+
+        // Arkivering lägger undan raden: den försvinner ur listan men eleverna
+        // når den kvar, och statusfiltret plockar fram den igen.
+        await page.locator('[data-content="quiz:bulk_a"] input[name="picked[]"]').check();
+        await submit(page, 'Arkivera');
+        assert.equal(readQuizzes().bulk_a.archived, true, 'Bulk archive did not shelve the quiz.');
+        assert.equal(readQuizzes().bulk_a.publication, 'published', 'Archiving cut the pupils off.');
+        assert.ok(await page.locator('[data-content="quiz:bulk_a"]').isHidden(), 'An archived quiz stayed in the default list.');
+        await page.selectOption('#status-select', 'archived');
+        await page.locator('[data-content="quiz:bulk_a"] input[name="picked[]"]').check();
+        assert.ok(await page.locator('[data-bulk-tag]').isDisabled(), 'Tagging was offered for an archived quiz.');
+        await submit(page, 'Återställ');
+        assert.ok(!readQuizzes().bulk_a.archived, 'Restore left the quiz archived.');
+        await page.selectOption('#status-select', '');
 
         await page.locator('#library-pick-all').check();
         const everything = await page.locator('#quiz-list input[name="picked[]"]:checked').count();

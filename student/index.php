@@ -76,7 +76,7 @@ if ($quiz && $student && $error==='') {
 <?php else: ?>
 <header class="ls-header"><div><p class="ls-muted">Hej <?= classroomEscape($student['name']) ?></p><h1>Mina uppgifter</h1></div><form method="post"><?= csrfField() ?><button name="action" value="logout" class="ls-button">Logga ut / byt elev</button></form></header>
 <?php
-$dueCount=count(repetitionDueQueue($student['id']));
+$dueCount=count(repetitionPlayableCards($student['id'],$student['teacher_id']));
 if ($dueCount): ?>
 <section class="ls-card repetition-panel">
 <h2>Lite repetition idag</h2>

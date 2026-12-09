@@ -69,11 +69,25 @@ $left = aiRead(QUIZZES_FILE);
 check(!isset($left['q_one']) && !isset($left['q_two']) && isset($left['q_other']), 'Bulk delete removed the wrong rows.');
 check(str_contains($receipt, '2 raderade') && str_contains($receipt, 'Enkla maskiner'), 'Delete receipt does not name what happened: '.$receipt);
 
-// --- Archive is not a quiz state yet ----------------------------------
+// --- Archive, restore and unpublish -----------------------------------
 $seed();
-$receipt = libraryBulkRun($teacher, ['bulk'=>'archive','picked'=>[$pick('q_one')]]);
-check(str_contains($receipt, 'kan inte arkiveras') && str_contains($receipt, 'Inget ändrades'), 'Quiz archive claimed to work: '.$receipt);
-check(aiReviewState(aiRead(QUIZZES_FILE)['q_one']) === 'draft', 'Quiz changed by a refused archive.');
+$receipt = libraryBulkRun($teacher, ['bulk'=>'archive','picked'=>[$pick('q_one'), $pick('q_two')]]);
+$shelved = aiRead(QUIZZES_FILE);
+check(aiReviewState($shelved['q_one']) === 'archived' && aiReviewState($shelved['q_two']) === 'archived', 'Bulk archive did not shelve the quizzes.');
+// Arkivering är lärarens undanläggning: eleverna når det publicerade quizet kvar.
+check(aiPublished($shelved['q_two']) && aiStudentQuiz($shelved['q_two'])['title'] === 'Hävstänger', 'Archiving cut the pupils off.');
+check(str_contains($receipt, '2 arkiverade'), 'Archive receipt is wrong: '.$receipt);
+// Ett arkiverat quiz ändras inte förrän det återställs.
+$receipt = libraryBulkRun($teacher, ['bulk'=>'tag','picked'=>[$pick('q_one')],'tag_add'=>'ht26']);
+check(str_contains($receipt, 'arkiverat'), 'An archived quiz was edited: '.$receipt);
+$receipt = libraryBulkRun($teacher, ['bulk'=>'restore','picked'=>[$pick('q_one'), $pick('q_two')]]);
+check(aiReviewState(aiRead(QUIZZES_FILE)['q_two']) === 'published', 'Restore did not bring the quiz back.');
+check(str_contains($receipt, '2 arkiverade') === false && str_contains($receipt, '2 '), 'Restore receipt is wrong: '.$receipt);
+$receipt = libraryBulkRun($teacher, ['bulk'=>'unpublish','picked'=>[$pick('q_one'), $pick('q_two')]]);
+$hidden = aiRead(QUIZZES_FILE);
+check(aiReviewState($hidden['q_two']) === 'draft' && !isset($hidden['q_two']['pending_document']), 'Unpublish left a shadow review version.');
+check(str_contains($receipt, 'inte publicerat'), 'Unpublishing a draft was not reported: '.$receipt);
+$seed();
 
 // --- Publish ----------------------------------------------------------
 $stale = 'quiz:q_one:'.str_repeat('b', 64);
@@ -135,7 +149,7 @@ if (!in_array('sqlite', PDO::getAvailableDrivers(), true)) {
 
     $receipt = libraryBulkRun($teacher, ['bulk'=>'archive','picked'=>[$trailPick($trailA)]]);
     $archived = trailGet($db, $trailA, $teacher);
-    check((int)$archived['archived'] === 1 && $archived['published'] === null, 'Bulk archive left the trail published.');
+    check((int)$archived['archived'] === 1 && $archived['published'] !== null, 'Archiving a trail unpublished it; it should only leave the library.');
     check(str_contains($receipt, '1 arkiverade'), 'Archive receipt is wrong: '.$receipt);
     $receipt = libraryBulkRun($teacher, ['bulk'=>'tag','picked'=>[$trailPick($trailA)],'tag_add'=>'ht26']);
     check(str_contains($receipt, 'inga taggar'), 'Trail tagging was not refused: '.$receipt);

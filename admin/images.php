@@ -20,6 +20,7 @@ try {
         }
         aiUpdate(QUIZZES_FILE,function (&$quizzes) use ($id,$teacherId,$revision,$key,$index,$image) {
             $current=aiOwn($quizzes,$id,$teacherId);
+            aiRequireWritable($current);
             if (!hash_equals(aiRevision($current),$revision)) throw new QuizAiError('Quizet ändrades. Ladda om sidan och försök igen.',409);
             $effective=aiEffectiveQuiz($current);
             if ($key==='items') $effective[$key][$index]['image']=$image;

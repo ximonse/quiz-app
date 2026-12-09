@@ -21,7 +21,7 @@ function trailAiTools(bool $write, bool $teacherScope = false): array {
     ];
     if ($teacherScope) {
         $approved = ['type'=>'boolean','const'=>true,'description'=>'The user explicitly confirmed the named action on this target.'];
-        $definitions['larstig_change_status'] = ['Publish, unpublish, archive or restore the named learning trail after explicit confirmation. Publishing requires the teacher to complete the current learner preview in the app. Read larstig_get for state_revision and preview_url. Unpublishing or archiving stops new starts.',
+        $definitions['larstig_change_status'] = ['Publish, unpublish, archive or restore the named learning trail after explicit confirmation. Publishing requires the teacher to complete the current learner preview in the app. Read larstig_get for state_revision and preview_url. Unpublishing stops new starts; pupils who have begun keep their session. Archiving only removes the trail from the library view and leaves pupil access untouched.',
             ['action'=>['type'=>'string','enum'=>['publish','unpublish','archive','restore']],
              'id'=>$id,'state_revision'=>$text,'request_id'=>$text,'approved'=>$approved],
             ['action','id','state_revision','request_id','approved'],false];
@@ -144,7 +144,7 @@ function trailAiChangeStatus(string $teacher, string $id, array $args): array {
         match ($action) {
             'publish'=>trailPublishLocked($db,$row,$row['draft_revision']),
             'unpublish'=>trailHide($db,$teacher,$id,false),
-            'archive'=>trailHide($db,$teacher,$id,true),
+            'archive'=>trailArchive($db,$teacher,$id,true),
             'restore'=>trailRestore($db,$teacher,$id),
         };
         $view = trailAiView(trailGet($db,$id,$teacher));

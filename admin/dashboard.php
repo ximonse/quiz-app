@@ -37,6 +37,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'bulk'
     header('Location: dashboard.php'.($view ? '?'.http_build_query($view) : ''), true, 303); exit;
 }
 
+// Livscykeln för ett quiz: ta tillbaka från eleverna, lägg undan, plocka fram.
+// Arkivering rör inte publiceringen, så ett arkiverat quiz som eleverna redan
+// har går att öppna under Tidigare.
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['action'] ?? '', ['unpublish','archive','restore'], true)) {
+    requireValidCsrf();
+    $quizId = is_string($_POST['quiz_id'] ?? null) ? $_POST['quiz_id'] : '';
+    try {
+        $_SESSION['dashboard_message'] = match ($_POST['action']) {
+            'unpublish' => aiUnpublishQuiz($quizId, $teacherId) ? 'Quizet är avpublicerat. Eleverna når det inte längre.' : '',
+            'archive' => aiArchiveQuiz($quizId, $teacherId, true) ? 'Quizet är arkiverat och ligger under Arkiverat.' : '',
+            'restore' => aiArchiveQuiz($quizId, $teacherId, false) ? 'Quizet är återställt.' : '',
+        };
+    } catch (QuizAiError $e) { $_SESSION['dashboard_error'] = $e->getMessage(); }
+    $view = array_filter(array_intersect_key($_GET, array_flip(['q','sort','tag','kind','status'])), 'is_string');
+    header('Location: dashboard.php'.($view ? '?'.http_build_query($view) : ''), true, 303); exit;
+}
+
 // --- Handle delete ---
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'delete') {
     requireValidCsrf();
@@ -244,7 +261,9 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
                 <output id="library-bulk-count" aria-live="polite"></output>
                 <span class="library-bulk-buttons">
                     <button type="submit" name="bulk" value="publish" data-bulk-publish>Publicera</button>
-                    <button type="submit" name="bulk" value="archive" data-bulk-archive>Arkivera lärstigar</button>
+                    <button type="submit" name="bulk" value="unpublish" data-bulk-unpublish>Avpublicera</button>
+                    <button type="submit" name="bulk" value="archive" data-bulk-archive>Arkivera</button>
+                    <button type="submit" name="bulk" value="restore" data-bulk-restore>Återställ</button>
                     <button type="button" id="library-bulk-tag-toggle" aria-expanded="false" aria-controls="library-bulk-tags" data-bulk-tag>Taggar</button>
                     <button type="submit" name="bulk" value="delete" class="library-bulk-danger" data-bulk-delete>Radera</button>
                     <button type="button" id="library-bulk-clear">Avmarkera</button>
@@ -278,7 +297,9 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
                 $state = $reviewState === 'pending' ? 'changed' : $reviewState;
                 // Repetition kräver rätt typ, publicerat OCH utdelat; säg vilket som fattas.
                 $repetitionOn = !empty($quiz['settings']['spaced_repetition']) && in_array($type, ['fact','glossary'], true);
-                $liveContent = classroomContent(['kind' => 'quiz', 'content_id' => $quiz['id'], 'teacher_id' => $teacherId]);
+                // Ett arkiverat quiz delas inte ut på nytt, men det eleverna redan har är kvar.
+                $liveContent = aiArchived($storedQuiz) ? null
+                    : classroomContent(['kind' => 'quiz', 'content_id' => $quiz['id'], 'teacher_id' => $teacherId]);
                 $itemWord = $type === 'glossary' ? 'glosor' : 'frågor';
                 $subject = htmlspecialchars($quiz['subject'] ?? '');
                 $tags = $quizTags[$quiz['id']];
@@ -314,11 +335,13 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
 
                         <?php
                         $reviewUrl = 'review.php?id='.rawurlencode($quiz['id']);
-                        libraryRowAction('Redigera','edit',['href'=>$editUrl]);
+                        libraryRowAction($state === 'archived' ? 'Öppna' : 'Redigera','edit',['href'=>$editUrl]);
                         libraryRowAction('Statistik','stats',['href'=>'stats.php?id='.rawurlencode($quiz['id'])]);
-                        if ($liveContent) libraryRowAction($reachedNames ? 'Dela igen' : 'Dela','share',['data-share'=>'']);
-                        elseif ($reviewState==='draft') libraryRowAction('Publicera','share',['href'=>$reviewUrl.'&share=1']);
-                        if ($liveContent && (isset($liveContent['items']) || preg_match('/^[a-f0-9]+$/D',$quiz['id']))) libraryRowAction('QR-kod','qr',['data-qr'=>'../student/?quiz='.rawurlencode($quiz['id'])]);
+                        if ($state !== 'archived') {
+                            if ($liveContent) libraryRowAction($reachedNames ? 'Dela igen' : 'Dela','share',['data-share'=>'']);
+                            elseif ($reviewState==='draft') libraryRowAction('Publicera','share',['href'=>$reviewUrl.'&share=1']);
+                            if ($liveContent && (isset($liveContent['items']) || preg_match('/^[a-f0-9]+$/D',$quiz['id']))) libraryRowAction('QR-kod','qr',['data-qr'=>'../student/?quiz='.rawurlencode($quiz['id'])]);
+                        }
                         ?>
                         <details class="relative menu" data-more>
                             <summary class="row-tool icon-only cursor-pointer" aria-label="Fler åtgärder för <?= $e($quiz['title']) ?>">&#8943;</summary>
@@ -327,6 +350,20 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
                             <?php if ($reviewState==='published'): ?>
                             <button type="button" data-library-copy="<?= $e($playUrl) ?>" class="block w-full text-left text-sm px-2 py-1 rounded hover:bg-gray-100">Dela fritt: kopiera länk</button>
                             <button type="button" data-qr="<?= $e($playUrl) ?>" class="block w-full text-left text-sm px-2 py-1 rounded hover:bg-gray-100">Dela fritt: QR-kod</button>
+                            <?php endif; ?>
+                            <?php if ($state === 'archived'): ?>
+                            <form method="POST"><?= csrfField() ?><input type="hidden" name="quiz_id" value="<?= $e($quiz['id']) ?>">
+                                <button type="submit" name="action" value="restore" class="block w-full text-left text-sm px-2 py-1 rounded hover:bg-gray-100">Återställ quizet</button>
+                            </form>
+                            <?php else: ?>
+                            <?php if ($reviewState !== 'draft'): ?>
+                            <form method="POST" data-confirm="Avpublicera ”<?= $e($quiz['title']) ?>”? Eleverna når det inte längre, men dina resultat och statistik är kvar."><?= csrfField() ?><input type="hidden" name="quiz_id" value="<?= $e($quiz['id']) ?>">
+                                <button type="submit" name="action" value="unpublish" class="block w-full text-left text-sm px-2 py-1 rounded hover:bg-gray-100">Avpublicera</button>
+                            </form>
+                            <?php endif; ?>
+                            <form method="POST" data-confirm="Arkivera ”<?= $e($quiz['title']) ?>”? Det försvinner ur listan men eleverna kan öppna det under Tidigare."><?= csrfField() ?><input type="hidden" name="quiz_id" value="<?= $e($quiz['id']) ?>">
+                                <button type="submit" name="action" value="archive" class="block w-full text-left text-sm px-2 py-1 rounded hover:bg-gray-100">Arkivera</button>
+                            </form>
                             <?php endif; ?>
                             <form method="POST" onsubmit="return confirm('Radera detta quiz?')">
                                 <?= csrfField() ?>
@@ -446,6 +483,12 @@ function sortQuizzes() {
     updateLibraryUrl();
 }
 
+// Bekräftelsetexter med quizets titel ligger i data-confirm, aldrig inline i onsubmit.
+// Lärstigens raderingsformulär bekräftar redan i sitt eget onsubmit och hoppas
+// över här, så läraren inte får samma fråga två gånger.
+for (const form of document.querySelectorAll('form[data-confirm]:not([onsubmit])'))
+    form.addEventListener('submit', event => { if (!confirm(form.dataset.confirm)) event.preventDefault(); });
+
 // En öppen rad-meny ska stängas när man klickar någon annanstans.
 document.addEventListener('click', function (event) {
     document.querySelectorAll('details[data-more][open]').forEach(function (menu) {
@@ -468,7 +511,9 @@ function filterQuizzes() {
     let visible = 0;
     for (const row of list.children) {
         const haystack = [row.dataset.title, row.dataset.subject, row.dataset.tags, row.dataset.type, row.dataset.audience, row.dataset.kind === 'quiz' ? 'quiz' : 'lärstig'].join(' ').toLocaleLowerCase('sv');
+        // Arkiverat är undanlagt: det syns bara när läraren ber om det i statusfiltret.
         row.hidden = (libraryKind && row.dataset.kind !== libraryKind) || (status && row.dataset.state !== status) ||
+            (row.dataset.state === 'archived' && status !== 'archived') ||
             !haystack.includes(query) || (pickedTag && !row.dataset.tags.split(',').includes(pickedTag));
         if (!row.hidden) visible++;
     }
@@ -572,20 +617,23 @@ if (libraryBulkForm) {
     window.updateLibrarySelection = function () {
         const selected = chosen();
         const hidden = selected.filter(entry => entry.row.hidden).length;
-        const quizzes = selected.filter(entry => entry.row.dataset.kind === 'quiz').length;
-        const trails = selected.length - quizzes;
-        const publishable = selected.filter(entry => entry.row.dataset.state !== 'published').length;
+        const states = selected.map(entry => entry.row.dataset.state);
+        const shelved = states.filter(state => state === 'archived').length;
+        const taggable = selected.filter(entry => entry.row.dataset.kind === 'quiz' && entry.row.dataset.state !== 'archived').length;
         libraryBulkForm.hidden = selected.length === 0;
         count.textContent = word(selected.length, 'markerad', 'markerade');
         note.hidden = hidden === 0;
         note.textContent = hidden ? hidden + ' av dem döljs av filtret just nu.' : '';
-        libraryBulkForm.querySelector('[data-bulk-archive]').disabled = trails === 0;
-        libraryBulkForm.querySelector('[data-bulk-tag]').disabled = quizzes === 0;
-        libraryBulkForm.querySelector('[data-bulk-publish]').disabled = publishable === 0;
+        // Varje knapp tänds av det markeringen faktiskt kan göra.
+        libraryBulkForm.querySelector('[data-bulk-archive]').disabled = shelved === selected.length;
+        libraryBulkForm.querySelector('[data-bulk-restore]').disabled = shelved === 0;
+        libraryBulkForm.querySelector('[data-bulk-tag]').disabled = taggable === 0;
+        libraryBulkForm.querySelector('[data-bulk-publish]').disabled = !states.some(state => state === 'draft' || state === 'changed');
+        libraryBulkForm.querySelector('[data-bulk-unpublish]').disabled = !states.some(state => state === 'published' || state === 'changed');
         const boxes = visibleBoxes();
         pickAll.checked = boxes.length > 0 && boxes.every(box => box.checked);
         pickAll.indeterminate = !pickAll.checked && boxes.some(box => box.checked);
-        if (quizzes === 0 && !tagRow.hidden) {
+        if (taggable === 0 && !tagRow.hidden) {
             tagRow.hidden = true;
             tagToggle.setAttribute('aria-expanded', 'false');
         }
@@ -627,7 +675,10 @@ if (libraryBulkForm) {
             if (!confirm('Radera ' + word(selected.length, 'markerad rad', 'markerade rader') + ' permanent?\n\n' + titles + more +
                 '\n\nSparade elevresultat för quizen försvinner. Lärstigar som elever har börjat på kan inte raderas — arkivera dem i stället.' + extra)) event.preventDefault();
         } else if (action === 'archive') {
-            if (!confirm('Arkivera markerade lärstigar? De slutar vara publicerade och går att återställa.' + extra)) event.preventDefault();
+            if (!confirm('Arkivera ' + word(selected.length, 'markerad rad', 'markerade rader') + '? De försvinner ur listan men eleverna når det de redan har, under Tidigare.' + extra)) event.preventDefault();
+        } else if (action === 'unpublish') {
+            if (!confirm('Avpublicera ' + word(selected.length, 'markerad rad', 'markerade rader') + '? Eleverna når innehållet inte längre.\n\n' + titles + more +
+                '\n\nEn elev som börjat på en lärstig behåller sin påbörjade version. Dina resultat och din statistik är kvar.' + extra)) event.preventDefault();
         } else if (action === 'publish') {
             // Säg rakt ut vad som hoppas över: granskningssidan, och för
             // "Publicerat + utkast" att de väntande ändringarna går live.

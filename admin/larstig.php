@@ -67,7 +67,8 @@ try {
                 return $receipt;
             });
         } elseif (in_array($action,['unpublish','archive'],true) && $id !== null) {
-            trailHide($db,$teacher,$id,$action === 'archive');
+            if ($action === 'archive') trailArchive($db,$teacher,$id,true);
+            else trailHide($db,$teacher,$id,false);
         } elseif ($action === 'restore' && $id !== null) {
             trailRestore($db,$teacher,$id);
         } elseif ($action === 'save' && is_string($_POST['document'] ?? null)) {
@@ -259,7 +260,7 @@ if ($row && $row['published'] && !$row['archived']) {
     </section>
 <?php endif; ?>
 <?php if (!empty($row['archived'])): ?>
-    <form method="post"><?= csrfField() ?><button class="trail-button" name="action" value="restore">Återställ som utkast</button></form>
+    <form method="post"><?= csrfField() ?><button class="trail-button" name="action" value="restore">Återställ till biblioteket</button></form>
 <?php elseif ($showEditor && ($row || $creatingDraft)): ?>
     <?php if (!$row): ?><header class="studio-workbench-head flex items-center justify-between gap-3"><h1>Ny lärstig</h1><button class="studio-btn studio-btn-accent" form="trail-editor-form" name="action" value="save"><?= studioIcon('save') ?> Spara utkast</button></header><?php endif; ?>
     <form method="post" id="trail-editor-form"><?= csrfField() ?>

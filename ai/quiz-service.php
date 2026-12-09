@@ -141,6 +141,7 @@ function aiSave(array $actor, array $args, bool $create): array {
         if ($create) $quiz = ['id'=>$id, 'teacher_id'=>$actor['teacher_id'], 'created'=>date('Y-m-d H:i:s'), 'results'=>[], 'publication'=>'draft'];
         else {
             $quiz = aiOwn($quizzes,$id,$actor['teacher_id']);
+            aiRequireWritable($quiz);
             if ($legacy !== !isset($quiz['items']) || $doc['type'] !== ($quiz['type'] ?? 'fact')) throw new QuizAiError('Keep the existing quiz format and type.');
             if (!hash_equals(aiRevision($quiz),$revision)) throw new QuizAiError('Quiz changed since it was read. Read it again before saving another review version.', 409);
         }
@@ -181,6 +182,7 @@ function aiUpdateTags(array $actor, array $args): array {
 
     return aiUpdate(QUIZZES_FILE, function (&$quizzes) use ($actor, $id, $revision, $requestId, $requestHash, $add, $remove, $view) {
         $quiz = aiOwn($quizzes, $id, $actor['teacher_id']);
+        aiRequireWritable($quiz);
         foreach ($quizzes as $prior) {
             $receipt = $prior['ai_requests'][$requestId] ?? null;
             if (($prior['teacher_id'] ?? '') !== $actor['teacher_id'] || !$receipt) continue;
