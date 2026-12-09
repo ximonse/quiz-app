@@ -51,7 +51,7 @@ if ($assignment) {
 <?php if ($error): ?><p class="notice error" role="alert"><?= classroomEscape($error) ?></p><?php endif; ?>
 <section class="panel"><h2>Utdelat till klassen</h2>
 <?php if (!$assignments): ?><p>Inget utdelat till den här klassen ännu.</p><?php else: ?>
-<div class="table-wrap"><table><thead><tr><th><label class="assignment-pick"><input type="checkbox" id="pick-all-assignments" aria-label="Markera alla utdelningar"></label></th><th data-sort="text">Uppgift</th><th data-sort="text">Typ</th><th data-sort="date">Utdelad</th><th data-sort="text">Läge</th></tr></thead><tbody>
+<div class="table-wrap"><table><thead><tr><th><label class="assignment-pick assignment-pick-all"><input type="checkbox" id="pick-all-assignments" aria-label="Markera alla utdelningar"><span>Alla</span></label></th><th data-sort="text">Uppgift</th><th data-sort="text">Typ</th><th data-sort="date">Utdelad</th><th data-sort="text">Läge</th></tr></thead><tbody>
 <?php foreach ($assignments as $aid=>$a): ?>
 <tr<?= $aid===$selected?' class="chosen"':'' ?>><td><label class="assignment-pick"><input type="checkbox" class="apick" form="bulk-assignments" name="assignment_ids[]" value="<?= classroomEscape($aid) ?>" aria-label="Markera <?= classroomEscape($a['title']) ?>"></label></td><td><a href="?id=<?= classroomEscape(urlencode($id)) ?>&amp;assignment=<?= classroomEscape(urlencode($aid)) ?>"><?= classroomEscape($a['title']) ?></a><?= $a['target_type']==='students' ? ' <span class="muted">Enskild elev</span>' : ($a['via_group']!=='' ? ' <span class="muted">via grupp '.classroomEscape($a['via_group']).'</span>' : '') ?></td><td><?= classroomEscape(classroomKindLabel($a['kind'])) ?></td><td><?= classroomEscape((new DateTimeImmutable($a['created']))->setTimezone(new DateTimeZone('Europe/Stockholm'))->format('Y-m-d')) ?></td><td><?= empty($a['ended'])?'Pågår':'Avslutad' ?></td></tr>
 <?php endforeach; ?></tbody></table></div>
@@ -80,7 +80,10 @@ if(endForm){
   const all=document.getElementById('pick-all-assignments');
   if(all){
     all.addEventListener('change',()=>picks().forEach(p=>{p.checked=all.checked;}));
-    picks().forEach(p=>p.addEventListener('change',()=>{all.checked=chosen().length===picks().length;}));
+    picks().forEach(p=>p.addEventListener('change',()=>{
+      all.checked=chosen().length===picks().length;
+      all.indeterminate=!all.checked&&chosen().length>0;
+    }));
   }
   endForm.addEventListener('submit',e=>{
     const n=chosen().length;

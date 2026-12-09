@@ -110,6 +110,11 @@
 
 /* Markering av flera rader. Sitter i bibliotekets egen vy och rör inga andra sidor. */
 .studio-library .library-pick, .studio-library .library-pick-all { display:inline-flex; align-items:center; justify-content:center; padding:5px; margin:-5px 0 -5px -5px; cursor:pointer; }
+/* Rubrikens ruta bär ett eget ord, så läraren ser att den markerar listan. */
+.studio-library .library-pick-all { gap:6px; padding-inline-end:2px; }
+.studio-library .library-pick-all-text { font-size:13px; font-weight:500; color:#4B5563; }
+.studio-library .library-pick-all input:disabled { cursor:default; }
+.studio-library .library-pick-all:has(input:disabled) .library-pick-all-text { color:#9CA3AF; }
 .studio-library .library-pick input, .studio-library .library-pick-all input { width:15px; height:15px; accent-color:#16483D; cursor:pointer; }
 .studio-library .library-column-title { display:flex; align-items:center; gap:7px; min-width:0; }
 .studio-library .library-bulk { position:sticky; top:0; z-index:20; display:flex; flex-direction:column; gap:7px; padding:9px 14px; border-bottom:1px solid #E7E0D4; background:#EFF6F4; }

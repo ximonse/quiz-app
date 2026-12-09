@@ -94,3 +94,8 @@ body.classroom{margin:0;font:16px/1.5 system-ui,sans-serif;color:#1f2937;backgro
 .classroom .assignment-row{display:flex;align-items:flex-start;gap:2px}
 .classroom .assignment-row>details{flex:1;min-width:0}
 .classroom .assignment-row>.assignment-pick{min-height:44px}
+/* Toppruta som markerar hela listan. Ordet intill gör den hittbar; rutan
+   behåller sin egen träffyta. */
+.classroom .assignment-pick-all{gap:6px;min-width:0}
+.classroom .assignment-pick-all span{font-size:14px;font-weight:500;color:#4b5563}
+.classroom .assignment-pick-row{margin:0 0 6px}

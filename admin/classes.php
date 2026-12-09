@@ -124,7 +124,8 @@ $confirmRemoval=$editId!=='' && ($_GET['remove'] ?? '')==='1';
 <?php foreach ($decks ?? [] as $id=>$deck): if (($deck['teacher_id'] ?? '')!==$teacher || ($deck['active'] ?? true)===false) continue; ?><option value="deck:<?= classroomEscape($id) ?>">Flashcards: <?= classroomEscape($deck['title']) ?></option><?php endforeach; ?></select>
 <div id="pdf-fields" hidden><label for="pdf-title">Materialets titel</label><input id="pdf-title" name="title" maxlength="100"><label for="pdf">PDF, högst 20 MB</label><input id="pdf" type="file" name="pdf" accept="application/pdf,.pdf"><p class="muted">Serverns uppladdningsgräns kan vara lägre än 20 MB.</p></div><p><button>Dela ut</button></p></form><?php endif; ?><?php panelEnd(); ?>
 <?php panelStart('overview','Utdelat och resultat',isset($_GET['assignment'])); ?><p class="muted">Quiz visar antal rätt och fel svar under försöket, inklusive repetition. Flashcards räknas när kort vänds. Hämtad PDF betyder att filen har begärts via appen.</p>
-<?php if (!$assignments): ?><p>Inget utdelat ännu.</p><?php endif; ?>
+<?php if (!$assignments): ?><p>Inget utdelat ännu.</p>
+<?php else: ?><p class="assignment-pick-row"><label class="assignment-pick assignment-pick-all"><input type="checkbox" id="pick-all-assignments"><span>Markera alla <?= count($assignments) ?></span></label></p><?php endif; ?>
 <div class="striped-list">
 <?php foreach (array_reverse($assignments,true) as $aid=>$a): $target=$data[$a['target_type']][$a['target_id']]['name'] ?? (['classes'=>'Borttagen klass','groups'=>'Borttagen grupp','students'=>'Borttagen elev'][$a['target_type']] ?? 'Borttagen mottagare'); ?>
 <div class="assignment-row"><label class="assignment-pick"><input type="checkbox" class="apick" form="bulk-assignments" name="assignment_ids[]" value="<?= classroomEscape($aid) ?>" aria-label="Markera <?= classroomEscape($a['title']) ?> för <?= classroomEscape($target) ?>"></label>
@@ -160,6 +161,15 @@ if(bulk){
 }
 const endForm=document.getElementById('bulk-assignments');
 if(endForm){
+  const apicks=()=>[...document.querySelectorAll('.apick')],achosen=()=>apicks().filter(p=>p.checked);
+  const allAssignments=document.getElementById('pick-all-assignments');
+  if(allAssignments){
+    allAssignments.addEventListener('change',()=>apicks().forEach(p=>{p.checked=allAssignments.checked;}));
+    apicks().forEach(p=>p.addEventListener('change',()=>{
+      allAssignments.checked=achosen().length===apicks().length;
+      allAssignments.indeterminate=!allAssignments.checked&&achosen().length>0;
+    }));
+  }
   endForm.addEventListener('submit',e=>{
     const n=[...document.querySelectorAll('.apick')].filter(p=>p.checked).length;
     if(!n){e.preventDefault();alert('Markera minst en utdelning i listan först.');return;}

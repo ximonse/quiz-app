@@ -109,6 +109,16 @@ async function submit(page, name, scope = page) {
         assert.ok(!readQuizzes().bulk_a.archived, 'Restore left the quiz archived.');
         await page.selectOption('#status-select', '');
 
+        // Topprutan gäller det listan visar: med en sökning igång markerar den träffarna, inget annat.
+        await page.fill('#search-input', 'Bulk');
+        await page.waitForFunction(() => document.querySelectorAll('#quiz-list .library-record:not([hidden])').length === 3);
+        assert.match(await page.locator('#library-pick-all').getAttribute('title'), /alla 3 rader som visas/);
+        await page.locator('#library-pick-all').check();
+        assert.equal(await page.locator('#quiz-list input[name="picked[]"]:checked').count(), 3, 'Select all reached past the search results.');
+        await page.locator('#library-bulk-clear').click();
+        await page.fill('#search-input', '');
+        await page.waitForFunction(() => !document.querySelector('#quiz-list .library-record[hidden]'));
+
         await page.locator('#library-pick-all').check();
         const everything = await page.locator('#quiz-list input[name="picked[]"]:checked').count();
         assert.equal(everything, await page.locator('#quiz-list input[name="picked[]"]').count(), 'Select all missed rows.');
