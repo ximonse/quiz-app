@@ -41,6 +41,8 @@ function libraryAssign(string $teacher, array $post): array {
                     if (!classroomContent(reset($existing))) throw new DomainException('Innehållet måste vara publicerat.');
                     $target=classroomOwned($data,$type,$id,$teacher);
                     if ($type==='students' && empty($target['active'])) throw new DomainException('Välj en aktiv elev.');
+                    // Samma mottagare igen: återuppta en avslutad utdelning.
+                    unset($data['assignments'][array_key_first($existing)]['ended']);
                     $names[]=['name'=>$target['name'],'id'=>reset($existing)['id']];
                     continue;
                 }

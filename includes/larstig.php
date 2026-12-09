@@ -141,7 +141,9 @@ function trailGet(PDO $db, string $id, string $teacher): array {
 // finds the trail under Tidigare. Unpublishing stops new starts, while a
 // started session keeps its own version and remains visible.
 function trailAssignmentContent(PDO $db, string $id, string $teacher, ?string $student): ?array {
-    $row = trailRow($db, 'SELECT v.document, s.state FROM trails t
+    // archived följer med, så elevsidan kan lägga en arkiverad lärstig under
+    // Tidigare i stället för bland dagens uppgifter. Åtkomsten rörs inte.
+    $row = trailRow($db, 'SELECT v.document, s.state, t.archived FROM trails t
         LEFT JOIN trail_sessions s ON s.trail=t.id AND s.student=?
         JOIN trail_versions v ON v.trail=t.id AND v.id=COALESCE(s.version, t.published)
         WHERE t.id=? AND t.teacher=?',
@@ -149,7 +151,8 @@ function trailAssignmentContent(PDO $db, string $id, string $teacher, ?string $s
     if (!$row) return null;
     $document = json_decode($row['document'], true, flags: JSON_THROW_ON_ERROR);
     $state = $row['state'] === null ? null : json_decode($row['state'], true, flags: JSON_THROW_ON_ERROR);
-    return ['title'=>$document['title'], 'progress'=>$state === null ? 'new' : (!empty($state['finished']) ? 'done' : 'started')];
+    return ['title'=>$document['title'], 'archived'=>!empty($row['archived']),
+        'progress'=>$state === null ? 'new' : (!empty($state['finished']) ? 'done' : 'started')];
 }
 
 function trailDraftKeyOrder(mixed $value): mixed {

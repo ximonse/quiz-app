@@ -232,6 +232,24 @@ return false;
     quiz_path.write_text(json.dumps(quizzes),encoding='utf-8')
 
     check('/q/aabbccdd.html?' in req(pupil,'/student/open.php?assignment='+legacy_a)[2], 'Legacy player failed')
+    # Avsluta en utdelning: den lamnar dagens uppgifter och hamnar under
+    # Tidigare hos eleven, men atkomsten och resultaten ror vi inte.
+    link='open.php?assignment='+legacy_a
+    admin({'action':'assignments_end','assignment_ids[]':[legacy_a]})
+    check(state()['assignments'][legacy_a].get('ended'), 'Assignment was not ended')
+    today, _, past = req(pupil,'/student/')[1].partition('Tidigare uppgifter')
+    check(link in past and link not in today, 'Ended assignment stayed among the current tasks')
+    check('/q/aabbccdd.html?' in req(pupil,'/student/open.php?assignment='+legacy_a)[2], 'Ended assignment could not be opened')
+    admin({'action':'assignments_resume','assignment_ids[]':[legacy_a]})
+    check(link in req(pupil,'/student/')[1].partition('Tidigare uppgifter')[0], 'Resumed assignment did not come back')
+    # Ett arkiverat quiz ligger ocksa under Tidigare: lararens hylla, inte elevens atkomst.
+    archive=lambda action: req(teacher,'/admin/dashboard.php',form={'csrf_token':teacher_csrf,'action':action,'quiz_id':'aabbccdd'})
+    archive('archive')
+    today, _, past = req(pupil,'/student/')[1].partition('Tidigare uppgifter')
+    check(link in past and link not in today, 'Archived quiz stayed among the current tasks')
+    check('/q/aabbccdd.html?' in req(pupil,'/student/open.php?assignment='+legacy_a)[2], 'Archiving blocked the pupil')
+    archive('restore')
+    check(link in req(pupil,'/student/')[1].partition('Tidigare uppgifter')[0], 'Restored quiz did not come back')
     for n, (content, player) in enumerate([('quiz:q_sort','/play/sort-quiz.php?'),('cards:q_sort','/play/flashcards.php?'),('quiz:q_order','/play/order-quiz.php?')], 1):
         drag_a=assign(content)
         status, page, url = req(pupil,'/student/open.php?assignment='+drag_a)

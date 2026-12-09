@@ -18,7 +18,11 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
         $_SESSION['classroom_message']=classroomAdminAction($teacher,$_POST,$_FILES);
         // Behåll lärarens klassfilter över omdirigeringen, så listan ser likadan ut efteråt.
         $query=array_filter(['cards'=>in_array($_POST['action'] ?? '',['students','reset','reset_many'],true)?'1':'','class'=>(string)($_POST['class'] ?? '')]);
-        $anchor=($_POST['action'] ?? '')==='group_delete'?'#panel-groups':'';
+        $anchor=match ($_POST['action'] ?? '') {
+            'group_delete'=>'#panel-groups',
+            'assignments_end','assignments_resume'=>'#panel-overview',
+            default=>'',
+        };
         header('Location: classes.php'.($query?'?'.http_build_query($query):'').$anchor); exit;
     }
     catch (DomainException $e) { $error=$e->getMessage(); }
@@ -123,7 +127,8 @@ $confirmRemoval=$editId!=='' && ($_GET['remove'] ?? '')==='1';
 <?php if (!$assignments): ?><p>Inget utdelat ännu.</p><?php endif; ?>
 <div class="striped-list">
 <?php foreach (array_reverse($assignments,true) as $aid=>$a): $target=$data[$a['target_type']][$a['target_id']]['name'] ?? (['classes'=>'Borttagen klass','groups'=>'Borttagen grupp','students'=>'Borttagen elev'][$a['target_type']] ?? 'Borttagen mottagare'); ?>
-<details <?= ($_GET['assignment'] ?? '')===$aid?'open':'' ?>><summary><strong><?= classroomEscape($a['title']) ?></strong> · <?= classroomEscape($target) ?> · <?= classroomEscape(classroomKindLabel($a['kind'])) ?></summary>
+<div class="assignment-row"><label class="assignment-pick"><input type="checkbox" class="apick" form="bulk-assignments" name="assignment_ids[]" value="<?= classroomEscape($aid) ?>" aria-label="Markera <?= classroomEscape($a['title']) ?> för <?= classroomEscape($target) ?>"></label>
+<details <?= ($_GET['assignment'] ?? '')===$aid?'open':'' ?>><summary><strong><?= classroomEscape($a['title']) ?></strong> · <?= classroomEscape($target) ?> · <?= classroomEscape(classroomKindLabel($a['kind'])) ?><?= empty($a['ended'])?'':' · <span class="muted">Avslutad</span>' ?></summary>
 <p><a href="followup.php?assignment=<?= rawurlencode($aid) ?>">Följ upp utdelningen</a></p>
 <?php if ($a['kind']==='quiz' && ($quizzes[$a['content_id']]['teacher_id'] ?? '')===$teacher): ?><p><a href="stats.php?id=<?= classroomEscape(urlencode($a['content_id'])) ?>">Statistik för quizet: snitt och svåraste frågorna</a> <span class="muted">Räknar alla som övat på quizet, även utanför den här utdelningen.</span></p><?php endif; ?>
 <div class="table-wrap"><table><thead><tr><th data-sort="text">Elev</th><th data-sort="text">Status</th><th data-sort="number">Övning</th></tr></thead><tbody>
@@ -132,7 +137,10 @@ foreach ($recipients as $sid=>$s): $rows=classroomAttempts($data,$aid,$sid); $la
 <tr><td><a href="pupil.php?id=<?= classroomEscape(urlencode($sid)) ?>"><?= classroomEscape($s['name']) ?></a><?= empty($s['active'])?' (borttagen)':'' ?></td><td><?= classroomEscape($a['kind']==='trail' ? classroomTrailPupilState(classroomContent($a,$sid))['label'] : classroomStatus($rows,$a['kind'])) ?></td><td data-sort-value="<?= count($rows) ?>">
 <?php if ($latest && $a['kind']==='quiz'): ?>Senaste: <?= $latest['right'] ?> rätt · <?= $latest['wrong'] ?> fel · <?= $latest['completed']?'Klart':'Påbörjat' ?><details><summary><?= count($rows) ?> försök</summary><?php foreach ($rows as $r): ?><p><?= classroomEscape((new DateTimeImmutable($r['updated']))->setTimezone(new DateTimeZone('Europe/Stockholm'))->format('Y-m-d H:i')) ?> · <?= $r['right'] ?> rätt · <?= $r['wrong'] ?> fel · <?= $r['completed']?'Klart':'Påbörjat' ?></p><?php endforeach; ?></details>
 <?php elseif ($latest && in_array($a['kind'],['cards','deck'],true)): ?><?= max(array_column($rows,'cards')) ?> kort som mest per övning · <?= count($rows) ?> övningar<?php elseif ($latest): ?>Hämtad<?php else: ?>—<?php endif; ?></td></tr>
-<?php endforeach; ?></tbody></table></div></details><?php endforeach; ?></div><?php panelEnd(); ?>
+<?php endforeach; ?></tbody></table></div></details></div><?php endforeach; ?></div>
+<?php if ($assignments): ?><form method="post" id="bulk-assignments"><?= csrfField() ?><input type="hidden" name="class" value="<?= classroomEscape($classFilter) ?>">
+<p><button name="action" value="assignments_end" class="secondary">Avsluta valda</button> <button name="action" value="assignments_resume" class="secondary">Återuppta valda</button></p>
+<p class="muted">Markera utdelningar i listan. En avslutad utdelning ligger kvar under Tidigare hos eleven och resultaten sparas — den försvinner bara från dagens uppgifter. Dela ut samma innehåll till samma mottagare igen för att återuppta den.</p></form><?php endif; ?><?php panelEnd(); ?>
 <?php panelStart('new-class','Skapa klass'); ?><form method="post"><?= csrfField() ?><input type="hidden" name="action" value="class"><label for="class-name">Klassnamn</label><input id="class-name" name="name" maxlength="100" required><p><button>Skapa klass</button></p></form><?php panelEnd(); ?>
 <script>
 // Bekräftelsetexter med elev- och klassnamn ligger i data-confirm, aldrig inline i onsubmit.
@@ -148,6 +156,18 @@ if(bulk){
     const n=chosen().length;
     if(!n){e.preventDefault();alert('Markera minst en elev i listan först.');return;}
     if(!confirm('Skapa ny PIN och QR-kod för '+n+(n===1?' elev':' elever')+'? De gamla QR-koderna och pågående inloggningar slutar fungera.'))e.preventDefault();
+  });
+}
+const endForm=document.getElementById('bulk-assignments');
+if(endForm){
+  endForm.addEventListener('submit',e=>{
+    const n=[...document.querySelectorAll('.apick')].filter(p=>p.checked).length;
+    if(!n){e.preventDefault();alert('Markera minst en utdelning i listan först.');return;}
+    const resume=e.submitter&&e.submitter.value==='assignments_resume';
+    const text=resume
+      ?'Återuppta '+n+(n===1?' utdelning':' utdelningar')+'? De hamnar bland elevernas uppgifter igen.'
+      :'Avsluta '+n+(n===1?' utdelning':' utdelningar')+'? Eleverna hittar dem under Tidigare, och resultaten sparas. Gäller en utdelning via grupp även elever i andra klasser.';
+    if(!confirm(text))e.preventDefault();
   });
 }
 const content=document.getElementById('content'); if(content){const update=()=>{const pdf=content.value==='material';document.getElementById('pdf-fields').hidden=!pdf;document.getElementById('pdf').required=pdf;document.getElementById('pdf-title').required=pdf;};content.addEventListener('change',update);update();}

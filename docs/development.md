@@ -48,6 +48,7 @@ php tests/ai-service.test.php
 php tests/repetition.test.php
 php tests/browser-ids.test.php
 php tests/library-bulk.test.php
+php tests/assignment-end.test.php
 ```
 
 `tests/library-bulk.test.php` hoppar över lärstigsdelen när PHP saknar `pdo_sqlite`; kör den då som webbläsartesterna gör, med `-d extension=pdo_sqlite`.

@@ -86,21 +86,34 @@ if ($dueCount): ?>
 <?php endif; ?>
 <?php
 // Default order works without JavaScript: unfinished first, newest first within each group.
-$cards=[];
+// Tidigare uppgifter: en avslutad utdelning eller ett arkiverat innehåll ligger
+// kvar och går att öppna, men inte bland dagens uppgifter. En tidsspärr som
+// gått ut räknas inte hit — den ligger kvar i listan som förut.
+$cards=[]; $past=[]; $all=[];
 $seenTrails=[];
 foreach ($data['assignments'] ?? [] as $id=>$a) {
     if (!classroomAllowed($data,$student,$a) || !($content=classroomContent($a,$student['id']))) continue;
-    if ($a['kind']==='trail') {
-        if (isset($seenTrails[$a['content_id']])) continue;
-        $seenTrails[$a['content_id']]=true;
-    }
     $state=$a['kind']==='trail' ? classroomTrailPupilState($content) : classroomPupilState(classroomAttempts($data,$id,$student['id']),$a['kind']);
     $tags=quizTagLabels((string)($content['tags'] ?? ''));
-    $cards[]=['id'=>$id,'a'=>$a,'s'=>$state,'type'=>['quiz'=>'Quiz','cards'=>'Flashcards','deck'=>'Flashcards','material'=>'PDF','trail'=>'Lärstig'][$a['kind']],
+    $card=['id'=>$id,'a'=>$a,'s'=>$state,'type'=>['quiz'=>'Quiz','cards'=>'Flashcards','deck'=>'Flashcards','material'=>'PDF','trail'=>'Lärstig'][$a['kind']],
               'subject'=>trim((string)($content['subject'] ?? '')),'created'=>(string)($a['created'] ?? ''),
-              'tags'=>$tags,'tagkey'=>array_key_first($tags) ?? ''];
+              'tags'=>$tags,'tagkey'=>array_key_first($tags) ?? '',
+              'past'=>!empty($a['ended']) || !empty($content['archived'])];
+    if ($a['kind']==='trail') {
+        // Samma lärstig kan vara utdelad både till klassen och till eleven.
+        // Visa den en gång, och hellre som pågående än som tidigare.
+        $seen=$seenTrails[$a['content_id']] ?? null;
+        if ($seen!==null) {
+            if ($card['past'] || !$all[$seen]['past']) continue;
+            unset($all[$seen]);
+        }
+        $seenTrails[$a['content_id']]=$id;
+    }
+    $all[$id]=$card;
 }
-usort($cards,fn($x,$y)=>[!$x['s']['todo'],$y['created']]<=>[!$y['s']['todo'],$x['created']]);
+foreach ($all as $card) { if ($card['past']) $past[]=$card; else $cards[]=$card; }
+$order=fn($x,$y)=>[!$x['s']['todo'],$y['created']]<=>[!$y['s']['todo'],$x['created']];
+usort($cards,$order); usort($past,$order);
 $cloud=[];
 foreach ($cards as $c) {
     foreach ($c['tags'] as $key=>$tag) {
@@ -126,7 +139,18 @@ uasort($cloud,fn($x,$y)=>[$y['count'],$x['label']]<=>[$x['count'],$y['label']]);
 <a class="ls-button <?= $s['todo'] ? 'ls-button--primary ' : '' ?>assignment-action" href="open.php?assignment=<?= urlencode($c['id']) ?>"><?= $s['action'] ?></a></li>
 <?php endforeach; ?></ul>
 <?php if ($cards): ?><p class="no-match" id="no-match" role="status" hidden>Inget matchar <strong id="no-match-text"></strong>. Ändra sökningen eller etiketten.</p><?php endif; ?>
-<?php if (!$cards): ?><section class="ls-card"><h2>Här kommer dina uppgifter</h2><p>Din lärare har inte delat ut något till dig ännu.</p></section><?php endif; ?>
+<?php if (!$cards && !$past): ?><section class="ls-card"><h2>Här kommer dina uppgifter</h2><p>Din lärare har inte delat ut något till dig ännu.</p></section>
+<?php elseif (!$cards): ?><section class="ls-card"><h2>Inget att göra just nu</h2><p>Dina uppgifter ligger under Tidigare uppgifter här nedanför.</p></section><?php endif; ?>
+<?php if ($past): ?>
+<details class="ls-card past-work"<?= $cards?'':' open' ?>><summary><h2>Tidigare uppgifter</h2></summary>
+<p class="ls-muted">Avslutade och arkiverade uppgifter. Du kan öppna dem igen när du vill.</p>
+<ul class="assignment-list past-list">
+<?php foreach ($past as $c): $a=$c['a']; $s=$c['s']; ?>
+<li class="ls-card assignment <?= $s['state'] ?>">
+<div class="assignment-text"><p class="assignment-meta"><?= $c['type'] ?><?= $c['subject']!=='' ? ' · '.classroomEscape($c['subject']) : '' ?><?php foreach ($c['tags'] as $tag): ?> <span class="tag"><?= classroomEscape($tag) ?></span><?php endforeach; ?></p><h3><?= classroomEscape($a['title']) ?></h3><p class="status"><?= $s['label'] ?></p></div>
+<a class="ls-button assignment-action" href="open.php?assignment=<?= urlencode($c['id']) ?>">Öppna</a></li>
+<?php endforeach; ?></ul></details>
+<?php endif; ?>
 <script>
 (() => {
     const select = document.getElementById('sort'), grid = document.getElementById('assignments');
