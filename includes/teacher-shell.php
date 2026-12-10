@@ -42,7 +42,7 @@ function teacherNavigation(string $current, bool $library = false, bool $allowTr
     $content = $hasTrails ? ['all'=>'Alla', 'quiz'=>'Quiz', 'trail'=>'Lärstig'] : ['all'=>'Quiz'];
     $tools = match ($current) {
         'admin' => 'klasser',
-        'followup' => 'uppfoljning',
+        'followup', 'activity' => 'uppfoljning',
         default => 'innehall',
     };
     ?>
@@ -57,6 +57,7 @@ function teacherNavigation(string $current, bool $library = false, bool $allowTr
         <div class="teacher-main-links">
             <a href="classes.php"<?= $current === 'admin' ? ' aria-current="page"' : '' ?>><?= teacherNavLabel('Admin') ?></a>
             <a href="followup.php"<?= $current === 'followup' ? ' aria-current="page"' : '' ?>><?= teacherNavLabel('Uppföljning') ?></a>
+            <a href="activity.php"<?= $current === 'activity' ? ' aria-current="page"' : '' ?>><?= teacherNavLabel('Aktivitet') ?></a>
         </div>
         <div class="teacher-nav-actions">
             <details class="teacher-nav-menu teacher-tools-menu" data-teacher-menu>
@@ -88,6 +89,7 @@ function teacherShell(string $current, string $title, string $meta=''): void {
     teacherNavigation(match ($current) {
         'klasser' => 'admin',
         'uppfoljning' => 'followup',
+        'aktivitet' => 'activity',
         'larstigar' => 'trail',
         default => 'all',
     });

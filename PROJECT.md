@@ -12,6 +12,7 @@ En webbbaserad quiz-applikation för lärare och elever. Lärare skapar faktaqui
 - Skapar och hanterar innehåll från **Innehåll** i `admin/dashboard.php`.
 - Ser aktuell quizstatistik via `admin/stats.php` och äldre statistik via `stats.php`.
 - Hanterar klasser, grupper och elevkonton under **Admin** i `admin/classes.php`. Delar ut från **Innehåll** och följer upp i `admin/followup.php`.
+- Ser vem som övat, när, hur mycket och hur bra under **Aktivitet** i `admin/activity.php`: senast övat, mest övat, bäst, jämför klasser och inte övat, med period och innehållsfilter.
 
 ### Elever
 Två sätt att öva:
