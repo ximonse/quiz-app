@@ -7,6 +7,7 @@
 require_once __DIR__.'/../config.php';
 require_once __DIR__.'/../includes/activity.php';
 require_once __DIR__.'/../includes/classroom-practice.php';
+require_once __DIR__.'/../includes/larstig.php';
 require_once __DIR__.'/../includes/repetition-overview.php';
 require_once __DIR__.'/../includes/teacher-shell.php';
 if (!isLoggedInAsTeacher()) { header('Location: ../index.php'); exit; }
@@ -57,14 +58,17 @@ $link=function(array $change) use ($view,$period,$kind,$targets): string {
 <!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Aktivitet</title><link rel="stylesheet" href="../assets/classroom.css"><?= teacherShellStylesheet() ?>
 <style>
-.activity-views{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px}
-.activity-views a{font-size:14px;padding:4px 11px;border:1px solid #cbd5e1;border-radius:999px;background:#fff;text-decoration:none}
-.activity-views a[aria-current=page]{background:#2563eb;border-color:#2563eb;color:#fff}
-.activity-periods{display:flex;gap:10px;flex-wrap:wrap;align-items:baseline;margin-bottom:8px;font-size:14px}
-.activity-periods a[aria-current=page]{font-weight:700;text-decoration:none}
-.activity-targets{display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:14px;margin-bottom:10px}
-.activity-targets label{display:flex;gap:5px;align-items:center}
-.activity-targets .lead{font-weight:600}
+/* Samma språk som huvudmenyn — 7px radie, fet markering mot --admin-selection —
+   men egna regler: navets stilar är scopade till .teacher-main-nav, och att
+   öppna dem för den här sidan hade ändrat utseendet i varje annan lärarvy. */
+.activity-filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:14px;margin-bottom:6px}
+.activity-filters .lead{font-weight:600;color:var(--admin-muted,#6b6356)}
+.activity-filters a{display:flex;align-items:center;min-height:28px;padding:1px 8px;border:1px solid transparent;border-radius:7px;text-decoration:none;color:inherit}
+.activity-filters a:hover{background:var(--admin-selection,#ece6da)}
+.activity-filters a[aria-current=page]{background:var(--admin-selection,#ece6da);color:var(--admin-accent-hover,inherit);font-weight:600}
+.activity-targets{display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:14px;margin:0 0 12px}
+.activity-targets label{display:flex;gap:5px;align-items:center;min-height:28px}
+.activity-targets .lead{font-weight:600;color:var(--admin-muted,#6b6356)}
 </style>
 </head><body class="classroom teacher-workflow"><main class="teacher-main-workspace teacher-page">
 <?php teacherShell('aktivitet','Aktivitet','Vem har övat, när, hur mycket och hur bra'); ?>
@@ -75,20 +79,20 @@ $link=function(array $change) use ($view,$period,$kind,$targets): string {
 <?php else: ?>
 
 <section class="workflow-panel">
-<nav class="activity-views" aria-label="Vy">
+<nav class="activity-filters" aria-label="Vy">
 <?php foreach ($views as $key=>$label): ?>
 <a href="<?= classroomEscape($link(['view'=>$key])) ?>"<?= $view===$key?' aria-current="page"':'' ?>><?= classroomEscape($label) ?></a>
 <?php endforeach; ?>
 </nav>
 
-<nav class="activity-periods" aria-label="Innehåll"><span class="lead">Innehåll:</span>
+<nav class="activity-filters" aria-label="Innehåll"><span class="lead">Innehåll</span>
 <?php foreach (activityKinds() as $key=>$label): if ($key==='trail' && !getenv('LARSTIG_DATA_DIR')) continue; ?>
 <a href="<?= classroomEscape($link(['kind'=>$key])) ?>"<?= $kind===$key?' aria-current="page"':'' ?>><?= classroomEscape($label) ?></a>
 <?php endforeach; ?>
 </nav>
 
 <?php if ($view!=='latest'): ?>
-<nav class="activity-periods" aria-label="Period"><span class="lead">Period:</span>
+<nav class="activity-filters" aria-label="Period"><span class="lead">Period</span>
 <?php foreach (activityPeriods() as $key=>$label): ?>
 <a href="<?= classroomEscape($link(['period'=>$key])) ?>"<?= $period===$key?' aria-current="page"':'' ?>><?= classroomEscape($label) ?></a>
 <?php endforeach; ?>

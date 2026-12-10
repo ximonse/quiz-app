@@ -26,12 +26,18 @@ const ACTIVITY_LATEST_LIMIT=25;  // antal elever i Senast övat
 // PDF-utdelningar (kind material) är hämtningar, inte övning, och räknas inte.
 // 'deck' och 'cards' är samma sak för eleven: flashcards, utdelade på två vägar.
 const ACTIVITY_KINDS=['quiz','cards','deck','trail'];
+// Vad som räknas ur classroom.json. En lärstigsutdelning har kind 'trail' men
+// lagrar ingen övning där — classroomRecord() avvisar den och hänvisar eleven
+// till Mina uppgifter, och svaren hamnar i SQLite. Räknade vi den här skulle
+// samma övning summeras två gånger, och som 'kort' dessutom.
+const ACTIVITY_ATTEMPT_KINDS=['quiz','cards','deck'];
 
 // Innehållsfilter. Quiz och lärstig kan ses var för sig, eftersom de inte är
 // samma sorts övning: ett quiz är ett pass med frågor, en lärstig är ett helt
 // arbetspass. Flashcards räknas i kort och bär ingen andel rätt alls.
+// "Alla" med samma ord som huvudmenyns innehållsväljare, inte "Allt".
 function activityKinds(): array {
-    return ['all'=>'Allt','quiz'=>'Quiz','trail'=>'Lärstig','cards'=>'Flashcards'];
+    return ['all'=>'Alla','quiz'=>'Quiz','trail'=>'Lärstig','cards'=>'Flashcards'];
 }
 function activityKindFilter(string $filter): array {
     return match ($filter) {
@@ -111,7 +117,7 @@ function activitySummary(array $data, array $students, array $trailSessions, ?in
         if (!is_array($attempt)) continue;
         $id=(string)($attempt['student_id'] ?? '');
         $kind=(string)($attempt['kind'] ?? '');
-        if (!isset($rows[$id]) || !in_array($kind,ACTIVITY_KINDS,true) || !in_array($kind,$kinds,true)) continue;
+        if (!isset($rows[$id]) || !in_array($kind,ACTIVITY_ATTEMPT_KINDS,true) || !in_array($kind,$kinds,true)) continue;
         $when=strtotime((string)($attempt['updated'] ?? ''));
         if ($when===false) continue;
         $right=(int)($attempt['right'] ?? 0); $wrong=(int)($attempt['wrong'] ?? 0); $cards=(int)($attempt['cards'] ?? 0);
@@ -209,11 +215,17 @@ function activityMembers(array $data, array $targets): array {
 
 // Lärstigssvaren för en lärares elever. Två frågor i stället för en join:
 // dokumenten är stora, och en join hade släpat med hela dokumentet per svar.
+//
+// Titeln hämtas ur den version eleven faktiskt arbetade i (trail_sessions.version),
+// inte ur t.published: en version skrivs bara vid publicering, så ett opublicerat
+// utkasts draft_revision har ingen rad i trail_versions, och en lärstig som
+// avpublicerats har published=NULL medan elevernas svar står kvar.
 function activityTrailAnswers(PDO $db, string $teacher): array {
     require_once __DIR__.'/larstig.php';
     $titles=[];
-    foreach (trailQuery($db,'SELECT t.id AS trail, v.document FROM trails t
-        JOIN trail_versions v ON v.trail=t.id AND v.id=COALESCE(t.published,t.draft_revision)
+    foreach (trailQuery($db,'SELECT DISTINCT s.trail AS trail, v.document FROM trail_sessions s
+        JOIN trails t ON t.id=s.trail
+        JOIN trail_versions v ON v.id=s.version
         WHERE t.teacher=?',[$teacher]) as $row) {
         $document=json_decode((string)$row['document'],true);
         $titles[$row['trail']]=is_array($document) && ($document['title'] ?? '')!=='' ? (string)$document['title'] : 'Lärstig';

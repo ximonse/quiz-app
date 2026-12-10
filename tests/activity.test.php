@@ -48,6 +48,9 @@ $data=[
         'x3'=>['student_id'=>'s1','assignment_id'=>'a2','kind'=>'cards','right'=>0,'wrong'=>0,'cards'=>40,'updated'=>$utc('2026-12-09 08:00:00')],
         // Nils: bara en hämtad PDF — inte övning.
         'x4'=>['student_id'=>'s2','assignment_id'=>'a3','kind'=>'material','right'=>0,'wrong'=>0,'cards'=>0,'updated'=>$utc('2026-12-10 07:00:00')],
+        // En lärstigsutdelning: kind 'trail' i classroom.json, men övningen
+        // ligger i SQLite. Räknas den här dubbelräknas Veras lärstigspass.
+        'x6'=>['student_id'=>'s3','assignment_id'=>'a4','kind'=>'trail','right'=>4,'wrong'=>2,'cards'=>0,'updated'=>$utc('2026-12-10 11:30:00')],
         // En annan lärares elev, som aldrig får synas i urvalet.
         'x5'=>['student_id'=>'other','assignment_id'=>'a1','kind'=>'quiz','right'=>99,'wrong'=>0,'cards'=>0,'updated'=>$utc('2026-12-10 08:30:00')],
     ],
@@ -74,6 +77,8 @@ check($all['s2']['answers']===0 && $all['s2']['passes']===0,'En hämtad PDF är 
 check($all['s2']['latest']===null,'En hämtad PDF ska inte heller räknas som senast övat.');
 check($all['s3']['answers']===6 && $all['s3']['right']===5,'Lärstigssvaren ska summeras som svar.');
 check($all['s3']['passes']===2,'Lärstigspassen ska räknas som pass.');
+check($all['s3']['cards']===0,'En lärstigsutdelnings försök får inte räknas som kort.');
+check($all['s3']['latest']!==$at('2026-12-10 11:30:00'),'Lärstigen ska räknas ur sina egna svar, inte ur utdelningens försök.');
 check($all['s3']['latest']===$at('2026-12-10 11:01:00') && $all['s3']['latest_kind']==='trail','Senast övat ska peka på det senaste lärstigspasset.');
 check($all['s1']['latest_label']==='Glosor v.50','Titeln ska komma från utdelningens egen ögonblicksbild.');
 
