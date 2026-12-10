@@ -301,6 +301,21 @@ return false;
     due_view=req(teacher,'/admin/followup.php?target=classes:'+c1)[1]
     check('1 kort' in due_view and 'Fem plus fem?' in due_view,'Follow-up did not show the overdue card or name its question')
     check('Alex Test' not in req(other,'/admin/followup.php?target=classes:'+c1)[1],'Follow-up leaked a class to another teacher')
+    # Aktivitetsvyn: samma underlag, fem vyer, och ett innehållsfilter.
+    activity=lambda who,query: req(who,'/admin/activity.php?target=classes:'+c1+'&'+query)
+    for view in ('latest','most','best','classes','idle'):
+        status,page,_=activity(teacher,'view='+view+'&period=all')
+        check(status==200,'Activity view %s failed with status %s' % (view,status))
+        check('Aktivitet' in page,'Activity view %s lost its heading' % view)
+    check('Alex Test' in activity(teacher,'view=most&period=all')[1],'Activity missed the pupil who practised')
+    check('Alex Test' in activity(teacher,'view=latest')[1],'Latest practice missed the pupil')
+    # Quiz och flashcards kan ses var för sig. Kort kan inte vara rätt eller fel,
+    # så andelen rätt ska inte ens stå som kolumn när bara flashcards visas.
+    quiz_only=activity(teacher,'view=most&period=all&kind=quiz')[1]
+    cards_only=activity(teacher,'view=most&period=all&kind=cards')[1]
+    check('Andel rätt' in quiz_only and 'Andel rätt' not in cards_only,'Content filter kept the wrong columns')
+    check('Kort' in cards_only and 'Kort' not in quiz_only,'Flashcard column followed the wrong filter')
+    check('Alex Test' not in activity(other,'view=most&period=all')[1],'Activity leaked a class to another teacher')
     home=req(pupil,'/student/')[1]
     check('Klart' in home and '1 rätt' not in home and '1 fel' not in home, 'Pupil status/score privacy failed')
     payload.update(assignment_id=cards_a,attempt_id='b'*32,seq=1,right=0,wrong=0,cards=1,completed=False)

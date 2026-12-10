@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Skiss: fliken Aktivitet i quiz-appen</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 system-ui,sans-serif;color:#1f2937;background:linear-gradient(120deg,#eff6ff,#faf5ff);min-height:100vh}
+main{max-width:1060px;margin:auto;padding:20px}
+a{color:#1d4ed8}
+.sketch{padding:8px 14px;background:#fef3c7;border-left:4px solid #eab308;font-size:14px;margin-bottom:16px}
+.shell{background:white;border-radius:9px;box-shadow:0 8px 13px -2px #182d4b32;margin-bottom:20px;overflow:hidden}
+.shell-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px 0;flex-wrap:wrap}
+.shell-top h1{font-size:20px;margin:0}
+.shell-top .who{font-size:14px;color:#4b5563}
+.tabs{display:flex;gap:4px;padding:10px 18px 0;border-bottom:1px solid #e5e7eb;flex-wrap:wrap}
+.tabs button{font:inherit;font-size:15px;font-weight:600;padding:8px 14px;border:0;border-bottom:3px solid transparent;background:none;color:#4b5563;cursor:pointer}
+.tabs button[aria-current=page]{color:#1d4ed8;border-bottom-color:#2563eb}
+.shell-side{display:flex;gap:14px;padding:8px 18px 10px;font-size:13px;flex-wrap:wrap}
+.panel{padding:14px 18px;background:white;border-radius:9px;box-shadow:0 8px 13px -2px #182d4b32;margin-bottom:14px}
+.panel h2{font-size:19px;margin:0 0 10px}
+.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.spacer{flex:1}
+.seg{display:flex;gap:2px;background:#f1f5f9;border-radius:7px;padding:2px}
+.seg button{font:inherit;font-size:14px;font-weight:600;padding:4px 12px;border:0;border-radius:5px;background:none;color:#4b5563;cursor:pointer}
+.seg button[aria-pressed=true]{background:white;color:#1d4ed8;box-shadow:0 1px 3px #182d4b25}
+.views{display:flex;gap:4px;flex-wrap:wrap}
+.views button{font:inherit;font-size:14px;padding:4px 11px;border:1px solid #cbd5e1;border-radius:999px;background:white;color:#1d4ed8;cursor:pointer}
+.views button[aria-pressed=true]{background:#2563eb;border-color:#2563eb;color:white}
+.picker{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:14px;padding:8px 10px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:7px;margin-bottom:10px}
+.picker label{display:flex;gap:5px;align-items:center}
+.picker .lead{font-weight:600}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:4px 10px;border-bottom:1px solid #e5e7eb;text-align:left;vertical-align:top;white-space:nowrap}
+th{font-size:13px;color:#4b5563}
+th.sortable{cursor:pointer;user-select:none}
+th.sortable:hover{color:#1d4ed8}
+th[aria-sort]{color:#1d4ed8;font-weight:700}
+th[aria-sort=descending]::after{content:" ↓"}
+th[aria-sort=ascending]::after{content:" ↑"}
+td.num,th.num{text-align:right}
+tbody tr:hover{background:#f9fafb}
+.muted{color:#4b5563;font-size:13.5px}
+.behind{color:#9a3412;font-weight:600}
+.ok{color:#166534}
+.chip{font-size:11.5px;padding:1px 8px;border-radius:999px;background:#e0e7ff;color:#3730a3;font-weight:500}
+.chip.trail{background:#ede9fe;color:#5b21b6}
+.chip.cards{background:#dcfce7;color:#166534}
+.thin{width:100px;height:6px;background:#e5e7eb;border-radius:3px;display:inline-block;vertical-align:middle}
+.thin i{display:block;height:6px;border-radius:3px;background:#2563eb}
+.note{font-size:13px;color:#4b5563;margin:8px 0 0}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<main>
+<p class="sketch"><strong>Skiss med påhittade elever och siffror.</strong> Inget är byggt, ingen
+riktig data. Visar fliken <em>Aktivitet</em>: Senast, Mest, Bäst, Jämför klasser och Inte övat.</p>
+
+<div class="shell">
+  <div class="shell-top"><div><h1>Aktivitet</h1><p class="who">Vem har övat, när, hur mycket och hur bra</p></div></div>
+  <nav class="tabs" aria-label="Huvudmeny">
+    <button>Innehåll</button><button>Klasser</button><button>Uppföljning</button>
+    <button aria-current="page">Aktivitet</button>
+  </nav>
+  <div class="shell-side"><a href="#">Hitta elev</a><a href="#">Inloggningskort</a><a href="#">Logga ut</a></div>
+</div>
+
+<div class="panel">
+  <div class="bar">
+    <div class="views" role="group" aria-label="Vy">
+      <button data-view="latest" aria-pressed="true">Senast övat</button>
+      <button data-view="most" aria-pressed="false">Mest övat</button>
+      <button data-view="best" aria-pressed="false">Bäst</button>
+      <button data-view="classes" aria-pressed="false">Jämför klasser</button>
+      <button data-view="idle" aria-pressed="false">Inte övat</button>
+    </div>
+    <span class="spacer"></span>
+    <div class="seg" id="periods" role="group" aria-label="Period">
+      <button data-period="today" aria-pressed="true">I dag</button>
+      <button data-period="week" aria-pressed="false">Veckan</button>
+      <button data-period="month" aria-pressed="false">Månaden</button>
+      <button data-period="all" aria-pressed="false">Totalt</button>
+    </div>
+  </div>
+
+  <div class="picker">
+    <span class="lead">Klasser</span>
+    <label><input type="checkbox" checked> 6A</label>
+    <label><input type="checkbox" checked> 6B</label>
+    <label><input type="checkbox"> 5C</label>
+    <span class="lead" style="margin-left:8px">Grupper</span>
+    <label><input type="checkbox"> Lästräning</label>
+    <label><input type="checkbox"> Extra matte</label>
+  </div>
+
+  <h2 id="view-title">Senast övat — 25 elever</h2>
+  <p class="note" id="view-note">En rad per elev, inte per händelse: den flitigaste tar inte över listan.</p>
+  <div id="table"></div>
+</div>
+
+<p class="muted">Räknas ur elevernas övning på utdelat innehåll och ur lärstigssvaren.
+Repetitionen har bara ett "senast repeterat" per kort och kan inte summeras bakåt —
+den visas som förfallna kort, inte som volym. Dygn, veckor och månader i svensk tid, vecka från måndag.</p>
+
+<script>
+const pupils=[
+ {n:'Astrid N.',k:'6A',ans:{today:42,week:186,month:540,all:1820},pct:{today:88,week:81,month:83,all:84},pass:{today:2,week:7,month:19,all:66},cards:{today:0,week:40,month:120,all:380},last:'i dag 10:42',what:'Lärstig: Vikingatiden',res:'12 av 14',kind:'trail',days:0,due:0},
+ {n:'Nils P.',k:'6A',ans:{today:38,week:214,month:610,all:2140},pct:{today:95,week:90,month:88,all:87},pass:{today:2,week:9,month:24,all:81},cards:{today:0,week:0,month:60,all:210},last:'i dag 10:40',what:'Quiz: Glosor v.50',res:'18 rätt · 2 fel',kind:'quiz',days:0,due:0},
+ {n:'Vera L.',k:'6B',ans:{today:0,week:96,month:300,all:980},pct:{today:0,week:74,month:77,all:78},pass:{today:0,week:4,month:11,all:35},cards:{today:0,week:40,month:40,all:140},last:'i går 14:05',what:'Flashcards: Tyska',res:'40 kort',kind:'cards',days:1,due:4},
+ {n:'Omar S.',k:'6B',ans:{today:14,week:120,month:410,all:1310},pct:{today:64,week:69,month:72,all:73},pass:{today:1,week:6,month:16,all:52},cards:{today:0,week:0,month:0,all:60},last:'i dag 09:12',what:'Quiz: Bråk och procent',res:'9 rätt · 5 fel',kind:'quiz',days:0,due:7},
+ {n:'Hedda B.',k:'6A',ans:{today:8,week:52,month:190,all:640},pct:{today:100,week:92,month:86,all:85},pass:{today:1,week:3,month:8,all:24},cards:{today:0,week:0,month:20,all:20},last:'i dag 08:55',what:'Lärstig: Celler',res:'8 av 8',kind:'trail',days:0,due:0},
+ {n:'Jonas H.',k:'6B',ans:{today:0,week:0,month:60,all:420},pct:{today:0,week:0,month:61,all:66},pass:{today:0,week:0,month:3,all:18},cards:{today:0,week:0,month:0,all:0},last:'24 nov',what:'Quiz: Glosor v.47',res:'7 rätt · 9 fel',kind:'quiz',days:16,due:31},
+ {n:'Elsa M.',k:'6A',ans:{today:0,week:0,month:0,all:0},pct:{today:0,week:0,month:0,all:0},pass:{today:0,week:0,month:0,all:0},cards:{today:0,week:0,month:0,all:0},last:'aldrig',what:'—',res:'—',kind:'',days:null,due:0},
+ {n:'Milo K.',k:'6B',ans:{today:6,week:18,month:70,all:260},pct:{today:100,week:94,month:80,all:75},pass:{today:1,week:2,month:5,all:14},cards:{today:0,week:0,month:0,all:0},last:'i dag 11:20',what:'Quiz: Multiplikation',res:'6 rätt · 0 fel',kind:'quiz',days:0,due:2},
+];
+const classes=[
+ {k:'6A',active:24,trained:21,ans:3410,pct:84,median:142},
+ {k:'6B',active:23,trained:12,ans:1180,pct:79,median:64},
+];
+let view='latest', period='today', sort=null, dir='desc';
+const el=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[<&]/g,c=>({'<':'&lt;','&':'&amp;'}[c]));
+const bar=p=>`<span class="thin"><i style="width:${p}%"></i></span> ${p} %`;
+const chip=k=>k==='trail'?'<span class="chip trail">Lärstig</span>':k==='cards'?'<span class="chip cards">Flashcards</span>':k?'<span class="chip">Quiz</span>':'';
+
+function table(cols,rows){
+  let h='<table><thead><tr>'+cols.map(c=>`<th class="sortable${c.num?' num':''}"${sort===c.key?` aria-sort="${dir==='desc'?'descending':'ascending'}"`:''} data-key="${c.key}">${c.t}</th>`).join('')+'</tr></thead><tbody>';
+  if(!rows.length) h+=`<tr><td colspan="${cols.length}">Ingen övning i perioden.</td></tr>`;
+  for(const r of rows) h+='<tr>'+cols.map(c=>`<td class="${c.num?'num':''}">${r[c.key+'_html']??esc(r[c.key])}</td>`).join('')+'</tr>';
+  el('table').innerHTML=h+'</tbody></table>';
+  el('table').querySelectorAll('th').forEach(th=>th.onclick=()=>{
+    const k=th.dataset.key; dir=(sort===k&&dir==='desc')?'asc':'desc'; sort=k; render();
+  });
+}
+function sorted(rows,def){
+  const k=sort??def;
+  return rows.slice().sort((a,b)=>{
+    const x=a[k],y=b[k]; const n=typeof x==='number'&&typeof y==='number';
+    const c=n?x-y:String(x).localeCompare(String(y),'sv');
+    return dir==='desc'?-c:c;
+  });
+}
+function render(){
+  el('periods').style.visibility=view==='latest'?'hidden':'visible';
+  document.querySelectorAll('.views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===view));
+  document.querySelectorAll('#periods button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.period===period));
+  const P=period;
+  if(view==='latest'){
+    el('view-title').textContent='Senast övat — 25 elever';
+    el('view-note').textContent='En rad per elev, inte per händelse: den flitigaste tar inte över listan.';
+    const rows=pupils.filter(p=>p.days!==null).map(p=>({n:p.n,k:p.k,last:p.last,what:p.what,res:p.res,
+      what_html:chip(p.kind)+' '+esc(p.what),days:p.days}));
+    table([{key:'n',t:'Elev'},{key:'k',t:'Klass'},{key:'last',t:'Senast'},{key:'what',t:'Vad'},{key:'res',t:'Resultat'}],
+      sorted(rows,'days').sort((a,b)=>sort?0:a.days-b.days));
+  } else if(view==='most'||view==='best'){
+    const min=20;
+    let rows=pupils.map(p=>({n:p.n,k:p.k,ans:p.ans[P],right:Math.round(p.ans[P]*p.pct[P]/100),
+      pct:p.pct[P],pct_html:p.ans[P]?bar(p.pct[P]):'—',pass:p.pass[P],cards:p.cards[P],last:p.last}));
+    if(view==='best'){
+      rows=rows.filter(r=>r.ans>=min);
+      el('view-title').textContent='Bäst — högst andel rätt';
+      el('view-note').textContent=`Bara elever med minst ${min} svar i perioden, annars toppar den som svarat en enda fråga rätt.`;
+    } else {
+      rows=rows.filter(r=>r.ans>0||r.cards>0);
+      el('view-title').textContent='Mest övat';
+      el('view-note').textContent='Svar = besvarade frågor i quiz och lärstig. Flashcards räknas i kort och ligger i egen kolumn.';
+    }
+    table([{key:'n',t:'Elev'},{key:'k',t:'Klass'},{key:'ans',t:'Svar',num:1},{key:'right',t:'Rätt',num:1},
+      {key:'pct',t:'Andel rätt',num:1},{key:'pass',t:'Pass',num:1},{key:'cards',t:'Kort',num:1},{key:'last',t:'Senast'}],
+      sorted(rows,view==='best'?'pct':'ans'));
+  } else if(view==='classes'){
+    el('view-title').textContent='Jämför klasser';
+    el('view-note').textContent='Andelen som övat gör jämförelsen läsbar även när klasserna är olika stora.';
+    const rows=classes.map(c=>({k:c.k,active:c.active,trained:c.trained,
+      trained_html:`${c.trained} <span class="muted">(${Math.round(c.trained/c.active*100)} %)</span>`,
+      ans:c.ans,pct:c.pct,pct_html:bar(c.pct),median:c.median}));
+    table([{key:'k',t:'Klass'},{key:'active',t:'Aktiva elever',num:1},{key:'trained',t:'Övat i perioden',num:1},
+      {key:'ans',t:'Svar',num:1},{key:'pct',t:'Andel rätt',num:1},{key:'median',t:'Median svar/elev',num:1}],
+      sorted(rows,'ans'));
+  } else {
+    el('view-title').textContent='Inte övat i perioden';
+    el('view-note').textContent='Topplistorna visar dem som redan gör jobbet. Den här visar dem som behöver en knuff.';
+    const rows=pupils.filter(p=>p.ans[P]===0&&p.cards[P]===0).map(p=>({n:p.n,k:p.k,
+      last:p.days===null?'aldrig':p.last,days:p.days??9999,
+      days_html:p.days===null?'—':`<span class="behind">${p.days}</span>`,
+      due:p.due,due_html:p.due?`<span class="behind">${p.due} kort</span>`:'—'}));
+    table([{key:'n',t:'Elev'},{key:'k',t:'Klass'},{key:'last',t:'Senast övat'},{key:'days',t:'Dagar sedan',num:1},
+      {key:'due',t:'Oläst repetition',num:1}],sorted(rows,'days'));
+  }
+}
+document.querySelectorAll('.views button').forEach(b=>b.onclick=()=>{view=b.dataset.view;sort=null;dir='desc';render();});
+document.querySelectorAll('#periods button').forEach(b=>b.onclick=()=>{period=b.dataset.period;render();});
+render();
+</script>
+</main>
+</body>
+</html>
