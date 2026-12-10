@@ -66,6 +66,12 @@ $link=function(array $change) use ($view,$period,$kind,$targets): string {
 .activity-filters a{display:flex;align-items:center;min-height:28px;padding:1px 8px;border:1px solid transparent;border-radius:7px;text-decoration:none;color:inherit}
 .activity-filters a:hover{background:var(--admin-selection,#ece6da)}
 .activity-filters a[aria-current=page]{background:var(--admin-selection,#ece6da);color:var(--admin-accent-hover,inherit);font-weight:600}
+/* Den valda posten är fet. Utan reserverad plats för fetstilen blir posten
+   några pixlar bredare när man byter val, så allt efter den hoppar i sidled —
+   samma problem och samma lösning som huvudmenyns teacher-nav-label: en fet,
+   osynlig kopia utan höjd sätter bredden. */
+.activity-filters a > span{display:flex;flex-direction:column;align-items:center;gap:0}
+.activity-filters a > span::after{content:attr(data-label);font-weight:600;height:0;overflow:hidden;visibility:hidden;pointer-events:none}
 .activity-targets{display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:14px;margin:0 0 12px}
 .activity-targets label{display:flex;gap:5px;align-items:center;min-height:28px}
 .activity-targets .lead{font-weight:600;color:var(--admin-muted,#6b6356)}
@@ -81,20 +87,20 @@ $link=function(array $change) use ($view,$period,$kind,$targets): string {
 <section class="workflow-panel">
 <nav class="activity-filters" aria-label="Vy">
 <?php foreach ($views as $key=>$label): ?>
-<a href="<?= classroomEscape($link(['view'=>$key])) ?>"<?= $view===$key?' aria-current="page"':'' ?>><?= classroomEscape($label) ?></a>
+<a href="<?= classroomEscape($link(['view'=>$key])) ?>"<?= $view===$key?' aria-current="page"':'' ?>><?= teacherNavLabel($label) ?></a>
 <?php endforeach; ?>
 </nav>
 
 <nav class="activity-filters" aria-label="Innehåll"><span class="lead">Innehåll</span>
 <?php foreach (activityKinds() as $key=>$label): if ($key==='trail' && !getenv('LARSTIG_DATA_DIR')) continue; ?>
-<a href="<?= classroomEscape($link(['kind'=>$key])) ?>"<?= $kind===$key?' aria-current="page"':'' ?>><?= classroomEscape($label) ?></a>
+<a href="<?= classroomEscape($link(['kind'=>$key])) ?>"<?= $kind===$key?' aria-current="page"':'' ?>><?= teacherNavLabel($label) ?></a>
 <?php endforeach; ?>
 </nav>
 
 <?php if ($view!=='latest'): ?>
 <nav class="activity-filters" aria-label="Period"><span class="lead">Period</span>
 <?php foreach (activityPeriods() as $key=>$label): ?>
-<a href="<?= classroomEscape($link(['period'=>$key])) ?>"<?= $period===$key?' aria-current="page"':'' ?>><?= classroomEscape($label) ?></a>
+<a href="<?= classroomEscape($link(['period'=>$key])) ?>"<?= $period===$key?' aria-current="page"':'' ?>><?= teacherNavLabel($label) ?></a>
 <?php endforeach; ?>
 </nav>
 <?php endif; ?>
