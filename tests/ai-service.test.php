@@ -244,7 +244,7 @@ check(quizTypeRoute('order')['editor']==='order-edit.php','Order route failed.')
 // without it reaching the tool description is the silent failure this catches —
 // the AI then guesses and gets "Unknown settings" or "Invalid ..." back.
 $schema=null;
-foreach (aiTools() as $tool) if ($tool['name']==='quiz_create') $schema=$tool['inputSchema']['properties']['quiz']['description'];
+foreach (aiTools() as $tool) if ($tool['name']==='quiz_create') $schema=((array)$tool['inputSchema']['properties'])['quiz']['description'];
 check(is_string($schema) && $schema!=='','quiz_create advertises no quiz schema.');
 $sample=['title'=>'Driftkoll','type'=>'fact','items'=>[['concept'=>'Ett plus ett?','description'=>'Två','wrong_options'=>['Tre','Fyra']]]];
 foreach (aiSettingDefaults() as $key=>$default) {
@@ -556,6 +556,15 @@ if (in_array('sqlite',PDO::getAvailableDrivers(),true)) {
     unset($db);
 } else {
     echo "SKIP: Lärstig analytics checks require PDO SQLite.\n";
+}
+
+// Ett verktyg utan argument måste skickas som {} i JSON. En tom PHP-array blir [],
+// och klienten avvisar då hela verktygslistan, inte bara det verktyget.
+foreach ([aiTools(true),teacherAiTools(true),trailAiTools(true),analyticsTools()] as $catalog) {
+    foreach ($catalog as $tool) {
+        check(str_contains(json_encode($tool['inputSchema']),'"properties":{'),
+            'Tool '.$tool['name'].' sends its arguments as a JSON list, which clients reject.');
+    }
 }
 
 echo "PASS: $passed service checks, including publication, draft isolation, ownership, retries, conflicts, image choices, sort and order quizzes, the settings drift guard, classroom listing and assignment, legacy edits and analytics.\n";

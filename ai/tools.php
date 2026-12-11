@@ -42,7 +42,7 @@ function aiTools(bool $write = true): array {
     foreach ($definitions as $name=>$d) {
         if (!$write && !$d[3]) continue;
         $tools[]=['name'=>$name,'description'=>$d[0],
-            'inputSchema'=>['type'=>'object','properties'=>$d[1],'required'=>$d[2],'additionalProperties'=>false],
+            'inputSchema'=>['type'=>'object','properties'=>(object)$d[1],'required'=>$d[2],'additionalProperties'=>false],
             'annotations'=>['readOnlyHint'=>$d[3],'destructiveHint'=>in_array($name,['quiz_update','quiz_update_tags','quiz_assign'],true),'idempotentHint'=>$name!=='quiz_upload_image','openWorldHint'=>false]];
     }
     return $tools;
@@ -51,7 +51,7 @@ function aiCall(array $actor, string $name, array $args): array {
     $tool = null;
     foreach (aiTools() as $candidate) if ($candidate['name'] === $name) $tool = $candidate;
     if (!$tool) throw new QuizAiError('Unknown tool. Use tools/list for the available tools.',404);
-    if (array_diff(array_keys($args),array_keys($tool['inputSchema']['properties']))) throw new QuizAiError('Unknown tool arguments.');
+    if (array_diff(array_keys($args),array_keys((array)$tool['inputSchema']['properties']))) throw new QuizAiError('Unknown tool arguments.');
     foreach ($tool['inputSchema']['required'] as $required) if (!array_key_exists($required,$args)) throw new QuizAiError("Missing $required.");
     switch ($name) {
         case 'quiz_search': return aiSearch($actor,$args);
