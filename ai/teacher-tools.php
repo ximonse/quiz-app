@@ -58,7 +58,7 @@ function teacherAiTools(bool $write): array {
     foreach ($definitions as $name=>[$description,$properties,$required,$readOnly]) {
         if (!$readOnly && !$write) continue;
         $tools[] = ['name'=>$name,'description'=>$description,
-            'inputSchema'=>['type'=>'object','properties'=>$properties,'required'=>$required,'additionalProperties'=>false],
+            'inputSchema'=>['type'=>'object','properties'=>(object)$properties,'required'=>$required,'additionalProperties'=>false],
             'annotations'=>['readOnlyHint'=>$readOnly,'destructiveHint'=>!$readOnly,'idempotentHint'=>true,'openWorldHint'=>false]];
     }
     return $tools;
@@ -108,7 +108,7 @@ function teacherAiCall(array $actor, string $name, array $args): array {
     $tool = array_column(teacherAiTools($actor['write']),null,'name')[$name] ?? null;
     if (!$tool) throw new QuizAiError('Unknown or unavailable teacher tool.',404);
     $schema = $tool['inputSchema'];
-    if (array_diff(array_keys($args),array_keys($schema['properties'])) ||
+    if (array_diff(array_keys($args),array_keys((array)$schema['properties'])) ||
         array_diff($schema['required'],array_keys($args))) throw new QuizAiError('Unexpected or missing tool arguments.');
     if ($name==='classroom_manage') return teacherAiManage($actor,$args);
     if ($name==='classroom_prepare_login_cards') return teacherAiPrepareCards($actor,$args);
