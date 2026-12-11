@@ -34,7 +34,7 @@ The **Data – aggregerad analys** key is always read-only and works through MCP
 | `analytics_question_stats` | Saved error entries by historical, zero-based question index. Uses saved quiz results for typed quizzes and statistics for legacy quizzes. Retries and individual misplaced sort objects can add multiple entries. There is no exposure denominator or guaranteed mapping to the current quiz revision. |
 | `analytics_assignment_progress` | Classroom records for Quiz and other non-trail assignments. For learning trails, counts current active recipients as not started, in progress or completed from the read-only SQLite session store. A session is shared across assignments of the same trail. |
 
-A nonzero cell and its complement must each contain at least five distinct pupils. A suppressed result or omitted question gives no count. Completion records participation and does not measure mastery. Small-cell suppression limits direct disclosure. Exact counts can still reveal changes across repeated or overlapping queries, particularly alongside knowledge of the class. Treat the results as restricted pupil data and assess disclosure risk before connecting a live client.
+There is no cohort or cell minimum: the owning teacher already sees every individual result in the app, so counts are reported even when a single pupil carries them. That means a count can describe one identifiable pupil, especially alongside knowledge of the class. Completion records participation and does not measure mastery. Treat every figure as confidential pupil data, and remember that a connected client sends it to its model provider.
 
 ## Default authoring workflow
 

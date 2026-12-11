@@ -497,12 +497,19 @@ check(array_column($assignments,'id')===['quiz-a','quiz-small'] && !str_contains
 $quizProgress=analyticsCall($analytics,'analytics_quiz_results',['id'=>'modern']);
 check($quizProgress===$report('quiz-a') && $quizProgress['completed_records']===5 && $quizProgress['incomplete_records']===5 &&
     $quizProgress['recorded_attempts']===10 && $quizProgress['distinct_recorded_pupils']===10,'Classroom record counts or ownership filters are wrong.');
-check($report('quiz-small')===analyticsSuppressed(),'Repeated attempts bypassed distinct-pupil suppression.');
-check(!analyticsCanReportDistribution([10,0,0],10),'A unanimous distribution revealed individual status.');
-foreach (['modern'=>['saved_results',10],'legacy'=>['legacy_statistics',15]] as $id=>[$source,$errors]) {
+$small=$report('quiz-small');
+check($small['suppressed']===false && $small['distinct_recorded_pupils']===11 && $small['recorded_attempts']===20 &&
+    $small['completed_records']===10 && $small['incomplete_records']===10 && $small['unknown_completion_records']===0,
+    'A cell carried by one pupil was withheld from the owning teacher.');
+$expected=[
+    'modern'=>['saved_results',[['question_index'=>0,'recorded_errors'=>10,'pupils_with_recorded_errors'=>5],
+        ['question_index'=>1,'recorded_errors'=>1,'pupils_with_recorded_errors'=>1]]],
+    'legacy'=>['legacy_statistics',[['question_index'=>0,'recorded_errors'=>15,'pupils_with_recorded_errors'=>5]]],
+];
+foreach ($expected as $id=>[$source,$questions]) {
     $stats=analyticsCall($analytics,'analytics_question_stats',['id'=>$id]);
-    check($stats['source']===$source && $stats['questions']===[['question_index'=>0,'recorded_errors'=>$errors,'pupils_with_recorded_errors'=>5]],
-        'Question statistics merged stores, included foreign or malformed data, or released a small cell.');
+    check($stats['source']===$source && $stats['questions']===$questions,
+        'Question statistics merged stores, included foreign or malformed data, or withheld a single-pupil row.');
     check(!str_contains(json_encode($stats),'private-'),'Question statistics exposed a raw pupil field.');
 }
 
@@ -542,7 +549,10 @@ if (in_array('sqlite',PDO::getAvailableDrivers(),true)) {
     check($report('trail-a')===$progress,'Archiving discarded saved progression from assignment analytics.');
     $classroom['students']['private-pupil-0']['active']=false;
     writeJSON(CLASSROOM_FILE,$classroom);
-    check($report('trail-a')===analyticsSuppressed(),'Trail analytics revealed a small cell after the recipient list changed.');
+    $narrowed=$report('trail-a');
+    check($narrowed['suppressed']===false && $narrowed['current_recipients']===14 && $narrowed['completed_pupils']===4 &&
+        $narrowed['in_progress_pupils']===5 && $narrowed['not_started_pupils']===5,
+        'Trail progression was withheld or miscounted after a recipient was deactivated.');
     unset($db);
 } else {
     echo "SKIP: Lärstig analytics checks require PDO SQLite.\n";

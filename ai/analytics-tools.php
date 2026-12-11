@@ -2,7 +2,6 @@
 require_once __DIR__.'/classroom-service.php';
 require_once __DIR__.'/quiz-service.php';
 
-const ANALYTICS_MIN_GROUP = 5;
 
 // Only fixed, teacher-owned cohorts; no pupil filters or raw records.
 function analyticsTools(): array {
@@ -68,12 +67,11 @@ function analyticsCall(array $actor,string $name,array $args): array {
         }
         $rows=[];
         foreach($counts as $index=>$byPupil) {
-            if (!analyticsCanReportCell(count($byPupil),count($cohort))) continue;
             $rows[]=['question_index'=>$index,'recorded_errors'=>array_sum($byPupil),'pupils_with_recorded_errors'=>count($byPupil)];
         }
         usort($rows,fn($a,$b)=>$b['recorded_errors']<=>$a['recorded_errors'] ?: $a['question_index']<=>$b['question_index']);
         return ['source'=>$modern?'saved_results':'legacy_statistics','questions'=>$rows,
-            'limitations'=>['Only verified pupil IDs and records with error data. Small cells suppressed. Historical indices may not match current questions. An error count is the number of saved error entries (or legacy error counts), including retries and, for sort quizzes, misplaced objects. No exposure denominator or first-attempt accuracy. Empty output does not imply no errors.']];
+            'limitations'=>['Only verified pupil IDs and records with error data. Historical indices may not match current questions. An error count is the number of saved error entries (or legacy error counts), including retries and, for sort quizzes, misplaced objects. No exposure denominator or first-attempt accuracy. Empty output does not imply no errors.']];
     }
     $assignmentId=null;
     if ($name==='analytics_quiz_results') {
@@ -109,25 +107,14 @@ function analyticsCall(array $actor,string $name,array $args): array {
         $counts[$cell]++;
         $contributors[$cell][$sid]=true;
     }
-    if (!analyticsCanReportDistribution(array_map('count',$contributors),count($pupils))) return analyticsSuppressed();
     return ['suppressed'=>false,'source'=>'classroom','distinct_recorded_pupils'=>count($pupils),'recorded_attempts'=>$attempts,
         'limitations'=>['Cumulative classroom records, not per-answer logs. A pupil can contribute to multiple completion cells. Missing activity is not failure. Completion is not mastery.']]+$counts;
 }
 
-function analyticsCanReportCell(int $pupils, int $cohort): bool {
-    return $pupils>=ANALYTICS_MIN_GROUP && $cohort-$pupils>=ANALYTICS_MIN_GROUP;
-}
-
-function analyticsCanReportDistribution(array $cellSizes, int $cohort): bool {
-    if ($cohort<2*ANALYTICS_MIN_GROUP) return false;
-    foreach ($cellSizes as $size) {
-        if ($size>0 && !analyticsCanReportCell($size,$cohort)) return false;
-    }
-    return true;
-}
-
+// The owning teacher already sees every individual result in the app, so no
+// cohort or cell minimum applies. Scope and ownership checks still do.
 function analyticsSuppressed(): array {
-    return ['suppressed'=>true,'reason'=>'Insufficient cohort or cell size.'];
+    return ['suppressed'=>true,'reason'=>'Assignment recipients are unavailable.'];
 }
 
 function analyticsTrailProgress(array $data, array $assignment): array {
@@ -144,8 +131,6 @@ function analyticsTrailProgress(array $data, array $assignment): array {
         return analyticsSuppressed();
     }
     $total=count($remaining);
-    if ($total<2*ANALYTICS_MIN_GROUP) return analyticsSuppressed();
-
     $counts=['not_started_pupils'=>0,'in_progress_pupils'=>0,'completed_pupils'=>0];
     $sessions=trailQuery($db,'SELECT s.student, s.state FROM trail_sessions s
         JOIN trail_versions v ON v.id=s.version AND v.trail=s.trail WHERE s.trail=?',[$assignment['content_id']]);
@@ -157,7 +142,6 @@ function analyticsTrailProgress(array $data, array $assignment): array {
         unset($remaining[$id]);
     }
     $counts['not_started_pupils']=count($remaining);
-    if (!analyticsCanReportDistribution($counts,$total)) return analyticsSuppressed();
     return ['suppressed'=>false,'source'=>'learning_trail_sessions','current_recipients'=>$total,
         'limitations'=>['Only current active recipients. A saved session belongs to the trail, not the assignment. Completion records reaching the end, not mastery.']]+$counts;
 }
