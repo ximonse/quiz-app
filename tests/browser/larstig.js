@@ -931,8 +931,11 @@ async function preview(page) {
     assert.equal(schema.schema.properties.settings.properties.language.enum.join(),'sv,en,uk');
     // Uppläsningsspråket: svenska utan fält, valfritt engelska eller ukrainska, inget annat.
     assert.equal((await call('larstig_validate',{document:{...example,settings:{language:'en'}}})).structuredContent.valid,true);
-    assert.equal((await call('larstig_validate',{document:{...example,settings:{language:'fi'}}})).structuredContent.valid,false);
-    assert.equal((await call('larstig_validate',{document:{...example,settings:{language:'sv-SE'}}})).structuredContent.valid,false);
+    for (const rejected of ['fi','sv-SE','']) {
+        const answer = await call('larstig_validate',{document:{...example,settings:{language:rejected}}});
+        assert.equal(answer.isError,true);
+        assert.match(answer.content[0].text,/language/);
+    }
     const base64 = fs.readFileSync(path.join(fixture.dir,'data/images',image)).toString('base64');
     const uploaded = (await call('larstig_upload_image',{base64})).structuredContent;
     assert.ok(fs.existsSync(path.join(fixture.dir,'data/images',uploaded.image)));
@@ -1223,7 +1226,7 @@ async function preview(page) {
     const spokenLanguage = plan.getByLabel('Uppläsningsspråk');
     assert.equal(await spokenLanguage.inputValue(),'sv');
     await spokenLanguage.selectOption('uk');
-    assert.equal(JSON.parse(await teacher.getByLabel('Lärstig som JSON').inputValue()).settings.language,'uk');
+    assert.equal(JSON.parse(await teacher.evaluate(() => document.getElementById('document').value)).settings.language,'uk');
     await spokenLanguage.selectOption('sv');
     assert.equal(await plan.evaluate(node => node.nextElementSibling.classList.contains('trail-sidebar')),true);
     await editor.getByRole('group',{name:'Introduktion'}).getByLabel('Text',{exact:true}).fill('Läs det här först.');
