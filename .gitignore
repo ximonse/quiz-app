@@ -19,3 +19,8 @@
 !/data/larstig-private/.htaccess
 /data/sessions/*
 !/data/sessions/.htaccess
+
+# Local scratch: extra worktrees, agent attachments and comparison screenshots
+/.worktrees/
+/.codex-attachments/
+/jmf-*.png
