@@ -73,6 +73,13 @@ if ($super_admin_password === false || $super_admin_password === '') {
 if (!defined('SUPER_ADMIN_PASSWORD')) {
     define('SUPER_ADMIN_PASSWORD', $super_admin_password ?: 'CHANGE_ME');
 }
+// Utan konfigurerat lösenord går det inte att logga in som superadmin. Standardvärdet
+// får aldrig fungera som lösenord.
+function superAdminPasswordMatches(string $password): bool {
+    $configured = (string)SUPER_ADMIN_PASSWORD;
+    if ($configured === '' || $configured === 'CHANGE_ME') return false;
+    return hash_equals($configured, $password);
+}
 // Filsökvägar
 define('DATA_DIR', __DIR__ . '/data/');
 // Opt in after verifying Apache protection and SQLite restore on this host.
@@ -304,15 +311,48 @@ function uploadImage($file) {
     }
 }
 
-// Radera bild
+// Radera bild. Tar bara emot appens egna bildnamn, aldrig en sökväg: namnet kommer
+// från formuläret, och "../quizzes.json" skulle annars radera hela quizdatan.
+// Samma mönster som api/question-image.php.
 function deleteImage($filename) {
-    if (empty($filename)) return false;
-
+    if (!is_string($filename) || !preg_match('/^(ai_[a-f0-9]{32}|img_[a-f0-9]{8})\.(png|jpg|jpeg|webp|gif)$/Di', $filename)) return false;
     $filepath = IMAGE_DIR . $filename;
-    if (file_exists($filepath)) {
-        return unlink($filepath);
+    return is_file($filepath) && unlink($filepath);
+}
+
+// Tidslås anges i svensk tid. Formulärets datetime-local skickar "YYYY-MM-DDTHH:MM",
+// AI-kopplingen "YYYY-MM-DD HH:MM". Båda lagras i det senare formatet. Jämförelsen sker
+// mot svensk tid oavsett serverns tidszon; som text sorteras mellanslag före "T", så
+// blandade format gjorde att quizet öppnade och stängde först vid midnatt.
+function quizTimeLockValue($value): ?string {
+    if (!is_string($value)) return null;
+    $value = trim($value);
+    foreach (['Y-m-d\TH:i', 'Y-m-d H:i'] as $format) {
+        $date = DateTimeImmutable::createFromFormat('!'.$format, $value);
+        if ($date && $date->format($format) === $value) return $date->format('Y-m-d H:i');
     }
-    return false;
+    return null;
+}
+
+function quizTimeLockNow(): string {
+    return (new DateTimeImmutable('now', new DateTimeZone('Europe/Stockholm')))->format('Y-m-d H:i');
+}
+
+// 'not_yet' före öppning, 'training_only' efter stängning, annars 'open'.
+function quizTimeLockState($lock, ?string $now = null): string {
+    if (!is_array($lock)) return 'open';
+    $now ??= quizTimeLockNow();
+    $opens = quizTimeLockValue($lock['opens'] ?? null);
+    $closes = quizTimeLockValue($lock['closes'] ?? null);
+    if ($opens !== null && $now < $opens) return 'not_yet';
+    if ($closes !== null && $now > $closes) return 'training_only';
+    return 'open';
+}
+
+// Formulärets datetime-local vill ha "T" mellan datum och tid.
+function quizTimeLockInput($value): string {
+    $normalized = quizTimeLockValue($value);
+    return $normalized === null ? '' : str_replace(' ', 'T', $normalized);
 }
 
 // Quiz types with their own player/editor. Text quizzes (fact/glossary) use the defaults.

@@ -44,4 +44,6 @@ De första besluten fattades under v0.0 i december 2026. Se [Lärstigstatus](lar
 
 | Quizutdelning till enskilda elever | Beställt av Simon 2026-12-08 | Innehåll använder samma elevväljare som Lärstig. En quizutdelning sparas per vald elev och återanvänds vid upprepad delning till samma elev från dialogen. |
 
+| Säkerhetspaket: bildradering, tidslås och lärarinloggning | Simon bad 2026-12-09 om paketet efter en kodgranskning; gränserna följer elevinloggningen, och Simon godtog tills vidare 2026-12-09 att ett konto kan låsas en kvart | De äldre redigerarna raderar bara filnamn som följer appens egna bildmönster, aldrig en sökväg. Tidslås lagras som "YYYY-MM-DD HH:MM" och jämförs mot svensk tid oavsett serverns tidszon; formulärets "T"-form normaliseras vid sparning, uppspelning och AI-validering. Appens globala tidszon ändras inte, eftersom befintliga tidsstämplar är sparade i serverns zon. Superadmin går inte att logga in som så länge lösenordet saknas eller är platshållaren. Lärar- och superadmininloggning har samma spärr som elevernas: 8 felförsök per konto och kvart, och 60 per IP-adress bara för okända namn. Den som känner ett användarnamn kan därmed låsa kontot i en kvart. |
+
 [Granskning](ARCHITECTURE_REVIEW.md) · [Tekniska konsekvenser](ARCHITECTURE.md) · [Krav](larstig/V1_SPEC.md)
