@@ -193,6 +193,7 @@ $renderImage = static function (array $image, bool $frame = false) use ($escape,
     <?php else: ?><figure class="ls-media<?= $frame ? ' ls-media--frame' : '' ?>"><img src="../api/question-image.php?file=<?= rawurlencode($image['resource']['image']['file']) ?>"
         alt="<?= $escape($image['alt']) ?>"><?php if ($frame || isset($image['caption'])): ?><figcaption><?= $prose($image['caption'] ?? '') ?></figcaption><?php endif; ?></figure><?php endif; ?>
 <?php };
+$language = trailLanguage($document);
 ?>
 <!doctype html>
 <html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -201,11 +202,12 @@ $renderImage = static function (array $image, bool $frame = false) use ($escape,
 <?php if ($isHotspot): ?><link rel="stylesheet" href="../assets/larstig-hotspots.css?v=<?= filemtime(__DIR__.'/../assets/larstig-hotspots.css') ?>"><?php endif; ?>
 <?php if ($usesBoard): ?><link rel="stylesheet" href="../engine/sort.css"><?php endif; ?>
 <body class="larstig"><main class="ls-shell">
-<header class="ls-header"><h1><?= $escape($document['title']) ?></h1>
+<header class="ls-header"><h1 lang="<?= $language ?>" data-speak-lang="<?= $language ?>"><?= $escape($document['title']) ?></h1>
 <button type="button" class="ls-listen" id="trail-read" aria-label="Uppläsning" aria-pressed="true"><?= $icon('<path d="M3 9v6h4l5 4V5L7 9z"/><path class="ls-sound-on" d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/><path class="ls-sound-off" d="m16 9 6 6m0-6-6 6"/>') ?></button>
 <?php if ($preview): ?><a class="ls-draft-link" href="../admin/larstig.php?id=<?= $id ?><?= $shareAfterPreview ? '&amp;library=1&amp;share=1#trail-publication' : '' ?>">Till utkastet</a>
 <?php else: ?><a class="ls-home" href="../student/"><?= $icon('<path d="m3 10 9-7 9 7M5 9v12h14V9M10 21v-7h4v7"/>') ?>Hem</a><?php endif; ?></header>
 <?php if ($preview): ?><p>Förhandsgranskning. Du kan hoppa mellan moment och slutföra granskningen vid avslutet.</p><?php endif; ?>
+<?php if ($language !== 'sv'): ?><p class="ls-voice-note" id="trail-voice-note" role="status" hidden></p><?php endif; ?>
 <ol class="ls-steps" aria-label="Arbetsmoment">
 <?php $start = 0;
 foreach ($document['moments'] as $step=>$entry):
@@ -227,7 +229,7 @@ foreach ($document['moments'] as $step=>$entry):
     </li>
 <?php $start = $end; endforeach; ?>
 </ol>
-<section class="ls-card" aria-labelledby="moment">
+<section class="ls-card" aria-labelledby="moment" lang="<?= $language ?>" data-speak-lang="<?= $language ?>">
 <?php if ($isPurpose): ?>
 <div class="ls-goal-card ls-purpose-card">
     <h2 id="moment">Varför lära sig det här?</h2>
@@ -421,7 +423,7 @@ Du kan välja ett föremål med Enter eller mellanslag och sedan välja plats.</
         <img src="../api/question-image.php?file=<?= rawurlencode($question['image']['file']) ?>"
             alt="<?= $escape($question['image']['alt']) ?>">
         <?php foreach ($question['areas'] as $index=>$area): ?>
-        <label class="ls-hotspot-area" data-shape="<?= $escape($area['shape']) ?>" data-speak="Område <?= chr(65+$index) ?>"
+        <label class="ls-hotspot-area" data-shape="<?= $escape($area['shape']) ?>" data-speak="<?= TRAIL_AREA_LABEL[$language] ?> <?= chr(65+$index) ?>"
             style="left:<?= $area['x']/10 ?>%;top:<?= $area['y']/10 ?>%;width:<?= $area['width']/10 ?>%;height:<?= $area['height']/10 ?>%">
             <input class="ls-visually-hidden" type="radio" name="hotspot" value="<?= $escape($area['id']) ?>"
                 <?= ($feedback['selectedId'] ?? null) === $area['id'] ? 'checked' : '' ?> <?= $feedback ? 'disabled' : '' ?>>
@@ -429,7 +431,7 @@ Du kan välja ett föremål med Enter eller mellanslag och sedan välja plats.</
                 <?php if ($area['shape'] === 'ellipse'): ?><ellipse cx="50" cy="50" rx="48" ry="48"/>
                 <?php else: ?><rect x="2" y="2" width="96" height="96"/><?php endif; ?>
             </svg><?php endif; ?>
-            <span><span class="ls-visually-hidden">Område </span><?= chr(65+$index) ?></span>
+            <span><span class="ls-visually-hidden"><?= TRAIL_AREA_LABEL[$language] ?> </span><?= chr(65+$index) ?></span>
         </label>
         <?php endforeach; ?>
     </div>

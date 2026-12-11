@@ -4,6 +4,15 @@ require_once __DIR__.'/../ai/validation.php';
 
 function trailId(): string { return bin2hex(random_bytes(16)); }
 
+// Spoken language for trail content. The app interface stays Swedish.
+const TRAIL_LANGUAGES = ['sv','en','uk'];
+const TRAIL_AREA_LABEL = ['sv'=>'Område','en'=>'Area','uk'=>'Область'];
+
+function trailLanguage(array $document): string {
+    $language = $document['settings']['language'] ?? 'sv';
+    return in_array($language,TRAIL_LANGUAGES,true) ? $language : 'sv';
+}
+
 function trailDb(bool $readOnly = false): PDO {
     $directory = getenv('LARSTIG_DATA_DIR');
     $dir = $directory ? realpath($directory) : false;

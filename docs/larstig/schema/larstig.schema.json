@@ -68,6 +68,12 @@
           "minimum": 2,
           "maximum": 3,
           "default": 2
+        },
+        "language": {
+          "description": "Spoken language for the trail content. Swedish when omitted.",
+          "type": "string",
+          "enum": ["sv", "en", "uk"],
+          "default": "sv"
         }
       },
       "required": [],

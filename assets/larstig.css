@@ -296,6 +296,16 @@ html:has(.ls-film-dialog[open], .ls-support[open]) { overflow: hidden; }
 .larstig .ls-opening-note h3 { margin-bottom: .35rem; }
 .larstig .ls-opening-note p { margin: 0; }
 
+/* Beskedet när enheten saknar rösten för lärstigens språk. */
+.larstig .ls-voice-note {
+    max-width: 68ch;
+    padding: .55rem .9rem;
+    border-radius: 6px;
+    background: var(--ls-note-bg);
+    color: var(--ls-note-ink);
+    font-size: .95rem;
+}
+
 .larstig .ls-reading { display: grid; gap: .75rem; align-items: start; margin-bottom: 1.1rem; }
 .larstig .ls-reading .ls-media { margin: 0; }
 @media (min-width: 720px) {
