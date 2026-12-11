@@ -54,10 +54,13 @@ function trailImport(string $json, string $teacher): array {
         (!is_int($doc['estimatedMinutes']) || $doc['estimatedMinutes']<1 || $doc['estimatedMinutes']>240)) {
         throw new QuizAiError('estimatedMinutes måste vara ett heltal mellan 1 och 240.');
     }
-    $settings = trailObject($doc['settings'] ?? [],['requireCorrect','repeatWrongAtEnd','maxImmediateRetries'],'Inställningarna');
-    $settings += ['requireCorrect'=>false,'repeatWrongAtEnd'=>true,'maxImmediateRetries'=>2];
+    $settings = trailObject($doc['settings'] ?? [],['requireCorrect','repeatWrongAtEnd','maxImmediateRetries','language'],'Inställningarna');
+    $settings += ['requireCorrect'=>false,'repeatWrongAtEnd'=>true,'maxImmediateRetries'=>2,'language'=>'sv'];
     if (!is_bool($settings['requireCorrect']) || !in_array($settings['maxImmediateRetries'],[2,3],true) || !is_bool($settings['repeatWrongAtEnd'])) {
         throw new QuizAiError('Ange true eller false för requireCorrect och repeatWrongAtEnd samt två eller tre direkta omförsök.');
+    }
+    if (!in_array($settings['language'],TRAIL_LANGUAGES,true)) {
+        throw new QuizAiError('Ange language som '.implode(', ',TRAIL_LANGUAGES).'.');
     }
     $doc['settings'] = $settings;
     $moments = trailList($doc['moments'] ?? null,2,20,'moments');

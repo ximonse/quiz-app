@@ -1,3 +1,5 @@
+// Innehållets språk; gränssnittet runt omkring är svenskt.
+const trailSpeakLang = document.querySelector('.ls-card')?.dataset.speakLang || 'sv';
 const readingSelector = 'h1, h2, h3, p, li, figcaption, .ls-media img[alt], .sort-field-head img[alt], .ls-support-open, .ls-support-close, #trail-materials label, #trail-choice button, .ls-feedback strong, .order-labels span';
 function markReadableText() {
     document.querySelectorAll(readingSelector).forEach(element => {
@@ -13,6 +15,17 @@ function syncReadToggle(muted) {
     document.body.toggleAttribute('data-read-muted', muted);
     readToggle.setAttribute('aria-pressed', String(!muted));
     readToggle.title = muted ? 'Slå på uppläsning' : 'Stäng av uppläsning';
+}
+const voiceNote = document.getElementById('trail-voice-note');
+if (voiceNote && trailSpeakLang !== 'sv') {
+    const names = {en: 'engelska', uk: 'ukrainska'};
+    whenVoicesReady(() => {
+        if (findVoice(trailSpeakLang)) return;
+        voiceNote.textContent = 'Den här enheten saknar en röst för '
+            + (names[trailSpeakLang] || trailSpeakLang)
+            + '. Texten läses upp med en annan röst, så uttalet kan bli fel.';
+        voiceNote.hidden = false;
+    });
 }
 syncReadToggle(ttsIsMuted());
 readToggle.addEventListener('click', () => {
@@ -157,8 +170,8 @@ function initTrailForm(trailForm) {
             const board = DragBoard({root, containerSelector: '[data-field]',
                 onSpeak: (object, onTouch) => {
                     const text = object.getAttribute('aria-label');
-                    if (onTouch) speakTextImmediately(text, 'sv');
-                    else speakText(text, 'sv');
+                    if (onTouch) speakTextImmediately(text, trailSpeakLang);
+                    else speakText(text, trailSpeakLang);
                 }});
             if (question.feedback) {
                 for (const id of question.feedback.order || []) {

@@ -718,6 +718,10 @@
         });
         edit(planFields, draft, 'audience', 'Målgrupp');
         lines(planFields, draft, 'learningGoals', 'Lektionsmål, ett per rad');
+        field(planFields, 'Uppläsningsspråk', draft.settings?.language ?? 'sv', value => {
+            draft.settings = draft.settings ?? {};
+            draft.settings.language = value;
+        }, [['sv', 'Svenska'], ['en', 'Engelska'], ['uk', 'Ukrainska']]);
         const sidebar = add(root, 'aside');
         sidebar.className = 'trail-sidebar bg-sand-50/90 border-b md:border-b-0 md:border-r border-sand-200 p-4 flex flex-col gap-3.5 md:rounded-bl-2xl';
         const listHead = add(sidebar, 'div');

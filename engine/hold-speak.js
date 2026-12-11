@@ -1,7 +1,8 @@
 // Hold-to-listen for all quiz players: holding still on text for a second reads
 // it aloud, instead of showing 🔊 buttons. The only visible speaker is the mute
 // switch in the header, and it silences this too.
-// Elements opt in with data-speak="text" (and data-speak-lang="sv"), or through
+// Elements opt in with data-speak="text", inheriting data-speak-lang from the
+// nearest ancestor that sets it (Swedish when none does), or through
 // attachLongPress() when the text must be computed when the hold fires.
 // A hold never counts as a tap: the click that follows it is swallowed, so
 // holding on an answer option or a flashcard only reads it.
@@ -46,7 +47,7 @@ function attachLongPress(el, speak) {
             timer = null; holdSpokeAt = Date.now();
             const speak = () => {
                 if (!el.isConnected || ttsIsMuted()) return;
-                const lang = el.dataset.speakLang || 'sv';
+                const lang = el.closest('[data-speak-lang]')?.dataset.speakLang || 'sv';
                 if (isTrail && e.pointerType === 'touch') speakTextImmediately(el.dataset.speak, lang);
                 else speakText(el.dataset.speak, lang);
             };

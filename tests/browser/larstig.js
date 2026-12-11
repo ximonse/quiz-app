@@ -928,6 +928,11 @@ async function preview(page) {
     assert.equal(schema.schema.properties.schemaVersion.const,1);
     const example = JSON.parse(fs.readFileSync(path.join(fixture.root,'docs/larstig/examples/havarmen.json'),'utf8'));
     assert.equal((await call('larstig_validate',{document:example})).structuredContent.valid,true);
+    assert.equal(schema.schema.properties.settings.properties.language.enum.join(),'sv,en,uk');
+    // Uppläsningsspråket: svenska utan fält, valfritt engelska eller ukrainska, inget annat.
+    assert.equal((await call('larstig_validate',{document:{...example,settings:{language:'en'}}})).structuredContent.valid,true);
+    assert.equal((await call('larstig_validate',{document:{...example,settings:{language:'fi'}}})).structuredContent.valid,false);
+    assert.equal((await call('larstig_validate',{document:{...example,settings:{language:'sv-SE'}}})).structuredContent.valid,false);
     const base64 = fs.readFileSync(path.join(fixture.dir,'data/images',image)).toString('base64');
     const uploaded = (await call('larstig_upload_image',{base64})).structuredContent;
     assert.ok(fs.existsSync(path.join(fixture.dir,'data/images',uploaded.image)));
@@ -1043,7 +1048,20 @@ async function preview(page) {
     assert.equal(formattedAnswers[5], 'Hund');
     assert.match(formattedAnswers[6], /^Område B .*<svg x="500".*<polygon points="10,20 900,20 420,890"/);
     assert.match(formattedAnswers[7], /^Område A .*<svg x="100".*<ellipse /);
+    // Elevens innehåll märks med lärstigens språk; gränssnittet runt det är svenskt.
+    const english = (await call('larstig_create',{document:{...types,title:'A simple lever',
+        settings:{...(types.settings ?? {}),language:'en'}},request_id:'english-trail'})).structuredContent;
+    await teacher.goto(fixture.base + '/play/larstig.php?id='+english.id+'&preview=1');
+    assert.deepEqual(await teacher.evaluate(() => {
+        const card = document.querySelector('.ls-card');
+        return {lang: card.lang, speak: card.dataset.speakLang, page: document.documentElement.lang,
+            note: Boolean(document.getElementById('trail-voice-note'))};
+    }),{lang:'en',speak:'en',page:'sv',note:true});
     await teacher.goto(fixture.base + '/play/larstig.php?id='+authored.id+'&preview=1');
+    assert.deepEqual(await teacher.evaluate(() => {
+        const card = document.querySelector('.ls-card');
+        return {speak: card.dataset.speakLang, note: Boolean(document.getElementById('trail-voice-note'))};
+    }),{speak:'sv',note:false});
     const previewNote = teacher.locator('.ls-opening-note p');
     const noteBounds = await previewNote.evaluate(element => {
         const range = document.createRange();
@@ -1201,6 +1219,12 @@ async function preview(page) {
     await goal.fill('Följ kraften genom hävarmen.');
     assert.equal(await plan.getByLabel('Titel',{exact:true}).isVisible(),true);
     assert.equal(await plan.getByLabel('Målgrupp').isVisible(),true);
+    // Läraren kan ändra uppläsningsspråket, och svenska gäller för en lärstig utan val.
+    const spokenLanguage = plan.getByLabel('Uppläsningsspråk');
+    assert.equal(await spokenLanguage.inputValue(),'sv');
+    await spokenLanguage.selectOption('uk');
+    assert.equal(JSON.parse(await teacher.getByLabel('Lärstig som JSON').inputValue()).settings.language,'uk');
+    await spokenLanguage.selectOption('sv');
     assert.equal(await plan.evaluate(node => node.nextElementSibling.classList.contains('trail-sidebar')),true);
     await editor.getByRole('group',{name:'Introduktion'}).getByLabel('Text',{exact:true}).fill('Läs det här först.');
     await editor.getByRole('button',{name:'Längre kraftarm',exact:true}).click();
