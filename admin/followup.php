@@ -32,6 +32,9 @@ if ($kind==='classes' && isset($classes[$targetId])) {
 } elseif ($kind==='groups' && isset($groups[$targetId])) {
     $targetName=$groups[$targetId]['name'];
     $members=array_filter($data['students'] ?? [],fn($s)=>$s['teacher_id']===$teacher && !empty($s['active']) && in_array($s['id'],$groups[$targetId]['students'],true));
+} elseif ($kind==='students' && $assignment) {
+    $pupil=$data['students'][$targetId] ?? null;
+    if (($pupil['teacher_id'] ?? null)===$teacher) $targetName=$pupil['name'];
 }
 uasort($members,fn($a,$b)=>strcmp($a['name'],$b['name']));
 
@@ -74,13 +77,13 @@ if ($assignment) {
     }
 }
 ?>
-<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Uppföljning</title><link rel="stylesheet" href="../assets/classroom.css"><link rel="stylesheet" href="../assets/teacher-shell.css"></head><body class="classroom teacher-workflow"><main class="teacher-page">
+<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Uppföljning</title><link rel="stylesheet" href="../assets/classroom.css"><?= teacherShellStylesheet() ?></head><body class="classroom teacher-workflow"><main class="teacher-main-workspace teacher-page">
 <?php teacherShell('uppfoljning','Uppföljning'); ?>
 <?php if ($assignment): ?>
 <section class="workflow-panel">
     <div class="workflow-heading">
         <div>
-            <p class="workflow-muted"><?= $assignment['target_type']==='groups'?'Grupp':'Klass' ?> · <?= classroomEscape($targetName!=='' ? $targetName : 'Borttagen mottagare') ?></p>
+            <p class="workflow-muted"><?= (['groups'=>'Grupp','classes'=>'Klass','students'=>'Elev'][$assignment['target_type']] ?? '') ?> · <?= classroomEscape($targetName!=='' ? $targetName : 'Borttagen mottagare') ?></p>
             <h2><?= classroomEscape($assignment['title']) ?></h2>
         </div>
         <a class="workflow-link" href="followup.php?target=<?= rawurlencode($selected) ?>">Till översikten</a>
@@ -91,7 +94,7 @@ if ($assignment) {
 <?php elseif ($assignmentId!==''): ?>
 <section class="workflow-panel"><h2>Utdelningen är inte tillgänglig</h2><p><a href="followup.php">Till uppföljningen</a></p></section>
 <?php elseif (!$classes && !$groups): ?>
-<section class="workflow-panel"><h2>Ingen klass ännu</h2><p>Skapa en klass i <a href="classes.php">Klasser</a>, lägg till elever och dela ut något. Då fylls den här vyn.</p></section>
+<section class="workflow-panel"><h2>Ingen klass ännu</h2><p>Skapa en klass i <a href="classes.php">Admin</a>, lägg till elever och dela ut något. Då fylls den här vyn.</p></section>
 <?php else: ?>
 <section class="workflow-panel">
 <div class="workflow-heading"><h2><?= $targetName!==''?classroomEscape($targetName):'Välj klass eller grupp' ?></h2></div>
@@ -100,13 +103,13 @@ if ($assignment) {
 <optgroup label="Grupper"><?php foreach ($groups as $gid=>$g): ?><option value="groups:<?= classroomEscape($gid) ?>" <?= $selected==='groups:'.$gid?'selected':'' ?>><?= classroomEscape($g['name']) ?></option><?php endforeach; ?></optgroup>
 </select><button class="workflow-primary">Visa</button></form>
 <p class="muted">Klart räknas över de <?= count($assignments) ?> <?= count($assignments)===1?'utdelning':'utdelningar' ?> som når gruppen. Repetitionen samlar kort från dina fakta- och glosquiz som är publicerade och utdelade, när eleven övat på dem inloggad.</p>
-<div class="table-wrap"><table><thead><tr><th>Elev</th><th>Klart</th><th>Senast övat</th><th>Repetition att göra</th><th>Svagast just nu</th></tr></thead><tbody>
+<div class="table-wrap"><table><thead><tr><th data-sort="text">Elev</th><th data-sort="number">Klart</th><th data-sort="date">Senast övat</th><th data-sort="number">Repetition att göra</th><th data-sort="text">Svagast just nu</th></tr></thead><tbody>
 <?php foreach ($rows as $sid=>$row): ?>
 <tr>
 <td><a href="pupil.php?id=<?= classroomEscape(urlencode($sid)) ?>"><?= classroomEscape($row['name']) ?></a></td>
 <td<?= ($row['reaches'] && $row['done']<$row['reaches'])?' class="behind"':'' ?>><?= $row['reaches']?((int)$row['done'].' av '.(int)$row['reaches']):'—' ?></td>
 <td><?= $row['latest']?classroomEscape((new DateTimeImmutable($row['latest']))->setTimezone(new DateTimeZone('Europe/Stockholm'))->format('Y-m-d')):'aldrig' ?></td>
-<td<?= $row['due']?' class="behind"':'' ?>><?php if ($row['due']): ?><?= (int)$row['due'] ?> kort<?php elseif ($row['total']): ?>Inget i dag<?php else: ?>—<?php endif; ?><?= $row['total']?' <span class="muted">av '.(int)$row['total'].'</span>':'' ?></td>
+<td data-sort-value="<?= $row['total'] ? (int)$row['due'] : '' ?>"<?= $row['due']?' class="behind"':'' ?>><?php if ($row['due']): ?><?= (int)$row['due'] ?> kort<?php elseif ($row['total']): ?>Inget i dag<?php else: ?>—<?php endif; ?><?= $row['total']?' <span class="muted">av '.(int)$row['total'].'</span>':'' ?></td>
 <td><?= $row['weakest']!==null?classroomEscape($row['weakest']):'—' ?></td>
 </tr>
 <?php endforeach; ?>
@@ -117,7 +120,7 @@ if ($assignment) {
 <section class="workflow-panel">
     <div class="workflow-heading"><h2>Utdelningar</h2></div>
     <?php if (!$assignments): ?><p>Inga utdelningar till eleverna i det här urvalet ännu.</p><?php else: ?>
-    <ul class="workflow-assignments">
+    <ul class="workflow-assignments striped-list">
     <?php foreach (array_reverse($assignments,true) as $aid=>$a):
         $recipient=$data[$a['target_type']][$a['target_id']]['name'] ?? 'Borttagen mottagare'; ?>
         <li><a href="followup.php?assignment=<?= rawurlencode($aid) ?>"><?= classroomEscape($a['title']) ?></a>

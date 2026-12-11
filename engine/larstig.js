@@ -1,7 +1,7 @@
-const readingSelector = 'h1, h2, h3, p, li:not(.ls-step):not(:has(label)), figcaption, .ls-media img[alt], .sort-field-head img[alt], .ls-support summary, #trail-materials label, #trail-choice button, .ls-feedback strong, .order-labels span';
+const readingSelector = 'h1, h2, h3, p, li, figcaption, .ls-media img[alt], .sort-field-head img[alt], .ls-support-open, .ls-support-close, #trail-materials label, #trail-choice button, .ls-feedback strong, .order-labels span';
 function markReadableText() {
     document.querySelectorAll(readingSelector).forEach(element => {
-        if (element.closest('.ls-step')) return;
+        if (element.closest('.ls-step') || (element.matches('li') && element.querySelector('label'))) return;
         const spoken = element.textContent.trim() || element.getAttribute('alt') || element.getAttribute('aria-label');
         if (spoken && !element.dataset.speak) element.dataset.speak = spoken;
     });
@@ -10,6 +10,7 @@ new MutationObserver(markReadableText).observe(document.querySelector('.ls-card'
 markReadableText();
 const readToggle = document.getElementById('trail-read');
 function syncReadToggle(muted) {
+    document.body.toggleAttribute('data-read-muted', muted);
     readToggle.setAttribute('aria-pressed', String(!muted));
     readToggle.title = muted ? 'Slå på uppläsning' : 'Stäng av uppläsning';
 }
@@ -70,7 +71,6 @@ card.addEventListener('submit', async event => {
     const form = event.target;
     const data = new FormData(form, submitter);
     const extrasOpen = form.querySelector('.ls-extras')?.open;
-    const supportOpen = form.querySelector('.ls-support')?.open;
     const focused = document.activeElement;
     const focusedValue = focused.matches('input[type="checkbox"]') ? focused.value : null;
     saving = true;
@@ -84,10 +84,6 @@ card.addEventListener('submit', async event => {
         choiceRoot?.unmount();
         choiceRoot = undefined;
         if (extrasOpen && replacement.querySelector('.ls-extras')) replacement.querySelector('.ls-extras').open = true;
-        if (supportOpen && replacement.querySelector('.ls-support')) {
-            replacement.querySelector('.ls-support').open = true;
-            replacement.elements.support.value = '1';
-        }
         form.replaceWith(replacement);
         initTrailForm(replacement);
         if (focusedValue) {
@@ -119,10 +115,31 @@ card.addEventListener('submit', async event => {
     }
 });
 
-function initTrailForm(trailForm) {
-    document.querySelector('.ls-support')?.addEventListener('toggle', event => {
-        if (event.currentTarget.open) trailForm.elements.support.value = '1';
+function initTrailSupport(trailForm) {
+    const dialog = trailForm.querySelector('.ls-support');
+    if (!dialog) return;
+    const open = trailForm.querySelector('.ls-support-open');
+    open.addEventListener('click', async () => {
+        dialog.showModal();
+        trailForm.elements.support.value = '1';
+        const request = dialog.dataset.supportRequest;
+        if (!request) return;
+        const data = new FormData(trailForm);
+        data.set('action', 'support');
+        data.set('request', request);
+        try {
+            const response = await fetch(location.href, {method: 'POST', body: data, keepalive: true});
+            if (response.status === 204) delete dialog.dataset.supportRequest;
+        } catch {
+            // The answer form still submits the support flag if this request fails.
+        }
     });
+    dialog.querySelector('.ls-support-close').addEventListener('click', () => dialog.close());
+    dialog.addEventListener('close', () => open.focus({preventScroll: true}));
+}
+
+function initTrailForm(trailForm) {
+    initTrailSupport(trailForm);
     const trailQuestion = document.getElementById('trail-question');
     if (trailQuestion) {
         const question = JSON.parse(trailQuestion.textContent);
@@ -138,7 +155,11 @@ function initTrailForm(trailForm) {
             if (fields) fields.replaceChildren(...question.fields.map(field => sortFieldNode(field)));
             tray.replaceChildren(...question.objects.map(sortObjectNode));
             const board = DragBoard({root, containerSelector: '[data-field]',
-                onSpeak: object => speakText(object.getAttribute('aria-label'), 'sv')});
+                onSpeak: (object, onTouch) => {
+                    const text = object.getAttribute('aria-label');
+                    if (onTouch) speakTextImmediately(text, 'sv');
+                    else speakText(text, 'sv');
+                }});
             if (question.feedback) {
                 for (const id of question.feedback.order || []) {
                     line.append(tray.querySelector(`[data-id="${CSS.escape(id)}"]`));

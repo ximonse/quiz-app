@@ -71,7 +71,7 @@ try:
     (fixture / 'seed.php').write_text('''<?php
 require __DIR__.'/config.php';
 writeJSON(TEACHERS_FILE,[
- 't1'=>['username'=>'fixture','name'=>'Testlärare','active'=>true,'password_hash'=>password_hash('fixture-pass',PASSWORD_DEFAULT)],
+ 't1'=>['username'=>'fixture','name'=>'Testlärare','active'=>true,'manage_ai_connections'=>true,'password_hash'=>password_hash('fixture-pass',PASSWORD_DEFAULT)],
  't2'=>['username'=>'other','name'=>'Annan lärare','active'=>true,'password_hash'=>password_hash('other-pass',PASSWORD_DEFAULT)]]);
 $quiz=['id'=>'q_fixture','teacher_id'=>'t1','publication'=>'published','title'=>'Testquiz','type'=>'fact','settings'=>['quiz_mode'=>'test','answer_mode'=>'multiple_choice','required_correct'=>1,'language'=>'sv','generate_flashcards'=>true,'tts_enabled'=>false],
 'items'=>[['concept'=>'Två plus två?','description'=>'Fyra','wrong_options'=>['Tre','Fem','Sex']],['concept'=>'Tre plus tre?','description'=>'Sex','wrong_options'=>['Fyra','Fem','Sju']]],'results'=>[['student_name'=>'OLD_PRIVATE_RESULT','score'=>99,'total'=>100]]];
@@ -117,7 +117,7 @@ return false;
     teacher = client()
     teacher_csrf = csrf(teacher, '/index.php')
     status, text, _ = req(teacher, '/index.php', form={'username':'fixture','password':'fixture-pass','csrf_token':teacher_csrf})
-    check(status == 200 and 'Klasser' in text, 'Teacher login failed')
+    check(status == 200 and re.search(r'href="classes\.php"[^>]*><span[^>]*>Admin</span></a>', text), 'Teacher login failed')
 
     def mcp(method, params=None, key=None):
         headers = {'Authorization': 'Bearer ' + key} if key else {}
@@ -178,6 +178,17 @@ return false;
     uploaded = json.loads(image_upload(png, 'unsafe.php')[1])
     check(uploaded.get('success') and uploaded['filename'].endswith('.png'), 'Upload retained an executable extension')
     check(not json.loads(image_upload(b'not an image', 'fake.png')[1]).get('success'), 'Invalid raster accepted')
+    # The legacy editors delete images by name; a path must never reach unlink().
+    def delete_image(name):
+        return json.loads(req(teacher, '/edit-flashcard.php?deck_id=d_fixture', form={'csrf_token':teacher_csrf,'action':'delete_image','filename':name})[1])
+    for unsafe in ['../teachers.json', '../classroom.json', '../../config.php']:
+        check(not delete_image(unsafe).get('success'), 'Image deletion accepted a path: '+unsafe)
+    check((fixture/'data/teachers.json').is_file() and (fixture/'config.php').is_file(), 'Image deletion removed app data')
+    check(delete_image(uploaded['filename']).get('success') and not (fixture/'data/images'/uploaded['filename']).exists(), 'Uploaded image could not be deleted')
+    # Without a configured password the super admin account is closed.
+    placeholder=client()
+    status, text, url = req(placeholder, '/index.php', form={'username':'superadmin','password':'CHANGE_ME','csrf_token':csrf(placeholder,'/index.php')})
+    check('Felaktigt användarnamn eller lösenord' in text and not url.endswith('/super-admin.php'), 'Placeholder super admin password accepted')
 
     check(admin({'action':'class','name':'6A'})[0] == 200, 'Class create failed')
     c1 = next(iter(state()['classes']))
@@ -278,6 +289,24 @@ return false;
     quiz_path.write_text(json.dumps(quizzes),encoding='utf-8')
 
     check('/q/aabbccdd.html?' in req(pupil,'/student/open.php?assignment='+legacy_a)[2], 'Legacy player failed')
+    # Avsluta en utdelning: den lamnar dagens uppgifter och hamnar under
+    # Tidigare hos eleven, men atkomsten och resultaten ror vi inte.
+    link='open.php?assignment='+legacy_a
+    admin({'action':'assignments_end','assignment_ids[]':[legacy_a]})
+    check(state()['assignments'][legacy_a].get('ended'), 'Assignment was not ended')
+    today, _, past = req(pupil,'/student/')[1].partition('Tidigare uppgifter')
+    check(link in past and link not in today, 'Ended assignment stayed among the current tasks')
+    check('/q/aabbccdd.html?' in req(pupil,'/student/open.php?assignment='+legacy_a)[2], 'Ended assignment could not be opened')
+    admin({'action':'assignments_resume','assignment_ids[]':[legacy_a]})
+    check(link in req(pupil,'/student/')[1].partition('Tidigare uppgifter')[0], 'Resumed assignment did not come back')
+    # Ett arkiverat quiz ligger ocksa under Tidigare: lararens hylla, inte elevens atkomst.
+    archive=lambda action: req(teacher,'/admin/dashboard.php',form={'csrf_token':teacher_csrf,'action':action,'quiz_id':'aabbccdd'})
+    archive('archive')
+    today, _, past = req(pupil,'/student/')[1].partition('Tidigare uppgifter')
+    check(link in past and link not in today, 'Archived quiz stayed among the current tasks')
+    check('/q/aabbccdd.html?' in req(pupil,'/student/open.php?assignment='+legacy_a)[2], 'Archiving blocked the pupil')
+    archive('restore')
+    check(link in req(pupil,'/student/')[1].partition('Tidigare uppgifter')[0], 'Restored quiz did not come back')
     for n, (content, player) in enumerate([('quiz:q_sort','/play/sort-quiz.php?'),('cards:q_sort','/play/flashcards.php?'),('quiz:q_order','/play/order-quiz.php?')], 1):
         drag_a=assign(content)
         status, page, url = req(pupil,'/student/open.php?assignment='+drag_a)
@@ -329,6 +358,21 @@ return false;
     due_view=req(teacher,'/admin/followup.php?target=classes:'+c1)[1]
     check('1 kort' in due_view and 'Fem plus fem?' in due_view,'Follow-up did not show the overdue card or name its question')
     check('Alex Test' not in req(other,'/admin/followup.php?target=classes:'+c1)[1],'Follow-up leaked a class to another teacher')
+    # Aktivitetsvyn: samma underlag, fem vyer, och ett innehållsfilter.
+    activity=lambda who,query: req(who,'/admin/activity.php?target=classes:'+c1+'&'+query)
+    for view in ('latest','most','best','classes','idle'):
+        status,page,_=activity(teacher,'view='+view+'&period=all')
+        check(status==200,'Activity view %s failed with status %s' % (view,status))
+        check('Aktivitet' in page,'Activity view %s lost its heading' % view)
+    check('Alex Test' in activity(teacher,'view=most&period=all')[1],'Activity missed the pupil who practised')
+    check('Alex Test' in activity(teacher,'view=latest')[1],'Latest practice missed the pupil')
+    # Quiz och flashcards kan ses var för sig. Kort kan inte vara rätt eller fel,
+    # så andelen rätt ska inte ens stå som kolumn när bara flashcards visas.
+    quiz_only=activity(teacher,'view=most&period=all&kind=quiz')[1]
+    cards_only=activity(teacher,'view=most&period=all&kind=cards')[1]
+    check('Andel rätt' in quiz_only and 'Andel rätt' not in cards_only,'Content filter kept the wrong columns')
+    check('Kort' in cards_only and 'Kort' not in quiz_only,'Flashcard column followed the wrong filter')
+    check('Alex Test' not in activity(other,'view=most&period=all')[1],'Activity leaked a class to another teacher')
     home=req(pupil,'/student/')[1]
     check('Klart' in home and '1 rätt' not in home and '1 fel' not in home, 'Pupil status/score privacy failed')
     payload.update(assignment_id=cards_a,attempt_id='b'*32,seq=1,right=0,wrong=0,cards=1,completed=False)
@@ -540,7 +584,7 @@ return false;
     check('Gäst via QR' in all_free and 'Tre plus tre?' in all_free,'Unfiltered statistics lost the guest result')
     check('Resultat per elev i 7D' in class_free and 'Elin Test' in class_free and 'Två plus två?' in class_free and 'Gäst via QR' not in class_free and 'Tre plus tre?' not in class_free,'Class selection did not filter both pupil results and question errors')
     check('Inga sparade resultat för klassen.' in req(teacher,'/admin/stats.php?id=q_free&class='+c2)[1],'Result appeared in another class')
-    check('data-quiz-qr="../student/?quiz=q_free"' in req(teacher,'/admin/dashboard.php')[1],'Published quiz did not offer a QR login link')
+    check('data-qr="../student/?quiz=q_free"' in req(teacher,'/admin/dashboard.php')[1],'Published quiz did not offer a QR login link')
     # Undermenyn hör till fliken: elevkorten i Klasser, importen i Innehåll.
     shell_library=req(teacher,'/admin/dashboard.php')[1]
     shell_classes=req(teacher,'/admin/classes.php')[1]
@@ -566,8 +610,8 @@ return false;
     check('stats.php?id=q_fixture' in class_view,'Class view lost the link to the quiz statistics')
     # Dela ut direkt från innehållslistan, samma handling som i Klasser.
     board=req(teacher,'/admin/dashboard.php')[1]
-    check('data-assign-panel' in board and 'Dela ut' in board,'Dashboard lost the assign control')
-    check('Publicera quizet' in board,'Dashboard did not say why an unpublished quiz cannot be assigned')
+    check('data-assign-panel' in board and 'data-share' in board,'Dashboard lost the assign control')
+    check('aria-label="Publicera"' in board,'Dashboard did not expose publication before assignment')
     view_query='?q=Glosquiz&sort=title-asc'
     status, receipt, receipt_url=req(teacher,'/admin/dashboard.php'+view_query,form={
         'csrf_token':teacher_csrf,'action':'assign','content':'quiz:q_gloss','target':'classes:'+pc,
@@ -585,20 +629,19 @@ return false;
     check('Glosquiz' in req(teacher,'/admin/class.php?id='+pc)[1],'Assignment from the dashboard never reached the class')
     updated_board=req(teacher,'/admin/dashboard.php')[1]
     gloss_card=re.search(r'<article\b[^>]*data-title="Glosquiz"[^>]*>[\s\S]*?</article>',updated_board)
-    check(gloss_card is not None and 'Utdelat till</span>' in gloss_card.group(0) and
-          '<li>Klass <strong>7D</strong></li>' in gloss_card.group(0),
+    check(gloss_card is not None and followup_link.group(1) in gloss_card.group(0) and
+          'aria-label="Följ upp Klass 7D">7D</a>' in gloss_card.group(0),
           'Glosquiz card lost its assigned class')
     check(req(teacher,'/admin/dashboard.php',form={'action':'assign','content':'quiz:q_gloss','target':'classes:'+pc})[0]==403,'Assigning from the dashboard without CSRF was accepted')
     # Ett publicerat quiz med ogranskade ändringar har fortfarande en levande
     # version, så det ska gå att dela ut precis som i Klasser.
-    blocked='Publicera quizet för att kunna dela ut det till en klass.'
-    before_blocked=req(teacher,'/admin/dashboard.php')[1].count(blocked)
     staged=json.loads((fixture/'data/quizzes.json').read_text('utf-8'))
     staged['q_sort']['pending_document']={'title':'Sorteringsquiz, ny version'}
     (fixture/'data/quizzes.json').write_text(json.dumps(staged,ensure_ascii=False),encoding='utf-8')
     pending_board=req(teacher,'/admin/dashboard.php')[1]
-    check('Ändringar att granska' in pending_board,'Dashboard lost the pending-changes marker')
-    check(pending_board.count(blocked)==before_blocked,'A quiz with pending changes was wrongly blocked from being assigned')
+    pending_card=re.search(r'<article\b[^>]*data-title="Sorteringsquiz, ny version"[^>]*>[\s\S]*?</article>',pending_board)
+    check(pending_card is not None and 'data-share' in pending_card.group(0),'A quiz with pending changes was wrongly blocked from being assigned')
+    check('data-state="changed"' in pending_card.group(0) and '>Publicerat + utkast<' in pending_card.group(0),'Dashboard lost the pending-changes marker')
     restored=json.loads((fixture/'data/quizzes.json').read_text('utf-8'))
     del restored['q_sort']['pending_document']
     (fixture/'data/quizzes.json').write_text(json.dumps(restored,ensure_ascii=False),encoding='utf-8')
@@ -653,6 +696,16 @@ return false;
     if '--robots' in sys.argv:
         from classroom_robots import run_robots
         run_robots(fixture)
+    # Teacher passwords cannot be guessed: 8 failures lock the account for a while,
+    # even against the right password, while other teachers can still log in.
+    guesser=client(); guess_csrf=csrf(guesser,'/index.php')
+    for _ in range(8):
+        req(guesser,'/index.php',form={'username':'other','password':'wrong','csrf_token':guess_csrf})
+    status, text, _ = req(guesser,'/index.php',form={'username':'other','password':'other-pass','csrf_token':guess_csrf})
+    check('För många felaktiga försök' in text and 'href="classes.php"' not in text, 'Teacher login is not limited')
+    fresh=client()
+    status, text, _ = req(fresh,'/index.php',form={'username':'fixture','password':'fixture-pass','csrf_token':csrf(fresh,'/index.php')})
+    check('href="classes.php"' in text, 'Login limit blocked another teacher')
     log.flush()
     server_log=(fixture/'server.log').read_text('utf-8')
     check(not any(x in server_log for x in ['PHP Warning','PHP Fatal','PHP Parse']), 'PHP runtime warning: '+server_log[-2500:])

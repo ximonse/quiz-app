@@ -2,10 +2,61 @@
 // Starta output buffering FÖRST för att förhindra headers-problem
 ob_start();
 
-// Sessionshantering
+// Sessionshantering.
+//
+// Lärare loggades ut så fort de lämnade webbläsarfönstret. Ingen kod gjorde det:
+// PHP:s standardkaka saknar livslängd och dör när webbläsaren avslutar sin session,
+// och på delat webbhotell städar andra sajters skräpsamling sessionsfilerna i den
+// gemensamma katalogen. Båda delarna åtgärdas här.
+//
+// Elever rörs inte: deras inloggning har en egen åtta timmars gräns i
+// includes/classroom.php och behåller en kaka som dör med webbläsarsessionen, så att
+// nästa elev på en delad surfplatta inte hamnar i föregående elevs konto.
+define('TEACHER_SESSION_LIFETIME', 30 * 24 * 3600);
+
+function sessionCookieOptions(int $lifetime = 0): array {
+    return [
+        'lifetime' => $lifetime,
+        'path' => '/',
+        'secure' => !empty($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS']) !== 'off',
+        'httponly' => true,
+        // Lax, inte Strict: elevernas QR-länkar är toppnivåanrop från en annan sajt.
+        'samesite' => 'Lax',
+    ];
+}
+
+// Lärarens kaka sätts om vid varje anrop, så att 30 dagarna räknas från senaste besöket.
+// session_regenerate_id() återutfärdar kakan med standardvärden, alltså utan livslängd,
+// så den här måste köras efter varje sådant anrop i ett lärarflöde.
+function rememberTeacherSession(): void {
+    if (headers_sent()) return;
+    // Superadmin är kontot med mest behörighet och behåller en kaka som dör med
+    // webbläsarsessionen.
+    if (!empty($_SESSION['super_admin'])) return;
+    if (empty($_SESSION['teacher_id'])) return;
+    $options = sessionCookieOptions();
+    unset($options['lifetime']);
+    $options['expires'] = time() + TEACHER_SESSION_LIFETIME;
+    setcookie(session_name(), session_id(), $options);
+}
+
 if (session_status() === PHP_SESSION_NONE) {
+    // Egen katalog, spärrad för webben, så att webbhotellets gemensamma städning inte
+    // raderar inloggningarna. Faller tillbaka på PHP:s standard om katalogen saknas
+    // eller inte går att skriva i, t.ex. i testmiljön som pekar ut en egen katalog.
+    $sessionDir = __DIR__ . '/data/sessions';
+    if (is_dir($sessionDir) && is_writable($sessionDir)) {
+        session_save_path($sessionDir);
+    }
+    ini_set('session.gc_maxlifetime', (string)TEACHER_SESSION_LIFETIME);
+    // På värdar där sannolikheten är noll skulle filerna annars ligga kvar för alltid.
+    ini_set('session.gc_probability', '1');
+    ini_set('session.gc_divisor', '100');
+    ini_set('session.use_strict_mode', '1');
+    session_set_cookie_params(sessionCookieOptions());
     session_start();
 }
+rememberTeacherSession();
 
 // Super admin password is loaded from env or config.local.php.
 $super_admin_password = getenv('SUPER_ADMIN_PASSWORD');
@@ -21,6 +72,13 @@ if ($super_admin_password === false || $super_admin_password === '') {
 }
 if (!defined('SUPER_ADMIN_PASSWORD')) {
     define('SUPER_ADMIN_PASSWORD', $super_admin_password ?: 'CHANGE_ME');
+}
+// Utan konfigurerat lösenord går det inte att logga in som superadmin. Standardvärdet
+// får aldrig fungera som lösenord.
+function superAdminPasswordMatches(string $password): bool {
+    $configured = (string)SUPER_ADMIN_PASSWORD;
+    if ($configured === '' || $configured === 'CHANGE_ME') return false;
+    return hash_equals($configured, $password);
 }
 // Filsökvägar
 define('DATA_DIR', __DIR__ . '/data/');
@@ -109,6 +167,13 @@ function isLoggedInAsTeacher() {
 
 function getCurrentTeacherID() {
     return $_SESSION['teacher_id'] ?? null;
+}
+
+function teacherCanManageAiConnections(): bool {
+    $id = getCurrentTeacherID();
+    if ($id === null) return false;
+    $teacher = readJSON(TEACHERS_FILE)[$id] ?? [];
+    return !empty($teacher['active']) && ($teacher['manage_ai_connections'] ?? false) === true;
 }
 
 function requireSuperAdmin() {
@@ -246,15 +311,48 @@ function uploadImage($file) {
     }
 }
 
-// Radera bild
+// Radera bild. Tar bara emot appens egna bildnamn, aldrig en sökväg: namnet kommer
+// från formuläret, och "../quizzes.json" skulle annars radera hela quizdatan.
+// Samma mönster som api/question-image.php.
 function deleteImage($filename) {
-    if (empty($filename)) return false;
-
+    if (!is_string($filename) || !preg_match('/^(ai_[a-f0-9]{32}|img_[a-f0-9]{8})\.(png|jpg|jpeg|webp|gif)$/Di', $filename)) return false;
     $filepath = IMAGE_DIR . $filename;
-    if (file_exists($filepath)) {
-        return unlink($filepath);
+    return is_file($filepath) && unlink($filepath);
+}
+
+// Tidslås anges i svensk tid. Formulärets datetime-local skickar "YYYY-MM-DDTHH:MM",
+// AI-kopplingen "YYYY-MM-DD HH:MM". Båda lagras i det senare formatet. Jämförelsen sker
+// mot svensk tid oavsett serverns tidszon; som text sorteras mellanslag före "T", så
+// blandade format gjorde att quizet öppnade och stängde först vid midnatt.
+function quizTimeLockValue($value): ?string {
+    if (!is_string($value)) return null;
+    $value = trim($value);
+    foreach (['Y-m-d\TH:i', 'Y-m-d H:i'] as $format) {
+        $date = DateTimeImmutable::createFromFormat('!'.$format, $value);
+        if ($date && $date->format($format) === $value) return $date->format('Y-m-d H:i');
     }
-    return false;
+    return null;
+}
+
+function quizTimeLockNow(): string {
+    return (new DateTimeImmutable('now', new DateTimeZone('Europe/Stockholm')))->format('Y-m-d H:i');
+}
+
+// 'not_yet' före öppning, 'training_only' efter stängning, annars 'open'.
+function quizTimeLockState($lock, ?string $now = null): string {
+    if (!is_array($lock)) return 'open';
+    $now ??= quizTimeLockNow();
+    $opens = quizTimeLockValue($lock['opens'] ?? null);
+    $closes = quizTimeLockValue($lock['closes'] ?? null);
+    if ($opens !== null && $now < $opens) return 'not_yet';
+    if ($closes !== null && $now > $closes) return 'training_only';
+    return 'open';
+}
+
+// Formulärets datetime-local vill ha "T" mellan datum och tid.
+function quizTimeLockInput($value): string {
+    $normalized = quizTimeLockValue($value);
+    return $normalized === null ? '' : str_replace(' ', 'T', $normalized);
 }
 
 // Quiz types with their own player/editor. Text quizzes (fact/glossary) use the defaults.

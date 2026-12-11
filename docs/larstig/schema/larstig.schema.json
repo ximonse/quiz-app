@@ -75,8 +75,10 @@
     },
     "moments": {
       "type": "array",
+      "prefixItems": [{"$ref": "#/$defs/moment"}],
       "items": {
-        "$ref": "#/$defs/moment"
+        "$ref": "#/$defs/moment",
+        "properties": {"label": {"not": {"const": "purpose"}}}
       },
       "minItems": 2,
       "maxItems": 20
@@ -1166,6 +1168,7 @@
         },
         "label": {
           "enum": [
+            "purpose",
             "prepare",
             "read",
             "watch",
@@ -1176,6 +1179,12 @@
         },
         "workIcon": {
           "enum": ["pencil", "tools", "run", "binoculars", "hands"]
+        },
+        "icon": {
+          "oneOf": [
+            {"type": "object", "properties": {"name": {"enum": ["intro","prepare","read","watch","do","practice","finish","tools","run","binoculars","hands","train","question","audio","checklist","fact","glossary","image_choice","image_hotspot","sort","order"]}}, "required": ["name"], "additionalProperties": false},
+            {"type": "object", "properties": {"png": {"type": "string", "maxLength": 6400, "pattern": "^data:image/png;base64,[A-Za-z0-9+/=]+$"}}, "required": ["png"], "additionalProperties": false}
+          ]
         },
         "title": {
           "type": "string",
@@ -1197,6 +1206,20 @@
         "label",
         "title",
         "blocks"
+      ],
+      "allOf": [
+        {
+          "if": {"properties": {"label": {"const": "purpose"}}},
+          "then": {"properties": {"blocks": {
+            "maxItems": 3,
+            "items": {"properties": {"type": {"enum": ["text", "image", "video"]}}},
+            "allOf": [
+              {"contains": {"properties": {"type": {"const": "text"}}}, "minContains": 0, "maxContains": 1},
+              {"contains": {"properties": {"type": {"const": "image"}}}, "minContains": 0, "maxContains": 1},
+              {"contains": {"properties": {"type": {"const": "video"}}}, "minContains": 0, "maxContains": 1}
+            ]
+          }}}
+        }
       ],
       "dependentSchemas": {
         "workIcon": {

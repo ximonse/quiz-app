@@ -35,36 +35,42 @@ function classroomRemovePupil(array &$data, string $id): void {
     $data['students'][$id]['active']=false;
     foreach ($data['groups'] ?? [] as $gid=>$group) $data['groups'][$gid]['students']=array_values(array_diff($group['students'],[$id]));
 }
-// Dela ut quiz, flashcards eller en kortlek till en klass eller grupp.
-// Learning trails can only be assigned to classes in the teacher view.
+// The teacher library also supports individual recipients for quizzes and trails.
 // Samma regler för läraren i appen och för AI över MCP: ägarskap kontrolleras,
 // innehållet måste vara publicerat och tillgängligt för elever, och $source
 // skrivs på uppgiften så läraren ser vad en AI delat ut. Material (PDF) går
 // inte via den här vägen — uppladdningen hanteras bara i appen.
 function classroomAssign(array &$data, string $teacher, string $targetType, string $targetId, string $kind, string $contentId, string $source): array {
-    if (!in_array($targetType,['classes','groups'],true)) throw new DomainException('Välj klass eller grupp.');
-    if (!in_array($kind,['quiz','cards','deck'],true) && !($kind==='trail' && $targetType==='classes')) {
+    $targetTypes=$kind==='trail' ? ['classes','students'] : ['classes','groups'];
+    if ($kind==='quiz' && $source==='teacher') $targetTypes[]='students';
+    if (!in_array($targetType,$targetTypes,true)) throw new DomainException('Välj en giltig mottagare.');
+    if (!in_array($kind,['quiz','cards','deck','trail'],true)) {
         throw new DomainException('Välj innehåll.');
     }
     $target=classroomOwned($data,$targetType,$targetId,$teacher);
+    if ($targetType==='students' && empty($target['active'])) throw new DomainException('Välj en aktiv elev.');
     $id='a_'.bin2hex(random_bytes(12));
     $assignment=['id'=>$id,'teacher_id'=>$teacher,'target_type'=>$targetType,'target_id'=>$targetId,
         'created'=>gmdate('c'),'kind'=>$kind,'content_id'=>$contentId];
     $item=classroomContent($assignment);
     if (!$item) throw new DomainException('Innehållet måste vara publicerat och tillgängligt för elever.');
     $assignment['title']=$item['title'];
-    if ($kind==='trail') {
-        foreach ($data['assignments'] ?? [] as $existing) {
-            if ($existing['kind']==='trail' && $existing['teacher_id']===$teacher && $existing['content_id']===$contentId &&
-                $existing['target_type']===$targetType && $existing['target_id']===$targetId) {
-                return ['assignment'=>$existing,'target_name'=>$target['name'],'recipients'=>count(classroomRecipients($data,$existing))];
-            }
-        }
+    // Att dela ut samma innehåll till samma mottagare igen återupptar en avslutad
+    // utdelning i stället för att lägga en dubblett intill den. Lärstigar
+    // återanvänder utdelningen även när den är igång, så elevens pågående
+    // session inte tappar sin version.
+    foreach ($data['assignments'] ?? [] as $aid=>$existing) {
+        if ($existing['kind']!==$kind || $existing['teacher_id']!==$teacher || $existing['content_id']!==$contentId ||
+            $existing['target_type']!==$targetType || $existing['target_id']!==$targetId) continue;
+        if ($kind!=='trail' && empty($existing['ended'])) continue;
+        unset($data['assignments'][$aid]['ended']);
+        $existing=$data['assignments'][$aid];
+        return ['assignment'=>$existing,'target_name'=>$target['name'],'recipients'=>count(classroomRecipients($data,$existing))];
     }
     if ($source!=='teacher') $assignment['source']=$source;
     $data['assignments'][$id]=$assignment;
     $recipients=count(classroomRecipients($data,$assignment));
-    if ($kind==='trail' && !$recipients) throw new DomainException('Välj en klass med elever.');
+    if ($kind==='trail' && !$recipients) throw new DomainException('Välj en aktiv elev eller en klass med elever.');
     return ['assignment'=>$assignment,'target_name'=>$target['name'],'recipients'=>$recipients];
 }
 function classroomGroupRemovalImpact(array $data, array $group): array {
@@ -190,6 +196,31 @@ function classroomAdminAction(string $teacher, array $post, array $files, ?array
                 foreach ($ids as $sid) $cards[]=['id'=>$sid,'pin'=>classroomResetLogin($data,$sid,$prepared[$sid])];
                 $count=count($cards);
                 return ['message'=>$count.($count===1?' elev har':' elever har').' fått ny PIN och QR-kod. Tidigare inloggningar är avslutade.','cards'=>$cards];
+            }
+            // Avsluta en utdelning: eleven behåller den under Tidigare och kan
+            // öppna den, men den ligger inte kvar bland dagens uppgifter.
+            // Historik och resultat rörs inte, och repetitionsfrågor från ett
+            // avslutat quiz fortsätter som vanligt. Att dela ut igen återupptar.
+            if ($action==='assignments_end' || $action==='assignments_resume') {
+                $ids=$post['assignment_ids'] ?? [];
+                if (!is_array($ids) || !$ids || count($ids)>250) throw new DomainException('Markera minst en utdelning.');
+                $ending=$action==='assignments_end';
+                // Allt kontrolleras före första skrivningen, som i reset_many.
+                foreach ($ids as $aid) {
+                    if (!is_string($aid) || ($data['assignments'][$aid]['teacher_id'] ?? null)!==$teacher)
+                        throw new DomainException('Utdelningen hittades inte.');
+                }
+                $touched=0;
+                foreach (array_unique($ids) as $aid) {
+                    if ($ending===!empty($data['assignments'][$aid]['ended'])) continue;
+                    if ($ending) $data['assignments'][$aid]['ended']=gmdate('c');
+                    else unset($data['assignments'][$aid]['ended']);
+                    $touched++;
+                }
+                if (!$touched) return $ending ? 'Utdelningarna var redan avslutade.' : 'Utdelningarna var redan igång.';
+                return $touched.($touched===1?' utdelning är ':' utdelningar är ').($ending
+                    ? 'avslutad. Eleverna hittar dem under Tidigare.'
+                    : 'igång igen och ligger bland elevernas uppgifter.');
             }
             if ($action==='group_delete') {
                 $id=(string)($post['group_id'] ?? '');

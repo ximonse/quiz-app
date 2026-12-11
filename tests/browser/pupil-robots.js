@@ -137,7 +137,8 @@ function startFixture() {
       await page.goto(base+'/student/'); await page.fill('input[name=code]',student.code); await page.fill('input[name=pin]',pin);
       await Promise.all([page.waitForNavigation(), page.locator('form button').first().click()]);
       check((await page.locator('body').innerText()).includes('Hej '+student.name),'login '+student.name);
-      const links=await page.locator('a.button[href^="open.php"]').evaluateAll(as=>as.map(a=>({href:a.getAttribute('href'),title:a.closest('li').innerText.split('\n')[0]})));
+      const links=await page.locator('#assignments a[href^="open.php?assignment="]').evaluateAll(as=>as.map(a=>({href:a.getAttribute('href'),title:a.closest('li').innerText.split('\n')[0]})));
+      check(links.length > 0, 'assignment links for '+student.name);
       for (const link of links) {
         const a=state().assignments[new URLSearchParams(link.href.split('?')[1]).get('assignment')];
         if (a.kind==='material') continue;

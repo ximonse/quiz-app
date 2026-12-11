@@ -49,7 +49,7 @@
         if (result.reveal) for (const el of wrong) {
             const field = presentation.item.objects.find(o => o.id === el.dataset.id).field;
             const target = field ? $('fields').querySelector(`[data-field="${CSS.escape(field)}"]`) : $('tray');
-            board.place(el, target, target.children.length); el.classList.add('correct', 'revealed'); await wait(280);
+            board.place(el, target, target.children.length, REVEAL_MS); el.classList.add('correct', 'revealed'); await wait(REVEAL_MS + 250);
         }
         $('feedback').textContent = `${result.right} rätt · ${result.wrong} fel` + (result.wrong && !result.reveal ? ' · objekten ligger kvar där du lade dem' : '');
         updateProgress(); $('next').hidden = false; $('next').textContent = complete ? 'Visa resultat' : 'Nästa'; $('next').focus();

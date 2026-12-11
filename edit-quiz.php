@@ -106,6 +106,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                 throw new QuizAiError('Quizet finns inte.', 404);
             if (!hash_equals(aiRevision($current[$quiz_id]), $_POST['edit_revision'] ?? ''))
                 throw new QuizAiError('Quizet ändrades. Ladda om sidan innan du sparar.', 409);
+            aiRequireWritable($current[$quiz_id]);
             aiStageDocument($current[$quiz_id],$editable);
         });
     } catch (QuizAiError $e) { http_response_code($e->status); echo htmlspecialchars($e->getMessage()); exit; }
@@ -124,8 +125,9 @@ $return_url = $is_super_admin ? 'super-admin.php' : 'admin.php';
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Redigera - <?= htmlspecialchars($quiz['title']) ?></title>
     <link rel="stylesheet" href="assets/vendor/tailwind-3.4.19.css">
+    <link rel="stylesheet" href="assets/teacher-shell.css?v=<?= filemtime(__DIR__.'/assets/teacher-shell.css') ?>">
 </head>
-<body class="bg-gradient-to-br from-blue-50 to-purple-50 min-h-screen p-4">
+<body class="admin-profile bg-gradient-to-br from-blue-50 to-purple-50 min-h-screen p-4">
     <div class="max-w-4xl mx-auto">
         <!-- Header -->
         <div class="bg-white rounded-xl shadow-lg p-6 mb-6">

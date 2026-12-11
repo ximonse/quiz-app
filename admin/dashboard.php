@@ -1,36 +1,57 @@
 <?php
-// admin/dashboard.php — biblioteket: listan över lärarens quiz, med
-// utdelning per rad. Skapandet ligger i create.php.
+// The teacher's quiz and learning trail library.
 require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../ai/quiz-service.php';
-require_once __DIR__ . '/../includes/teacher-shell.php';
+require_once __DIR__ . '/../includes/teacher-studio.php';
 require_once __DIR__ . '/../includes/classroom-admin.php';
 require_once __DIR__ . '/../includes/quiz-tags.php';
+require_once __DIR__ . '/../includes/larstig.php';
+require_once __DIR__ . '/../includes/teacher-library-actions.php';
+require_once __DIR__ . '/../includes/teacher-library-bulk.php';
 if (!isLoggedInAsTeacher()) { header('Location: ../index.php'); exit; }
+header('Cache-Control: no-store');
 
-$csrfToken = getCsrfToken();
 $teacherId = getCurrentTeacherID();
 $error = '';
 $success = '';
 
 
-// --- Dela ut till klass eller grupp ---
-// Samma handling som i Klasser, via classroomAdminAction(), sa reglerna om
-// agarskap, publicering och dubbletter bara finns pa ett stalle.
+// Share from the library using the same ownership and publication checks as Klasser.
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'assign') {
     requireValidCsrf();
     try {
-        $receipt = null;
-        classroomAdminAction($teacherId, $_POST, [], $receipt);
-        $_SESSION['dashboard_assignment'] = $receipt;
+        $_SESSION['dashboard_assignment'] = libraryAssign($teacherId, $_POST);
     } catch (DomainException $e) { $_SESSION['dashboard_error'] = $e->getMessage(); }
     catch (RuntimeException $e) { $_SESSION['dashboard_error'] = 'Utdelningen kunde inte sparas. Försök igen.'; }
-    $view = array_filter([
-        'q' => is_string($_GET['q'] ?? null) ? $_GET['q'] : '',
-        'sort' => is_string($_GET['sort'] ?? null) ? $_GET['sort'] : '',
-        'tag' => is_string($_GET['tag'] ?? null) ? $_GET['tag'] : '',
-    ], fn($value) => $value !== '');
+    $view = array_filter(array_intersect_key($_GET, array_flip(['q','sort','tag','kind','status'])), 'is_string');
     header('Location: dashboard.php'.($view ? '?'.http_build_query($view) : '')); exit;
+}
+
+// Several picked rows in one action. Redirects, so a reload never repeats it.
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'bulk') {
+    requireValidCsrf();
+    try { $_SESSION['dashboard_message'] = libraryBulkRun($teacherId, $_POST); }
+    catch (DomainException | QuizAiError $e) { $_SESSION['dashboard_error'] = $e->getMessage(); }
+    catch (RuntimeException | PDOException $e) { $_SESSION['dashboard_error'] = 'Åtgärden kunde inte genomföras. Försök igen.'; }
+    $view = array_filter(array_intersect_key($_GET, array_flip(['q','sort','tag','kind','status'])), 'is_string');
+    header('Location: dashboard.php'.($view ? '?'.http_build_query($view) : ''), true, 303); exit;
+}
+
+// Livscykeln för ett quiz: ta tillbaka från eleverna, lägg undan, plocka fram.
+// Arkivering rör inte publiceringen, så ett arkiverat quiz som eleverna redan
+// har går att öppna under Tidigare.
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['action'] ?? '', ['unpublish','archive','restore'], true)) {
+    requireValidCsrf();
+    $quizId = is_string($_POST['quiz_id'] ?? null) ? $_POST['quiz_id'] : '';
+    try {
+        $_SESSION['dashboard_message'] = match ($_POST['action']) {
+            'unpublish' => aiUnpublishQuiz($quizId, $teacherId) ? 'Quizet är avpublicerat. Eleverna når det inte längre.' : '',
+            'archive' => aiArchiveQuiz($quizId, $teacherId, true) ? 'Quizet är arkiverat och ligger under Arkiverat.' : '',
+            'restore' => aiArchiveQuiz($quizId, $teacherId, false) ? 'Quizet är återställt.' : '',
+        };
+    } catch (QuizAiError $e) { $_SESSION['dashboard_error'] = $e->getMessage(); }
+    $view = array_filter(array_intersect_key($_GET, array_flip(['q','sort','tag','kind','status'])), 'is_string');
+    header('Location: dashboard.php'.($view ? '?'.http_build_query($view) : ''), true, 303); exit;
 }
 
 // --- Handle delete ---
@@ -68,19 +89,46 @@ foreach ($myQuizzes as $libraryQuiz) {
 uasort($tagOptions, fn($a, $b) => ($b['count'] <=> $a['count']) ?: strnatcasecmp($a['label'], $b['label']));
 
 $classroom = classroomRead();
-$targets = [];
-foreach ($classroom['classes'] ?? [] as $cid => $c) if ($c['teacher_id'] === $teacherId) $targets['classes:'.$cid] = $c['name'];
-foreach ($classroom['groups'] ?? [] as $gid => $g) if ($g['teacher_id'] === $teacherId) $targets['groups:'.$gid] = 'Grupp: '.$g['name'];
+$targets = libraryTargets($classroom,$teacherId);
 $assignedTo = [];
-foreach ($classroom['assignments'] ?? [] as $a) {
-    if ($a['teacher_id'] !== $teacherId || $a['kind'] !== 'quiz') continue;
-    $name = $classroom[$a['target_type']][$a['target_id']]['name'] ?? null;
-    if ($name !== null) {
-        $assignedTo[$a['content_id']][$a['target_type'].':'.$a['target_id']] = [
-            'name'=>$name, 'type'=>$a['target_type'] === 'groups' ? 'Grupp' : 'Klass',
-        ];
+foreach ($classroom['assignments'] ?? [] as $assignmentId => $a) {
+    if ($a['teacher_id'] !== $teacherId || !in_array($a['kind'], ['quiz','trail'], true)) continue;
+    $target = $classroom[$a['target_type']][$a['target_id']] ?? null;
+    if (($target['teacher_id'] ?? null) !== $teacherId) continue;
+    $assignedTo[$a['kind']][$a['content_id']][$a['target_type'].':'.$a['target_id']] = [
+        'id'=>$assignmentId, 'name'=>$target['name'], 'type'=>['groups'=>'Grupp','classes'=>'Klass','students'=>'Elev'][$a['target_type']] ?? '',
+    ];
+}
+$trailConfigured = (bool)getenv('LARSTIG_DATA_DIR');
+$trails = [];
+$trailError = '';
+if ($trailConfigured) {
+    try {
+        $trails = trailTeacherList(trailDb(), $teacherId);
+    } catch (QuizAiError | PDOException) {
+        $trailError = 'Lärstigarna kunde inte läsas in.';
     }
 }
+$stateLabels = ['published'=>'Publicerat', 'draft'=>'Utkast', 'changed'=>'Publicerat + utkast', 'archived'=>'Arkiverat'];
+$e = 'teacherShellEscape';
+$libraryDate = static function (int $timestamp): string {
+    $months = [1=>'jan','feb','mars','apr','maj','juni','juli','aug','sep','okt','nov','dec'];
+    if (!$timestamp) return '';
+    $date = (new DateTimeImmutable('@'.$timestamp))->setTimezone(new DateTimeZone('Europe/Stockholm'));
+    return $date->format('j').' '.$months[(int)$date->format('n')];
+};
+$libraryIcon = static function (bool $trail): string {
+    $shape = $trail
+        ? '<circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h6"/>'
+        : '<rect x="5" y="4" width="14" height="16" rx="2"/><path d="m8 9 1 1 2-2m2 1h3m-8 6 1 1 2-2m2 1h3"/>';
+    return '<span class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border '.($trail ? 'bg-sky-50 text-sky-700 border-sky-200/80' : 'bg-pine-50 text-pine-700 border-pine-200/80').'"><svg class="studio-icon w-3.5 h-3.5" viewBox="0 0 24 24" aria-hidden="true">'.$shape.'</svg></span>';
+};
+$renderRecipients = static function (array $recipients, bool $published) use ($e): void {
+    if (!$recipients) { echo $published ? 'Inte utdelad' : '–'; return; }
+    echo implode(', ', array_map(static fn(array $recipient): string =>
+        '<a class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold bg-pine-50 text-pine-800 border border-pine-200 hover:bg-pine-100" href="followup.php?assignment='.rawurlencode((string)$recipient['id']).'" aria-label="Följ upp '.$e($recipient['type'].' '.$recipient['name']).'">'.$e($recipient['name']).'</a>',
+        $recipients));
+};
 $dashboardMessage = $_SESSION['dashboard_message'] ?? ''; unset($_SESSION['dashboard_message']);
 $dashboardError = $_SESSION['dashboard_error'] ?? ''; unset($_SESSION['dashboard_error']);
 $assignmentReceipt = $_SESSION['dashboard_assignment'] ?? null; unset($_SESSION['dashboard_assignment']);
@@ -96,22 +144,14 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
     <title>Innehåll</title>
     <link rel="stylesheet" href="../assets/vendor/tailwind-3.4.19.css">
     <script src="../assets/vendor/qrcode-1.0.0.min.js"></script>
-    <link rel="stylesheet" href="../engine/themes.css">
-    <link rel="stylesheet" href="../assets/teacher-shell.css?v=<?= filemtime(__DIR__ . '/../assets/teacher-shell.css') ?>">
-    <style>
-        @media print {
-            body.print-quiz-qr { background: white; }
-            body.print-quiz-qr > .teacher-page, .print-quiz-qr .qr-modal-actions { display: none; }
-            .print-quiz-qr #qr-modal { position: static; background: white; }
-            .print-quiz-qr #qr-modal > div { box-shadow: none; }
-            .print-quiz-qr #qr-modal-code { padding: 24px; }
-        }
-    </style>
+    <?= teacherShellStylesheet() ?>
+    <link rel="stylesheet" href="../assets/teacher-studio.css?v=<?= filemtime(__DIR__ . '/../assets/teacher-studio.css') ?>">
+    <link rel="stylesheet" href="../assets/studio-library-layout.css?v=<?= filemtime(__DIR__ . '/../assets/studio-library-layout.css') ?>">
 </head>
-<body class="teacher-workflow teacher-content-design min-h-screen">
-<div class="teacher-page">
+<body class="studio-view studio-library min-h-screen flex flex-col text-[13.5px] leading-snug">
+<main class="teacher-main-workspace studio-library-frame w-full max-w-6xl mx-auto px-3 sm:px-5 pt-3 pb-8 flex-1">
 
-    <?php teacherShell('innehall','Innehåll'); ?>
+    <?php studioBar('library', !$trailError); ?>
 
     <!-- Info-modal: hjälp för att komma igång -->
     <div id="info-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" onclick="if (event.target === this) toggleInfoModal()">
@@ -161,35 +201,46 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
     </div>
 
     <?php if ($success): ?>
-        <div class="mb-4 p-3 bg-green-100 text-green-700 rounded-lg text-sm"><?= htmlspecialchars($success) ?></div>
+        <div class="mb-4 p-3 bg-green-100 text-green-700 rounded-lg text-sm" role="status"><?= htmlspecialchars($success) ?></div>
     <?php endif; ?>
     <?php if ($error): ?>
         <div class="mb-4 p-3 bg-red-100 text-red-700 rounded-lg text-sm" role="alert"><?= htmlspecialchars($error) ?></div>
     <?php endif; ?>
 
 
-    <!-- ═══════════ MINA QUIZ ═══════════ -->
-    <section class="workflow-panel" aria-labelledby="library-title">
-        <div class="workflow-heading quiz-library-heading">
-            <h2 id="library-title">Dina quiz <span id="quiz-count" class="workflow-muted" aria-live="polite"><?= count($myQuizzes) ?></span></h2>
-            <div class="workflow-toolbar">
-                <a href="create.php" class="workflow-primary">Skapa quiz</a>
-                <?php if ($myQuizzes): ?>
-                <label for="search-input" class="content-visually-hidden">Sök quiz</label>
-                <input type="search" id="search-input" oninput="filterQuizzes()" placeholder="Sök titel, ämne eller tagg" class="workflow-search">
-                <label for="sort-select" class="content-visually-hidden">Sortera</label>
-                <select id="sort-select" onchange="sortQuizzes()" class="text-sm px-2 py-1 border border-gray-500 rounded">
+    <!-- Teacher content library -->
+    <h1 id="library-title" class="text-xl sm:text-2xl font-bold tracking-tight text-stone-900 mb-2.5">Innehåll</h1>
+    <?php if ($trailError): ?><p role="status" class="mb-2 text-sm text-gray-700"><?= $e($trailError) ?></p><?php endif; ?>
+    <section class="teacher-module bg-white rounded-xl border border-sand-200 shadow-xs overflow-visible" aria-label="Ditt innehåll">
+        <div class="px-3 py-2.5 border-b border-sand-200 bg-sand-50/70 rounded-t-xl flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
+            <div class="library-filter-controls">
+                <?php if ($myQuizzes || $trails): ?>
+                <label for="search-input" class="sr-only"><?= $trailConfigured ? 'Sök innehåll' : 'Sök quiz' ?></label>
+                <span class="relative col-span-2 sm:w-52"><?= studioIcon('search','w-3.5 h-3.5 text-stone-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none') ?><input type="search" id="search-input" oninput="filterQuizzes()" placeholder="Sök titel, ämne, tagg" class="w-full pl-8 pr-2.5 py-1 rounded-lg border border-sand-300 bg-white text-xs text-stone-900 placeholder:text-stone-400 focus:border-pine-600 focus:ring-2 focus:ring-pine-600/15 focus:outline-none"></span>
+                <div class="min-w-0"><label for="status-select" class="sr-only">Status</label>
+                <select id="status-select" onchange="filterQuizzes()" class="w-full px-2.5 py-1 rounded-lg border border-sand-300 bg-white text-xs text-stone-800 focus:border-pine-600 focus:ring-2 focus:ring-pine-600/15 focus:outline-none cursor-pointer">
+                    <option value="">Alla statusar</option>
+                    <?php foreach ($stateLabels as $key => $label): ?><option value="<?= $key ?>"><?= $e($label) ?></option><?php endforeach; ?>
+                </select></div>
+                <div class="col-span-2 sm:col-span-1 order-4 min-w-0"><label for="sort-select" class="sr-only">Sortera</label>
+                <select id="sort-select" onchange="sortQuizzes()" class="w-full px-2.5 py-1 rounded-lg border border-sand-300 bg-white text-xs text-stone-800 focus:border-pine-600 focus:ring-2 focus:ring-pine-600/15 focus:outline-none cursor-pointer">
+                    <option value="updated-desc">Senast ändrade</option>
+                    <option value="updated-asc">Tidigast ändrade</option>
                     <option value="created-desc">Nyast först</option>
                     <option value="created-asc">Äldst först</option>
                     <option value="title-asc">Titel A-Ö</option>
                     <option value="title-desc">Titel Ö-A</option>
                     <option value="type">Typ</option>
                     <option value="subject">Ämne</option>
-                </select>
+                    <option value="status-asc">Status A–Ö</option>
+                    <option value="status-desc">Status Ö–A</option>
+                    <option value="recipients-desc">Flest utdelningar</option>
+                    <option value="recipients-asc">Minst utdelningar</option>
+                </select></div>
                 <?php if ($tagOptions): ?>
-                <div class="workflow-tag-filter">
-                    <label for="tag-select" class="workflow-muted">Tagg</label>
-                    <select id="tag-select" onchange="filterQuizzes()">
+                <div class="workflow-tag-filter order-3 min-w-0">
+                    <label for="tag-select" class="sr-only">Tagg</label>
+                    <select id="tag-select" onchange="filterQuizzes()" class="w-full px-2.5 py-1 rounded-lg border border-sand-300 bg-white text-xs text-stone-800 focus:border-pine-600 focus:ring-2 focus:ring-pine-600/15 focus:outline-none cursor-pointer">
                         <option value="">Alla taggar</option>
                         <?php foreach ($tagOptions as $key => $entry): ?>
                             <option value="<?= htmlspecialchars($key) ?>"><?= htmlspecialchars($entry['label']) ?> (<?= $entry['count'] ?>)</option>
@@ -200,82 +251,119 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
                 <?php endif; ?>
             </div>
         </div>
-        <?php if (empty($myQuizzes)): ?>
-            <p class="text-center py-8 text-gray-700">Inga quiz ännu. <a href="create.php" class="text-blue-700 underline">Skapa ditt första</a>.</p>
+        <?php if (!$myQuizzes && !$trails): ?>
+            <p class="text-sm text-gray-700">Här visas innehållet du skapar.</p>
         <?php else: ?>
-        <div id="quiz-list">
+        <form method="post" id="library-bulk" class="library-bulk" hidden aria-label="Åtgärder för markerade rader">
+            <?= csrfField() ?>
+            <input type="hidden" name="action" value="bulk">
+            <div class="library-bulk-row">
+                <output id="library-bulk-count" aria-live="polite"></output>
+                <span class="library-bulk-buttons">
+                    <button type="submit" name="bulk" value="publish" data-bulk-publish>Publicera</button>
+                    <button type="submit" name="bulk" value="unpublish" data-bulk-unpublish>Avpublicera</button>
+                    <button type="submit" name="bulk" value="archive" data-bulk-archive>Arkivera</button>
+                    <button type="submit" name="bulk" value="restore" data-bulk-restore>Återställ</button>
+                    <button type="button" id="library-bulk-tag-toggle" aria-expanded="false" aria-controls="library-bulk-tags" data-bulk-tag>Taggar</button>
+                    <button type="submit" name="bulk" value="delete" class="library-bulk-danger" data-bulk-delete>Radera</button>
+                    <button type="button" id="library-bulk-clear">Avmarkera</button>
+                </span>
+            </div>
+            <div class="library-bulk-row" id="library-bulk-tags" hidden>
+                <label for="library-tag-add">Lägg till</label>
+                <input type="text" id="library-tag-add" name="tag_add" maxlength="500" placeholder="t.ex. prov, ht26" autocomplete="off">
+                <label for="library-tag-remove">Ta bort</label>
+                <input type="text" id="library-tag-remove" name="tag_remove" maxlength="500" placeholder="t.ex. ht25" autocomplete="off">
+                <button type="submit" name="bulk" value="tag">Spara taggarna</button>
+            </div>
+            <p class="library-bulk-note" id="library-bulk-note" hidden></p>
+        </form>
+        <div class="hidden md:grid library-layout items-center gap-3 px-3.5 py-1.5 text-[11px] font-bold text-stone-500 border-b border-sand-200 bg-sand-50/40">
+            <span class="library-column library-column-title"><label class="library-pick-all"><input type="checkbox" id="library-pick-all"><span class="library-pick-all-text">Alla</span></label><button type="button" class="library-sort-heading" data-library-sort="title" data-sort-first="asc">Titel &amp; innehåll</button></span>
+            <span class="library-column"><button type="button" class="library-sort-heading" data-library-sort="status" data-sort-first="asc">Status</button></span>
+            <span class="library-column"><button type="button" class="library-sort-heading" data-library-sort="recipients" data-sort-first="desc">Utdelad till</button></span>
+            <span class="library-column hidden lg:block"><button type="button" class="library-sort-heading" data-library-sort="updated" data-sort-first="desc">Ändrad</button></span>
+            <span class="text-right">Åtgärder</span>
+        </div>
+        <div id="quiz-list" class="striped-list">
             <?php foreach ($myQuizzes as $quiz):
                 $storedQuiz=$quiz; $quiz=aiEffectiveQuiz($quiz);
                 $type = $quiz['type'] ?? 'glossary';
                 $typeBadge = quizTypeRoute($type)['label'];
                 $reviewState=aiReviewState($storedQuiz);
                 $itemCount = count($quiz['items'] ?? []);
-                $resultCount = count($quiz['results'] ?? []);
                 // Inloggade elever och oinloggade spelare är två olika tal, inte ett.
-                $pupilResults = count(array_filter($quiz['results'] ?? [], fn($r) => !empty($r['student_id'])));
-                $guestResults = $resultCount - $pupilResults;
-                $reachedNames = array_values($assignedTo[$quiz['id']] ?? []);
+                $reachedNames = array_values($assignedTo['quiz'][$quiz['id']] ?? []);
+                $state = $reviewState === 'pending' ? 'changed' : $reviewState;
                 // Repetition kräver rätt typ, publicerat OCH utdelat; säg vilket som fattas.
                 $repetitionOn = !empty($quiz['settings']['spaced_repetition']) && in_array($type, ['fact','glossary'], true);
-                $liveContent = classroomContent(['kind' => 'quiz', 'content_id' => $quiz['id'], 'teacher_id' => $teacherId]);
-                $canAssign = $liveContent && $targets;
+                // Ett arkiverat quiz delas inte ut på nytt, men det eleverna redan har är kvar.
+                $liveContent = aiArchived($storedQuiz) ? null
+                    : classroomContent(['kind' => 'quiz', 'content_id' => $quiz['id'], 'teacher_id' => $teacherId]);
                 $itemWord = $type === 'glossary' ? 'glosor' : 'frågor';
                 $subject = htmlspecialchars($quiz['subject'] ?? '');
                 $tags = $quizTags[$quiz['id']];
-                $created = $quiz['created'] ?? '';
-                $createdDate = $created ? date('Y-m-d', strtotime($created)) : '';
+                $created = (int)strtotime($storedQuiz['created'] ?? '');
+                $updated = (int)strtotime($storedQuiz['updated'] ?? $storedQuiz['published_at'] ?? '') ?: $created;
+                $editUrl = quizTypeRoute($type)['editor'].'?id='.urlencode($quiz['id']);
                 $playUrl = '../play/index.php?id=' . urlencode($quiz['id']);
             ?>
-            <article class="workflow-item"
-                 data-created="<?= htmlspecialchars($created) ?>"
+            <article class="library-record px-3.5 py-2 hover:bg-sand-50/90 transition-colors md:grid library-layout md:items-center md:gap-3" data-content="quiz:<?= $e($quiz['id']) ?>" data-assigned="<?= $e(json_encode(array_keys($assignedTo['quiz'][$quiz['id']] ?? []))) ?>"
+                 data-kind="quiz" data-state="<?= $state ?>" data-status-label="<?= $e($stateLabels[$state]) ?>" data-recipients="<?= count($reachedNames) ?>" data-created="<?= $created ?>" data-updated="<?= $updated ?>"
                  data-title="<?= htmlspecialchars($quiz['title']) ?>"
-                 data-type="<?= $type ?>"
+                 data-type="<?= $e($type) ?>"
                  data-subject="<?= $subject ?>"
                  data-tags="<?= htmlspecialchars(implode(',', array_keys($tags))) ?>">
-                <div class="quiz-row workflow-row">
-                <div class="workflow-info">
-                    <div class="workflow-item-heading">
-                        <h3><?= htmlspecialchars($quiz['title']) ?></h3>
-                        <span class="workflow-badge workflow-badge-type"><?= $typeBadge ?></span>
-                        <?php if ($subject): ?><span class="workflow-badge workflow-badge-subject"><?= $subject ?></span><?php endif; ?>
-                        <?php foreach ($tags as $key => $tag): ?>
-                            <span class="workflow-badge workflow-item-tag" data-tone="<?= crc32((string)$key) & 7 ?>" title="<?= htmlspecialchars($tag) ?>"><?= htmlspecialchars($tag) ?></span>
-                        <?php endforeach; ?>
-                        <?php if ($reviewState!=='published'): ?><span class="workflow-badge workflow-badge-warning"><?= $reviewState==='draft'?'Opublicerat':'Ändringar att granska' ?></span><?php endif; ?>
-                        <?php if ($repetitionOn): ?><span class="workflow-badge <?= ($reachedNames && $liveContent) ? 'workflow-badge-active' : 'workflow-badge-warning' ?>"><?= $reachedNames ? ($liveContent ? 'Repetition' : 'Repetition: inte publicerat') : 'Repetition: inte utdelad' ?></span><?php endif; ?>
-                    </div>
-                    <div class="workflow-meta quiz-card-meta">
-                        <span><?= $itemCount ?> <?= $itemCount === 1 ? ($type === 'glossary' ? 'glosa' : 'fråga') : $itemWord ?><?= $createdDate ? ' &middot; '.htmlspecialchars($createdDate) : '' ?></span>
-                    <?php if ($reachedNames): ?>
-                    <div class="workflow-recipients">
-                        <span id="recipients-<?= htmlspecialchars($quiz['id']) ?>">Utdelat till</span>
-                        <ul aria-labelledby="recipients-<?= htmlspecialchars($quiz['id']) ?>" role="list">
-                            <?php foreach ($reachedNames as $recipient): ?>
-                                <li><?= htmlspecialchars($recipient['type']) ?> <strong><?= htmlspecialchars($recipient['name']) ?></strong></li>
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <label class="library-pick"><input type="checkbox" form="library-bulk" name="picked[]" value="quiz:<?= $e($quiz['id']) ?>:<?= $e(aiRevision($storedQuiz)) ?>" aria-label="Markera <?= $e($quiz['title']) ?>"></label>
+                        <?= $libraryIcon(false) ?>
+                        <div class="min-w-0 flex-1"><div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                            <h3 class="font-display font-bold text-[13.5px] text-stone-900 leading-tight"><a href="<?= $e($editUrl) ?>"><?= $e($quiz['title']) ?></a></h3>
+                            <p class="text-[11.5px] text-stone-500"><?= $e($typeBadge) ?><?= $subject ? ' · '.$subject : '' ?><?= !empty($quiz['grade']) ? ' · '.$e($quiz['grade']) : '' ?> · <?= $itemCount ?> <?= $itemCount === 1 ? ($type === 'glossary' ? 'glosa' : 'fråga') : $itemWord ?></p>
+                            </div><div class="flex flex-wrap items-center gap-x-1.5 leading-none mt-0.5">
+                            <?php foreach ($tags as $key => $tag): ?>
+                                <span class="workflow-item-tag text-[11px] text-stone-400" title="<?= $e($tag) ?>">#<?= $e($tag) ?></span>
                             <?php endforeach; ?>
-                        </ul>
+                        </div></div>
                     </div>
-                    <?php else: ?><span>Inte utdelat</span><?php endif; ?>
-                        <span><?= $pupilResults ?> elevsvar<?= $guestResults ? ' &middot; '.$guestResults.($guestResults===1?' oinloggad':' oinloggade') : '' ?></span>
+                    <div class="mt-1.5 md:mt-0 pl-9 md:pl-0 min-w-0"><?php libraryStatusBadge($state,$stateLabels[$state]); ?>
+                        <?php if ($repetitionOn): ?><span class="block text-[11px] text-stone-500"><?= $reachedNames && $liveContent ? 'Repetition' : ($liveContent ? 'Repetition: inte utdelad' : 'Repetition: inte publicerat') ?></span><?php endif; ?>
                     </div>
-                </div>
-                <div class="workflow-actions">
-                    <?php if ($reviewState !== 'published' || !$canAssign): ?>
-                    <a href="review.php?id=<?= urlencode($quiz['id']) ?>" class="workflow-primary"<?= $reviewState !== 'published' ? ' aria-label="Granska och publicera"' : '' ?>>Granska</a>
-                    <?php endif; ?>
-                    <?php if ($canAssign): ?><button type="button" data-assign="<?= htmlspecialchars($quiz['id']) ?>" aria-expanded="false" aria-controls="assign-<?= htmlspecialchars($quiz['id']) ?>" class="<?= $reviewState === 'published' ? 'workflow-primary' : 'quiz-card-secondary' ?>">Dela ut</button><?php endif; ?>
-                    <a href="stats.php?id=<?= urlencode($quiz['id']) ?>" class="quiz-card-secondary">Statistik</a>
-                    <a href="<?= quizTypeRoute($type)['editor'] ?>?id=<?= urlencode($quiz['id']) ?>" class="quiz-card-icon" aria-label="Redigera" title="Redigera"><span aria-hidden="true">✎</span></a>
-                    <details class="relative" data-more>
-                        <summary class="cursor-pointer p-1.5 rounded hover:bg-gray-200 text-gray-700" aria-label="Fler åtgärder för <?= htmlspecialchars($quiz['title']) ?>">&#8943;</summary>
-                        <div class="absolute right-0 top-full z-10 mt-1 w-56 rounded-lg border border-gray-300 bg-white p-1 shadow-lg">
-                            <?php if ($reviewState === 'published' && $canAssign): ?><a href="review.php?id=<?= urlencode($quiz['id']) ?>" class="block w-full text-left text-sm px-2 py-1 rounded hover:bg-gray-100">Granska</a><?php endif; ?>
-                            <?php if (isset($liveContent['items'])): ?>
-                            <button type="button" data-quiz-qr="../student/?quiz=<?= rawurlencode($quiz['id']) ?>" data-quiz-title="<?= htmlspecialchars($storedQuiz['title'], ENT_QUOTES) ?>" onclick="showQrCode(this.dataset.quizQr, this.dataset.quizTitle, true)" class="block w-full text-left text-sm px-2 py-1 rounded hover:bg-gray-100">QR-kod med elevinloggning</button>
-                            <?php endif; ?>
+                    <div class="library-recipients flex flex-wrap items-center gap-1 pl-9 md:pl-0 text-[11.5px] text-stone-400"><?php $renderRecipients($reachedNames, (bool)$liveContent); ?></div>
+                    <time class="hidden lg:block text-[11.5px] text-stone-500"<?= $updated ? ' datetime="'.date('Y-m-d', $updated).'"' : '' ?>><?= $libraryDate($updated) ?: '–' ?></time>
+                    <div class="mt-1.5 md:mt-0 library-row-tools">
+
+                        <?php
+                        $reviewUrl = 'review.php?id='.rawurlencode($quiz['id']);
+                        libraryRowAction($state === 'archived' ? 'Öppna' : 'Redigera','edit',['href'=>$editUrl]);
+                        libraryRowAction('Statistik','stats',['href'=>'stats.php?id='.rawurlencode($quiz['id'])]);
+                        if ($state !== 'archived') {
+                            if ($liveContent) libraryRowAction($reachedNames ? 'Dela igen' : 'Dela','share',['data-share'=>'']);
+                            elseif ($reviewState==='draft') libraryRowAction('Publicera','share',['href'=>$reviewUrl.'&share=1']);
+                            if ($liveContent && (isset($liveContent['items']) || preg_match('/^[a-f0-9]+$/D',$quiz['id']))) libraryRowAction('QR-kod','qr',['data-qr'=>'../student/?quiz='.rawurlencode($quiz['id'])]);
+                        }
+                        ?>
+                        <details class="relative menu" data-more>
+                            <summary class="row-tool icon-only cursor-pointer" aria-label="Fler åtgärder för <?= $e($quiz['title']) ?>">&#8943;</summary>
+                            <div class="menu-items absolute right-0 mt-1.5 w-44 p-1 rounded-xl bg-white border border-sand-200 shadow-lg z-30 space-y-0.5">
+                            <a href="<?= $e($reviewUrl) ?>"<?= $reviewState !== 'published' ? ' aria-label="Granska och publicera"' : '' ?>>Granska</a>
                             <?php if ($reviewState==='published'): ?>
-                            <button onclick="copyLink('<?= htmlspecialchars($playUrl) ?>')" class="block w-full text-left text-sm px-2 py-1 rounded hover:bg-gray-100">Dela fritt: kopiera länk</button>
-                            <button type="button" data-play-url="<?= htmlspecialchars($playUrl) ?>" data-quiz-title="<?= htmlspecialchars($quiz['title'], ENT_QUOTES) ?>" onclick="showQrCode(this.dataset.playUrl, this.dataset.quizTitle)" class="block w-full text-left text-sm px-2 py-1 rounded hover:bg-gray-100">Dela fritt: QR-kod</button>
+                            <button type="button" data-library-copy="<?= $e($playUrl) ?>" class="block w-full text-left text-sm px-2 py-1 rounded hover:bg-gray-100">Dela fritt: kopiera länk</button>
+                            <button type="button" data-qr="<?= $e($playUrl) ?>" class="block w-full text-left text-sm px-2 py-1 rounded hover:bg-gray-100">Dela fritt: QR-kod</button>
+                            <?php endif; ?>
+                            <?php if ($state === 'archived'): ?>
+                            <form method="POST"><?= csrfField() ?><input type="hidden" name="quiz_id" value="<?= $e($quiz['id']) ?>">
+                                <button type="submit" name="action" value="restore" class="block w-full text-left text-sm px-2 py-1 rounded hover:bg-gray-100">Återställ quizet</button>
+                            </form>
+                            <?php else: ?>
+                            <?php if ($reviewState !== 'draft'): ?>
+                            <form method="POST" data-confirm="Avpublicera ”<?= $e($quiz['title']) ?>”? Eleverna når det inte längre, men dina resultat och statistik är kvar."><?= csrfField() ?><input type="hidden" name="quiz_id" value="<?= $e($quiz['id']) ?>">
+                                <button type="submit" name="action" value="unpublish" class="block w-full text-left text-sm px-2 py-1 rounded hover:bg-gray-100">Avpublicera</button>
+                            </form>
+                            <?php endif; ?>
+                            <form method="POST" data-confirm="Arkivera ”<?= $e($quiz['title']) ?>”? Det försvinner ur listan men eleverna kan öppna det under Tidigare."><?= csrfField() ?><input type="hidden" name="quiz_id" value="<?= $e($quiz['id']) ?>">
+                                <button type="submit" name="action" value="archive" class="block w-full text-left text-sm px-2 py-1 rounded hover:bg-gray-100">Arkivera</button>
+                            </form>
                             <?php endif; ?>
                             <form method="POST" onsubmit="return confirm('Radera detta quiz?')">
                                 <?= csrfField() ?>
@@ -286,128 +374,97 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
                         </div>
                     </details>
                 </div>
-            </div>
-            <?php if (($assignmentReceipt['content_id'] ?? null) === $quiz['id']): ?>
-            <div class="workflow-receipt" role="status">
-                <span>Utdelad till <?= $assignmentReceipt['target_type'] === 'groups' ? 'gruppen ' : '' ?><?= htmlspecialchars($assignmentReceipt['recipient']) ?>.</span>
-                <a href="followup.php?assignment=<?= urlencode($assignmentReceipt['id']) ?>">Följ upp utdelningen</a>
-            </div>
-            <?php endif; ?>
-            <?php if ($canAssign): ?>
-            <form method="POST" id="assign-<?= htmlspecialchars($quiz['id']) ?>" data-assign-panel hidden class="workflow-assign">
-                <?= csrfField() ?>
-                <input type="hidden" name="action" value="assign">
-                <input type="hidden" name="content" value="quiz:<?= htmlspecialchars($quiz['id']) ?>">
-                <label for="target-<?= htmlspecialchars($quiz['id']) ?>">Mottagare för <?= htmlspecialchars($quiz['title']) ?></label>
-                <div class="workflow-assign-controls">
-                <select id="target-<?= htmlspecialchars($quiz['id']) ?>" name="target" required class="px-2 py-1 border border-gray-500 rounded text-sm">
-                    <option value="">Välj klass eller grupp</option>
-                    <?php foreach ($targets as $value => $label): ?><option value="<?= htmlspecialchars($value) ?>"><?= htmlspecialchars($label) ?></option><?php endforeach; ?>
-                </select>
-                <button type="submit" class="workflow-primary">Dela ut</button>
-                <button type="button" data-assign-cancel class="workflow-link">Avbryt</button>
-                </div>
-                <?php if ($repetitionOn && !$reachedNames): ?><p class="mt-1 text-xs text-gray-700">Repetitionen börjar samla kort när klassens elever övat på quizet.</p><?php endif; ?>
-            </form>
-            <?php elseif ($liveContent): ?>
-            <p class="mb-2 px-4 text-xs text-gray-700">Skapa en klass i <a href="classes.php" class="text-blue-700 underline">Klasser</a> för att kunna dela ut quizet.</p>
-            <?php else: ?>
-            <p class="mb-2 px-4 text-xs text-gray-700">Publicera quizet för att kunna dela ut det till en klass.</p>
-            <?php endif; ?>
+            </article>
+            <?php endforeach; ?>
+            <?php foreach ($trails as $trail):
+                $document = json_decode($trail['draft'], true);
+                $state = trailPublicationState($trail);
+                $link = 'larstig.php?library=1&id='.rawurlencode($trail['id']);
+                $play = '../play/larstig.php?id='.rawurlencode($trail['id']);
+                $created = (int)$trail['created_at'];
+                $updated = (int)$trail['updated_at'] ?: $created;
+                $recipients = array_values($assignedTo['trail'][$trail['id']] ?? []);
+                $trailMeta = array_filter(['Lärstig',$document['theme'] ?? '',$document['audience'] ?? '',count($document['moments'] ?? []).' moment']);
+            ?>
+            <article class="library-record px-3.5 py-2 hover:bg-sand-50/90 transition-colors md:grid library-layout md:items-center md:gap-3" data-content="trail:<?= $e($trail['id']) ?>" data-assigned="<?= $e(json_encode(array_keys($assignedTo['trail'][$trail['id']] ?? []))) ?>" data-kind="trail" data-state="<?= $state ?>" data-status-label="<?= $e($stateLabels[$state]) ?>" data-recipients="<?= count($recipients) ?>" data-created="<?= $created ?>" data-updated="<?= $updated ?>"
+                     data-title="<?= $e($document['title'] ?? '') ?>" data-type="Lärstig" data-subject="<?= $e($document['theme'] ?? '') ?>"
+                     data-tags="" data-audience="<?= $e($document['audience'] ?? '') ?>">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <label class="library-pick"><input type="checkbox" form="library-bulk" name="picked[]" value="trail:<?= $e($trail['id']) ?>:<?= $e($trail['draft_revision']) ?>" aria-label="Markera <?= $e($document['title'] ?? '') ?>"></label>
+                        <?= $libraryIcon(true) ?>
+                        <div class="min-w-0 flex-1"><div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5"><h3 class="font-display font-bold text-[13.5px] text-stone-900 leading-tight"><a href="<?= $e($link) ?>" data-library-link><?= $e($document['title'] ?? '') ?></a></h3>
+                        <p class="text-[11.5px] text-stone-500"><?= $e(implode(' · ', $trailMeta)) ?></p></div></div>
+                    </div>
+                    <div class="mt-1.5 md:mt-0 pl-9 md:pl-0 min-w-0"><?php libraryStatusBadge($state,$stateLabels[$state]); ?></div>
+                    <div class="library-recipients flex flex-wrap items-center gap-1 pl-9 md:pl-0 text-[11.5px] text-stone-400"><?php $renderRecipients($recipients, (bool)$trail['published']); ?></div>
+                    <time class="hidden lg:block text-[11.5px] text-stone-500"<?= $updated ? ' datetime="'.date('Y-m-d', $updated).'"' : '' ?>><?= $libraryDate($updated) ?: '–' ?></time>
+                    <div class="mt-1.5 md:mt-0 library-row-tools">
+
+                        <?php
+                        libraryRowAction($state === 'archived' ? 'Öppna' : 'Redigera','edit',['href'=>$link,'data-library-link'=>'']);
+                        if ($state !== 'archived') {
+                            libraryRowAction('Statistik','stats',['data-trail-stats'=>'']);
+                            if ($trail['published']) {
+                                libraryRowAction($recipients ? 'Dela igen' : 'Dela','share',['data-share'=>'']);
+                                libraryRowAction('QR-kod','qr',['data-qr'=>'../student/?trail='.rawurlencode($trail['id'])]);
+                            } else libraryRowAction('Publicera','share',['href'=>$link.'&share=1#trail-publication','data-library-link'=>'']);
+                        }
+                        ?>
+                            <details class="relative menu" data-more>
+                                <summary class="row-tool icon-only cursor-pointer" aria-label="Fler åtgärder för <?= $e($document['title'] ?? '') ?>">&#8943;</summary>
+                                <div class="menu-items absolute right-0 mt-1.5 w-44 p-1 rounded-xl bg-white border border-sand-200 shadow-lg z-30 space-y-0.5">
+                                    <?php if ($state !== 'archived'): ?>
+                                    <a href="<?= $e($play.'&preview=1') ?>">Förhandsgranska utkast</a>
+                                    <?php if ($trail['published']): ?>
+                                    <a href="<?= $e('../student/?trail='.rawurlencode($trail['id'])) ?>">Elevlänk</a>
+                                    <button type="button" data-trail-copy="<?= $e('../student/?trail='.rawurlencode($trail['id'])) ?>">Kopiera elevlänk</button>
+                                    <?php endif; ?>
+                                    <?php endif; ?>
+                                    <?php teacherTrailDeleteForm($link,$trail,$document['title'],'block w-full text-left text-sm px-2 py-1 rounded hover:bg-red-100',true); ?>
+                                </div>
+                            </details>
+                    </div>
             </article>
             <?php endforeach; ?>
         </div>
-        <p id="quiz-no-results" class="workflow-muted" hidden>Inga quiz matchar din sökning.</p>
+        <p id="quiz-no-results" class="py-7 px-4 text-center text-xs text-stone-700" hidden>Inget innehåll matchar de valda filtren.</p>
+        <div class="px-3.5 py-2 border-t border-sand-200 bg-sand-50/70 rounded-b-xl flex items-center justify-between gap-3 text-xs text-stone-600"><div>Visar <span id="quiz-count" aria-live="polite"><?= count($myQuizzes) + count($trails) ?></span> av <?= count($myQuizzes) + count($trails) ?> objekt</div>
+            <button type="button" id="library-reset" class="px-2.5 py-1 rounded-md text-[11.5px] font-semibold text-pine-700 bg-pine-50 border border-pine-200 hover:bg-pine-100" hidden>Rensa filter</button></div>
+        <p id="library-feedback" class="px-3.5 text-xs text-pine-700 empty:hidden" role="status"><?php if ($assignmentReceipt): ?>
+            <?= $e('Utdelad till '.implode(', ',array_column($assignmentReceipt,'name')).'.') ?>
+            <?php foreach ($assignmentReceipt as $entry): ?>
+                <a href="followup.php?assignment=<?= rawurlencode($entry['id']) ?>">Följ upp utdelningen</a>
+            <?php endforeach; ?>
+        <?php endif; ?></p>
         <?php endif; ?>
     </section>
-    <div class="workflow-toolbar workflow-footer">
-        <button type="button" onclick="toggleInfoModal()" class="workflow-link">Så funkar appen</button>
-        <a href="ai.php" class="inline-block px-4 py-2 rounded-lg bg-white border border-blue-200 text-blue-700 hover:bg-blue-50 font-medium text-sm">ai-api</a>
-    </div>
-</div>
+</main>
 
-<!-- QR-kod modal -->
-<div id="qr-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50" onclick="if(event.target===this) closeQrModal()">
-    <div class="bg-white rounded-xl shadow-lg p-6 max-w-sm w-full mx-4 text-center">
-        <h3 id="qr-modal-title" class="text-lg font-bold text-gray-800 mb-3"></h3>
-        <p id="qr-modal-instructions" class="text-sm text-gray-700 mb-3" hidden>Skanna med kameran. Logga in om du blir ombedd.</p>
-        <div id="qr-modal-code" class="flex justify-center mb-3"></div>
-        <p id="qr-modal-url" class="text-xs text-gray-700 break-all mb-4"></p>
-        <div class="qr-modal-actions flex gap-2 justify-center">
-            <a id="qr-modal-download" download="quiz-qr.png" class="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1.5 rounded text-sm">
-                Ladda ner
-            </a>
-            <button type="button" onclick="printQuizQr()" class="bg-gray-300 hover:bg-gray-400 text-gray-800 px-3 py-1.5 rounded text-sm">Skriv ut</button>
-            <button onclick="closeQrModal()" class="bg-gray-300 hover:bg-gray-400 text-gray-800 px-3 py-1.5 rounded text-sm">
-                Stäng
-            </button>
-        </div>
-    </div>
-</div>
+<?php libraryDialogs($targets); ?>
 
 <script>
-function copyLink(path) {
-    const url = new URL(path, window.location.href).href;
-    navigator.clipboard.writeText(url).then(() => alert('Länk kopierad!'));
-}
-
-function showQrCode(path, title, requiresLogin = false) {
-    const url = new URL(path, window.location.href).href;
-    const container = document.getElementById('qr-modal-code');
-    container.innerHTML = '';
-    new QRCode(container, {
-        text: url,
-        width: 220,
-        height: 220
-    });
-    document.getElementById('qr-modal-title').textContent = title || 'QR-kod';
-    document.getElementById('qr-modal-instructions').hidden = !requiresLogin;
-    document.getElementById('qr-modal-url').textContent = url;
-    document.getElementById('qr-modal').classList.remove('hidden');
-    document.getElementById('qr-modal').classList.add('flex');
-
-    setTimeout(() => {
-        const canvas = container.querySelector('canvas');
-        const downloadLink = document.getElementById('qr-modal-download');
-        downloadLink.download = (title || 'Quiz').replace(/[\\/:*?"<>|]/g, '-') + (requiresLogin ? ' - elevinloggning' : '') + '.png';
-        if (canvas) {
-            const margin = 24;
-            const printable = document.createElement('canvas');
-            printable.width = canvas.width + 2 * margin;
-            printable.height = canvas.height + 2 * margin;
-            const context = printable.getContext('2d');
-            context.fillStyle = '#fff';
-            context.fillRect(0, 0, printable.width, printable.height);
-            context.drawImage(canvas, margin, margin);
-            downloadLink.href = printable.toDataURL('image/png');
-        } else {
-            const img = container.querySelector('img');
-            downloadLink.href = img ? img.src : '#';
-        }
-    }, 50);
-}
-
-function printQuizQr() {
-    document.body.classList.add('print-quiz-qr');
-    window.addEventListener('afterprint', () => document.body.classList.remove('print-quiz-qr'), {once:true});
-    window.print();
-}
-
-function closeQrModal() {
-    document.getElementById('qr-modal').classList.add('hidden');
-    document.getElementById('qr-modal').classList.remove('flex');
-}
-
 function sortQuizzes() {
     const list = document.getElementById('quiz-list');
     if (!list) return;
     const rows = [...list.children];
     const val = document.getElementById('sort-select').value;
 
+    const [field, direction] = val.split('-');
+    const order = direction === 'desc' ? -1 : 1;
     rows.sort((a, b) => {
         switch (val) {
-            case 'created-desc': return b.dataset.created.localeCompare(a.dataset.created);
-            case 'created-asc': return a.dataset.created.localeCompare(b.dataset.created);
+            case 'updated-desc':
+            case 'updated-asc': {
+                const left = Number(a.dataset.updated);
+                const right = Number(b.dataset.updated);
+                return left && right ? order * (left - right) : Number(!left) - Number(!right);
+            }
+            case 'status-asc':
+            case 'status-desc': return order * a.dataset.statusLabel.localeCompare(b.dataset.statusLabel, 'sv');
+            case 'recipients-asc':
+            case 'recipients-desc': return order * (Number(a.dataset.recipients) - Number(b.dataset.recipients));
+            case 'created-desc': return Number(b.dataset.created) - Number(a.dataset.created);
+            case 'created-asc': return Number(a.dataset.created) - Number(b.dataset.created);
             case 'title-asc': return a.dataset.title.localeCompare(b.dataset.title, 'sv');
             case 'title-desc': return b.dataset.title.localeCompare(a.dataset.title, 'sv');
             case 'type': return a.dataset.type.localeCompare(b.dataset.type);
@@ -416,30 +473,22 @@ function sortQuizzes() {
         }
     });
     rows.forEach(row => list.appendChild(row));
+    for (const heading of document.querySelectorAll('[data-library-sort]')) {
+        const active = field === heading.dataset.librarySort;
+        const column = heading.closest('.library-column');
+        column.dataset.direction = active ? direction : '';
+        const label = heading.textContent;
+        heading.setAttribute('aria-label', active ? label + (direction === 'asc' ? ', stigande' : ', fallande') : label);
+    }
     updateLibraryUrl();
 }
 
-function setAssignmentPanel(item, open) {
-    item.querySelector('[data-assign-panel]').hidden = !open;
-    item.querySelector('[data-assign]').setAttribute('aria-expanded', String(open));
-}
+// Bekräftelsetexter med quizets titel ligger i data-confirm, aldrig inline i onsubmit.
+// Lärstigens raderingsformulär bekräftar redan i sitt eget onsubmit och hoppas
+// över här, så läraren inte får samma fråga två gånger.
+for (const form of document.querySelectorAll('form[data-confirm]:not([onsubmit])'))
+    form.addEventListener('submit', event => { if (!confirm(form.dataset.confirm)) event.preventDefault(); });
 
-document.querySelectorAll('[data-assign]').forEach(button => {
-    const item = button.closest('.workflow-item');
-    const panel = item.querySelector('[data-assign-panel]');
-    button.addEventListener('click', () => {
-        const open = panel.hidden;
-        document.querySelectorAll('[data-assign-panel]:not([hidden])').forEach(other => {
-            if (other !== panel) setAssignmentPanel(other.closest('.workflow-item'), false);
-        });
-        setAssignmentPanel(item, open);
-        if (open) panel.querySelector('select').focus();
-    });
-    panel.querySelector('[data-assign-cancel]').addEventListener('click', () => {
-        setAssignmentPanel(item, false);
-        button.focus();
-    });
-});
 // En öppen rad-meny ska stängas när man klickar någon annanstans.
 document.addEventListener('click', function (event) {
     document.querySelectorAll('details[data-more][open]').forEach(function (menu) {
@@ -447,49 +496,222 @@ document.addEventListener('click', function (event) {
     });
 });
 
+const libraryKindButtons = [...document.querySelectorAll('.teacher-kind-pills [data-kind]')];
+const defaultLibraryKind = '';
+let libraryKind = defaultLibraryKind;
+
 function filterQuizzes() {
     const list = document.getElementById('quiz-list');
     if (!list) return;
-    const query = document.getElementById('search-input').value.trim().toLowerCase();
-    const pickedTag = document.getElementById('tag-select')?.value || '';
+    const query = document.getElementById('search-input').value.trim().toLocaleLowerCase('sv');
+    const status = document.getElementById('status-select').value;
+    const tagSelect = document.getElementById('tag-select');
+    const pickedTag = libraryKind === 'trail' ? '' : tagSelect?.value || '';
+    if (tagSelect) tagSelect.closest('.workflow-tag-filter').hidden = libraryKind === 'trail';
     let visible = 0;
     for (const row of list.children) {
-        const haystack = [row.dataset.title, row.dataset.subject, row.dataset.tags, row.dataset.type].join(' ').toLowerCase();
-        const tags = row.dataset.tags.split(',');
-        row.hidden = !haystack.includes(query) || (pickedTag && !tags.includes(pickedTag));
+        const haystack = [row.dataset.title, row.dataset.subject, row.dataset.tags, row.dataset.type, row.dataset.audience, row.dataset.kind === 'quiz' ? 'quiz' : 'lärstig'].join(' ').toLocaleLowerCase('sv');
+        // Arkiverat är undanlagt: det syns bara när läraren ber om det i statusfiltret.
+        row.hidden = (libraryKind && row.dataset.kind !== libraryKind) || (status && row.dataset.state !== status) ||
+            (row.dataset.state === 'archived' && status !== 'archived') ||
+            !haystack.includes(query) || (pickedTag && !row.dataset.tags.split(',').includes(pickedTag));
         if (!row.hidden) visible++;
     }
     document.getElementById('quiz-count').textContent = visible;
     document.getElementById('quiz-no-results').hidden = visible > 0;
+    document.getElementById('library-reset').hidden = !query && !status && libraryKind === defaultLibraryKind && !pickedTag &&
+        document.getElementById('sort-select').value === 'updated-desc';
+    // Markeringarna står kvar; bara räkningen och knapparna uppdateras.
+    window.updateLibrarySelection?.();
     updateLibraryUrl();
 }
 
 function updateLibraryUrl() {
     const url = new URL(location.href);
-    const query = document.getElementById('search-input').value.trim();
-    const sort = document.getElementById('sort-select').value;
-    const pickedTag = document.getElementById('tag-select')?.value || '';
-    if (query) url.searchParams.set('q', query); else url.searchParams.delete('q');
-    if (sort !== 'created-desc') url.searchParams.set('sort', sort); else url.searchParams.delete('sort');
-    if (pickedTag) url.searchParams.set('tag', pickedTag); else url.searchParams.delete('tag');
-    history.replaceState(history.state, '', url);
+    const values = {
+        q: document.getElementById('search-input')?.value.trim(),
+        status: document.getElementById('status-select')?.value,
+        sort: document.getElementById('sort-select')?.value,
+        tag: document.getElementById('tag-select')?.value,
+        kind: libraryKind === defaultLibraryKind ? null : (libraryKind || 'all')
+    };
+    if (values.sort === 'updated-desc') delete values.sort;
+    for (const key of ['q','status','sort','tag','kind']) {
+        if (values[key]) url.searchParams.set(key, values[key]); else url.searchParams.delete(key);
+    }
+    if (url.href !== location.href) history.replaceState(history.state, '', url);
+    for (const element of document.querySelectorAll('[data-library-link], [data-trail-delete-form]')) {
+        const attribute = element instanceof HTMLFormElement ? 'action' : 'href';
+        const target = new URL(element.getAttribute(attribute), location.href);
+        for (const key of ['q','status','sort','tag','kind']) {
+            if (values[key]) target.searchParams.set(key, values[key]); else target.searchParams.delete(key);
+        }
+        element.setAttribute(attribute, target.href);
+    }
+}
+
+function selectLibraryKind(kind) {
+    libraryKind = kind;
+    for (const button of libraryKindButtons) {
+        if (kind === button.dataset.kind) button.setAttribute('aria-current', 'page');
+        else button.removeAttribute('aria-current');
+    }
+    filterQuizzes();
 }
 
 if (document.getElementById('quiz-list')) {
     const params = new URLSearchParams(location.search);
+    const search = document.getElementById('search-input');
     const sort = document.getElementById('sort-select');
-    document.getElementById('search-input').value = params.get('q') || '';
+    const status = document.getElementById('status-select');
     const tagSelect = document.getElementById('tag-select');
-    const wanted = (params.get('tag') || '').toLowerCase();
+    search.value = params.get('q') || '';
+    const wanted = (params.get('tag') || '').toLocaleLowerCase('sv');
     if (tagSelect && [...tagSelect.options].some(option => option.value === wanted)) tagSelect.value = wanted;
     if ([...sort.options].some(option => option.value === params.get('sort'))) sort.value = params.get('sort');
-    if (sort.value !== 'created-desc') sortQuizzes();
-    filterQuizzes();
+    if ([...status.options].some(option => option.value === params.get('status'))) status.value = params.get('status');
+    const kind = params.get('kind') === 'all' ? '' : params.get('kind');
+    selectLibraryKind(libraryKindButtons.some(button => button.dataset.kind === kind) ? kind : defaultLibraryKind);
+    sortQuizzes();
+    for (const heading of document.querySelectorAll('[data-library-sort]')) {
+        heading.addEventListener('click', () => {
+            const field = heading.dataset.librarySort;
+            const selected = sort.value === field + '-asc' || sort.value === field + '-desc';
+            const direction = selected ? (sort.value.endsWith('-asc') ? 'desc' : 'asc') : heading.dataset.sortFirst;
+            sort.value = field + '-' + direction;
+            sortQuizzes();
+        });
+    }
+    for (const button of libraryKindButtons) button.addEventListener('click', event => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        selectLibraryKind(button.dataset.kind);
+    });
+    document.getElementById('library-reset').addEventListener('click', () => {
+        search.value = '';
+        status.value = '';
+        sort.value = 'updated-desc';
+        if (tagSelect) tagSelect.value = '';
+        selectLibraryKind(defaultLibraryKind);
+        sortQuizzes();
+        search.focus();
+    });
+}
+
+// Markering av flera rader. Valen sitter i raderna, inte i filtret, så de
+// står kvar när läraren söker eller byter status. Rader som filtret döljer
+// räknas separat och nämns i bekräftelsen, så ingen raderar i blindo.
+const libraryBulkForm = document.getElementById('library-bulk');
+if (libraryBulkForm) {
+    const picks = () => [...document.querySelectorAll('#quiz-list input[name="picked[]"]')];
+    const pickAll = document.getElementById('library-pick-all');
+    const count = document.getElementById('library-bulk-count');
+    const note = document.getElementById('library-bulk-note');
+    const tagRow = document.getElementById('library-bulk-tags');
+    const tagToggle = document.getElementById('library-bulk-tag-toggle');
+    const word = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+
+    const chosen = () => picks().filter(box => box.checked).map(box => ({box, row: box.closest('.library-record')}));
+    const visibleBoxes = () => picks().filter(box => !box.closest('.library-record').hidden);
+
+    window.updateLibrarySelection = function () {
+        const selected = chosen();
+        const hidden = selected.filter(entry => entry.row.hidden).length;
+        const states = selected.map(entry => entry.row.dataset.state);
+        const shelved = states.filter(state => state === 'archived').length;
+        const taggable = selected.filter(entry => entry.row.dataset.kind === 'quiz' && entry.row.dataset.state !== 'archived').length;
+        libraryBulkForm.hidden = selected.length === 0;
+        count.textContent = word(selected.length, 'markerad', 'markerade');
+        note.hidden = hidden === 0;
+        note.textContent = hidden ? hidden + ' av dem döljs av filtret just nu.' : '';
+        // Varje knapp tänds av det markeringen faktiskt kan göra.
+        libraryBulkForm.querySelector('[data-bulk-archive]').disabled = shelved === selected.length;
+        libraryBulkForm.querySelector('[data-bulk-restore]').disabled = shelved === 0;
+        libraryBulkForm.querySelector('[data-bulk-tag]').disabled = taggable === 0;
+        libraryBulkForm.querySelector('[data-bulk-publish]').disabled = !states.some(state => state === 'draft' || state === 'changed');
+        libraryBulkForm.querySelector('[data-bulk-unpublish]').disabled = !states.some(state => state === 'published' || state === 'changed');
+        const boxes = visibleBoxes();
+        pickAll.checked = boxes.length > 0 && boxes.every(box => box.checked);
+        pickAll.indeterminate = !pickAll.checked && boxes.some(box => box.checked);
+        // Rutan gäller det listan visar just nu, så den säger hur många det är.
+        pickAll.disabled = boxes.length === 0;
+        pickAll.setAttribute('aria-label', 'Markera alla ' + word(boxes.length, 'rad som visas', 'rader som visas'));
+        pickAll.title = pickAll.getAttribute('aria-label');
+        if (taggable === 0 && !tagRow.hidden) {
+            tagRow.hidden = true;
+            tagToggle.setAttribute('aria-expanded', 'false');
+        }
+    };
+
+    for (const box of picks()) box.addEventListener('change', updateLibrarySelection);
+    pickAll.addEventListener('change', () => {
+        for (const box of visibleBoxes()) box.checked = pickAll.checked;
+        updateLibrarySelection();
+    });
+    document.getElementById('library-bulk-clear').addEventListener('click', () => {
+        for (const box of picks()) box.checked = false;
+        updateLibrarySelection();
+    });
+    // Enter i ett taggfält ska spara taggarna, inte publicera: utan detta
+    // skickar webbläsaren formuläret via dess första knapp, som är Publicera.
+    for (const field of [document.getElementById('library-tag-add'), document.getElementById('library-tag-remove')]) {
+        field.addEventListener('keydown', event => {
+            if (event.key !== 'Enter') return;
+            event.preventDefault();
+            libraryBulkForm.requestSubmit(tagRow.querySelector('[value=tag]'));
+        });
+    }
+    tagToggle.addEventListener('click', () => {
+        tagRow.hidden = !tagRow.hidden;
+        tagToggle.setAttribute('aria-expanded', String(!tagRow.hidden));
+        if (!tagRow.hidden) document.getElementById('library-tag-add').focus();
+    });
+
+    libraryBulkForm.addEventListener('submit', event => {
+        const action = event.submitter?.value;
+        const selected = chosen();
+        if (!selected.length) { event.preventDefault(); return; }
+        const hidden = selected.filter(entry => entry.row.hidden).length;
+        const titles = selected.slice(0, 6).map(entry => '· ' + entry.row.dataset.title).join('\n');
+        const more = selected.length > 6 ? '\n· … och ' + (selected.length - 6) + ' till' : '';
+        const extra = hidden ? '\n\n' + word(hidden, 'rad', 'rader') + ' döljs av filtret just nu.' : '';
+        if (action === 'delete') {
+            if (!confirm('Radera ' + word(selected.length, 'markerad rad', 'markerade rader') + ' permanent?\n\n' + titles + more +
+                '\n\nSparade elevresultat för quizen försvinner. Lärstigar som elever har börjat på kan inte raderas — arkivera dem i stället.' + extra)) event.preventDefault();
+        } else if (action === 'archive') {
+            if (!confirm('Arkivera ' + word(selected.length, 'markerad rad', 'markerade rader') + '? De försvinner ur listan men eleverna når det de redan har, under Tidigare.' + extra)) event.preventDefault();
+        } else if (action === 'unpublish') {
+            if (!confirm('Avpublicera ' + word(selected.length, 'markerad rad', 'markerade rader') + '? Eleverna når innehållet inte längre.\n\n' + titles + more +
+                '\n\nEn elev som börjat på en lärstig behåller sin påbörjade version. Dina resultat och din statistik är kvar.' + extra)) event.preventDefault();
+        } else if (action === 'publish') {
+            // Säg rakt ut vad som hoppas över: granskningssidan, och för
+            // "Publicerat + utkast" att de väntande ändringarna går live.
+            const pending = selected.filter(entry => entry.row.dataset.state === 'changed').length;
+            const staged = pending ? '\n\n' + word(pending, 'rad har', 'rader har') + ' väntande ändringar som går ut till eleverna direkt.' : '';
+            if (!confirm('Publicera ' + word(selected.length, 'markerad rad', 'markerade rader') + ' utan att öppna granskningssidan?\n\n' + titles + more + staged +
+                '\n\nEn lärstig som du inte har gått igenom som elev publiceras inte.' + extra)) event.preventDefault();
+        }
+    });
+
+    updateLibrarySelection();
+}
+
+for (const button of document.querySelectorAll('[data-trail-copy],[data-library-copy]')) {
+    button.addEventListener('click', async () => {
+        const feedback = document.getElementById('library-feedback');
+        try {
+            await navigator.clipboard.writeText(new URL(button.dataset.trailCopy ?? button.dataset.libraryCopy, location.href).href);
+            feedback.textContent = 'Elevlänken är kopierad.';
+        } catch {
+            feedback.textContent = 'Elevlänken kunde inte kopieras. Öppna Elevlänk för att kopiera adressen.';
+        }
+    });
 }
 
 function toggleInfoModal() {
     document.getElementById('info-modal').classList.toggle('hidden');
 }
 </script>
+<script src="../engine/teacher-library-actions.js?v=<?= filemtime(__DIR__.'/../engine/teacher-library-actions.js') ?>" defer></script>
 </body>
 </html>

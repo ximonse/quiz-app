@@ -58,9 +58,10 @@ function aiValidateDocument(array $input, string $teacherId): array {
         if (!is_array($settings['time_lock']) || array_diff(array_keys($settings['time_lock']), ['opens','closes'])) throw new QuizAiError('Invalid time_lock.');
         foreach (['opens','closes'] as $field) {
             $value = $settings['time_lock'][$field] ?? null;
+            // Quiz saved from the app's form may still hold the "T" form; normalize both.
             if ($value !== null) {
-                $date = is_string($value) ? DateTimeImmutable::createFromFormat('!Y-m-d H:i', $value) : false;
-                if (!$date || $date->format('Y-m-d H:i') !== $value) throw new QuizAiError('Use local YYYY-MM-DD HH:MM for time locks.');
+                $value = quizTimeLockValue($value);
+                if ($value === null) throw new QuizAiError('Use local YYYY-MM-DD HH:MM for time locks.');
             }
             $settings['time_lock'][$field] = $value;
         }

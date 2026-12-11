@@ -1,5 +1,7 @@
 # Föreslagen arkitektur
 
+Detta är förslaget från Lärstigs projektstart. [Status](larstig/STATUS.md) beskriver genomförandet. Se [driftguiden](development.md#lärstig-lokalt) för nuvarande lagringskontrakt och [AI-guiden](ai-connection.md#teacher-mcp-access) för den senare tillkomna Läraråtkomsten.
+
 [Granskningen](ARCHITECTURE_REVIEW.md) beskriver nuläget. Hela Lärstig-arkitekturen nedan väntar på godkännande. Behåll PHP/Apache och dra modulgränser i samma app. Quiz fortsätter äga sina köer, lägen och legacy-resultat.
 
 ## Frågekomponenten

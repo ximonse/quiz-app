@@ -1,0 +1,97 @@
+.larstig.login-page {
+    padding: clamp(16px, 3vw, 32px);
+}
+
+.login-page .login-shell {
+    max-width: 500px;
+}
+
+.login-shell .login-brand {
+    color: var(--ls-muted);
+    font-weight: 600;
+}
+
+.login-shell .login-brand p {
+    margin: 0;
+}
+
+.login-shell .login-tabs {
+    grid-auto-columns: minmax(0, 1fr);
+    overflow: visible;
+}
+
+.login-shell .login-tab .ls-step-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    margin: 0;
+    padding: 6px 12px;
+    font-size: 1rem;
+    font-weight: 650;
+}
+
+.login-shell .login-tab--teacher .ls-step-icon {
+    color: var(--ls-success);
+    background: var(--ls-success-bg);
+}
+
+.login-shell .login-tab[aria-current="page"] .ls-step-icon {
+    color: var(--ls-step-ink);
+    background: var(--ls-step-active);
+}
+
+.login-shell .login-tab--teacher[aria-current="page"] .ls-step-icon,
+.login-shell .login-submit--teacher {
+    color: #fff;
+    background: var(--ls-success);
+    border-color: var(--ls-success);
+}
+
+.login-shell .login-panel { font-size: 1rem; }
+.login-shell .login-actions {
+    margin-top: 4px;
+    padding-top: 12px;
+}
+
+.login-form {
+    display: grid;
+    gap: 12px;
+}
+
+.login-field {
+    display: grid;
+    gap: 4px;
+    font-weight: 600;
+}
+
+.login-field input {
+    width: 100%;
+    min-height: 44px;
+    padding: 6px 10px;
+    border: 1px solid var(--entry-control-border);
+    border-radius: 6px;
+    background: var(--ls-surface);
+    color: inherit;
+    font: inherit;
+    font-weight: 400;
+}
+
+.login-field input::placeholder { color: var(--ls-muted); opacity: 1; }
+
+.login-shell .login-submit {
+    padding-block: 6px;
+    font-weight: 650;
+}
+
+.login-shell .login-submit:hover {
+    filter: brightness(.9);
+}
+
+.login-shell .login-error {
+    padding: 8px 12px;
+    border-radius: 6px;
+    background: var(--ls-warning-bg);
+    color: var(--ls-warning);
+}

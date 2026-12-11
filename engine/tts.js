@@ -42,10 +42,16 @@ function speakText(text, lang, force) {
     whenVoicesReady(() => speakTextNow(text, lang, force));
 }
 
-function speakTextNow(text, lang, force) {
+function speakTextImmediately(text, lang) {
+    if (!('speechSynthesis' in window) || !text) return;
+    speakTextNow(text, lang, false, true);
+}
+
+function speakTextNow(text, lang, force, immediate = false) {
     if (!force && ttsIsMuted()) return;
     speechGeneration += 1;
-    window.speechSynthesis.cancel();
+    const synth = window.speechSynthesis;
+    if (!immediate || synth.speaking || synth.pending) synth.cancel();
 
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = LANG_MAP[lang] || 'sv-SE';
@@ -68,7 +74,12 @@ function speakTextNow(text, lang, force) {
 
     if (voice) utterance.voice = voice;
     utterance.rate = 0.9;
-    speakAfterCancel(utterance);
+    if (immediate) {
+        if (synth.paused) synth.resume();
+        synth.speak(utterance);
+    } else {
+        speakAfterCancel(utterance);
+    }
 }
 
 // Chrome kan tappa en utterance som skickas direkt efter cancel(), och en

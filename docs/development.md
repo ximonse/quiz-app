@@ -47,13 +47,21 @@ php tests/storage.test.php
 php tests/ai-service.test.php
 php tests/repetition.test.php
 php tests/browser-ids.test.php
+php tests/library-bulk.test.php
+php tests/assignment-end.test.php
 ```
+
+`tests/library-bulk.test.php` hoppar över lärstigsdelen när PHP saknar `pdo_sqlite`; kör den då som webbläsartesterna gör, med `-d extension=pdo_sqlite`.
 
 Webbläsare: installera med `npm ci --prefix tests/browser --ignore-scripts`, kör `npx playwright install chromium` från `tests/browser/`, sedan `npm test` där. Linux behöver normalt `npx playwright install --with-deps chromium`.
 
 För manuell visuell QA kör `python tests/classroom-http.test.py --serve`. Kommandot skriver ut en lokal URL och syntetiska inloggningsuppgifter; den temporära kopian innehåller inga riktiga konton eller quiz. Använd en separat testflik. Avsluta med Ctrl+C så att servern och kopian städas bort.
 
 Skärmbilder finns i den ignorerade mappen `tests/browser/screenshots/`. Testerna emulerar även touch och mobila skärmstorlekar, men kör Chromium; en fysisk iPad med Safari kräver separat kontroll.
+
+## Lärarsessioner
+
+Lärarens sessionskaka förnyas till 30 dagar vid anrop. PHP använder `data/sessions/` om katalogen finns och är skrivbar, annars PHP:s ordinarie sessionskatalog. På webbhotellet ska den egna katalogen ligga bakom appens HTTP-spärr. Elevinloggningen har åtta timmars giltighet i appen. Elev och superadmin använder en kaka för webbläsarsessionen.
 
 ## Lärstig lokalt
 

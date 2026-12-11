@@ -15,6 +15,7 @@ if (!$quizId) { header('Location: index.php'); exit; }
     <title>Flashcards</title>
     <link rel="stylesheet" href="../assets/vendor/tailwind-3.4.19.css">
     <link rel="stylesheet" href="../engine/themes.css?v=<?= filemtime(__DIR__ . '/../engine/themes.css') ?>">
+    <link rel="stylesheet" href="../assets/larstig.css?v=<?= filemtime(__DIR__.'/../assets/larstig.css') ?>">
     <script src="../engine/tts.js?v=<?= filemtime(__DIR__ . '/../engine/tts.js') ?>"></script>
     <script src="../engine/hold-speak.js?v=<?= filemtime(__DIR__ . '/../engine/hold-speak.js') ?>"></script>
     <style>
@@ -26,15 +27,14 @@ if (!$quizId) { header('Location: index.php'); exit; }
         .card-back { transform: rotateY(180deg); }
     </style>
 </head>
-<body class="min-h-screen bg-gradient-to-br from-[var(--bg-from)] to-[var(--bg-to)]">
+<body class="pupil-study min-h-screen">
 <?php classroomPlayerBar('index.php?id='.urlencode($quizId)); ?>
-<div class="max-w-lg mx-auto p-4">
-    <div class="flex items-center justify-end mb-6">
-        <div class="flex items-center gap-2">
-            <span id="counter" class="text-sm" style="color: var(--text-secondary)">1/0</span>
-            <button id="mute-btn" onclick="toggleMute()" class="text-xs px-1.5 py-0.5 rounded border" style="background: var(--card-bg); color: var(--text-secondary); border-color: var(--border)"></button>
-        </div>
-    </div>
+<main class="study-shell">
+    <header class="study-header flex items-center justify-between gap-2 mb-4">
+        <h2 id="flashcard-title" class="font-medium">Flashcards</h2>
+        <button id="mute-btn" onclick="toggleMute()" class="study-action text-xs px-1.5 py-0.5 rounded border" style="background: var(--card-bg); color: var(--text-secondary); border-color: var(--border)"></button>
+    </header>
+    <p id="counter" class="study-progress text-sm text-center px-4 py-2 mb-4" aria-live="polite"></p>
 
     <div class="card w-full h-64 mb-6" id="card" onclick="flipCard()">
         <div class="card-inner w-full h-full rounded-xl" style="background: var(--card-bg); border: 1px solid var(--border)">
@@ -42,23 +42,23 @@ if (!$quizId) { header('Location: index.php'); exit; }
                 <div>
                     <p id="front-hint" class="text-sm mb-2 hidden" style="color: var(--text-secondary)"></p>
                     <img id="front-image" class="hidden mx-auto mb-3 max-h-28 rounded" alt="">
-                    <p id="front-text" class="text-2xl font-bold" style="color: var(--text-primary)"></p>
+                    <p id="front-text" class="study-prompt" style="color: var(--text-primary)"></p>
                 </div>
             </div>
             <div class="card-back text-center">
                 <div>
                     <img id="back-image" class="hidden mx-auto mb-3 max-h-28 rounded" alt="">
-                    <p id="back-text" class="text-xl" style="color: var(--accent)"></p>
+                    <p id="back-text" class="study-prompt" style="color: var(--accent)"></p>
                 </div>
             </div>
         </div>
     </div>
 
-    <div class="flex justify-center gap-4">
-        <button onclick="prevCard()" class="px-6 py-2 rounded-lg border text-sm" style="background: var(--card-bg); color: var(--text-primary); border-color: var(--border)">&larr; Föregående</button>
-        <button onclick="nextCard()" class="px-6 py-2 rounded-lg bg-blue-600 text-white text-sm hover:bg-blue-700">Nästa &rarr;</button>
+    <div class="study-footer">
+        <button onclick="prevCard()" class="study-back study-action px-4 py-2 rounded-lg border text-sm" style="background: var(--card-bg); color: var(--text-primary); border-color: var(--border)">&larr; Föregående</button>
+        <button onclick="nextCard()" class="study-primary study-action px-4 py-2 rounded-lg bg-blue-600 text-white text-sm hover:bg-blue-700">Nästa &rarr;</button>
     </div>
-</div>
+</main>
 
 <script>
 const QUIZ_ID = <?= json_encode($quizId) ?>;
@@ -70,6 +70,7 @@ let quizType = null;
 fetch('../api/quiz-data.php?id=' + encodeURIComponent(QUIZ_ID))
     .then(r => r.json())
     .then(data => {
+        document.getElementById('flashcard-title').textContent = data.title || 'Flashcards';
         quizSettings = data.settings;
         quizType = data.type;
         // Sort quizzes: one card per object that belongs to a field (distractors are skipped).

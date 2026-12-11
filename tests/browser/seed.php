@@ -1,5 +1,5 @@
 <?php require __DIR__.'/config.php';
-writeJSON(TEACHERS_FILE,['t1'=>['username'=>'fixture','name'=>'T','active'=>true,'password_hash'=>password_hash('pw',PASSWORD_DEFAULT)]]);
+writeJSON(TEACHERS_FILE,['t1'=>['username'=>'fixture','name'=>'T','active'=>true,'created'=>'2026-12-01 10:00:00','password_hash'=>password_hash('pw',PASSWORD_DEFAULT)]]);
 $o=fn($id,$text,$field)=>['id'=>$id,'text'=>$text,'image'=>null,'field'=>$field];
 writeJSON(QUIZZES_FILE,['q_sort'=>['id'=>'q_sort','teacher_id'=>'t1','publication'=>'published','title'=>'Rikena','type'=>'sort',
 'settings'=>['quiz_mode'=>'training','answer_mode'=>'multiple_choice','required_correct'=>1,'language'=>'sv','generate_flashcards'=>true,'tts_enabled'=>true,'reverse_enabled'=>false],

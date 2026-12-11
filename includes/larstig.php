@@ -112,6 +112,20 @@ function trailTransaction(PDO $db, callable $work): mixed {
     }
 }
 
+function trailTeacherList(PDO $db, string $teacher): array {
+    return trailQuery($db, 'SELECT id,draft,published,draft_revision,archived,created_at,updated_at
+        FROM trails WHERE teacher=? ORDER BY rowid DESC', [$teacher])->fetchAll(PDO::FETCH_ASSOC);
+}
+
+function trailPublicationState(array $trail): string {
+    return match (true) {
+        (bool)$trail['archived'] => 'archived',
+        !$trail['published'] => 'draft',
+        $trail['published'] !== $trail['draft_revision'] => 'changed',
+        default => 'published',
+    };
+}
+
 function trailQuery(PDO $db, string $sql, array $params = []): PDOStatement {
     $query = $db->prepare($sql);
     $query->execute($params);
@@ -128,17 +142,41 @@ function trailGet(PDO $db, string $id, string $teacher): array {
     return $row;
 }
 
-// A started session remains visible even after unpublishing or archiving.
+// Archiving is the teacher's own shelf state and does not reach the pupil, who
+// finds the trail under Tidigare. Unpublishing stops new starts, while a
+// started session keeps its own version and remains visible.
 function trailAssignmentContent(PDO $db, string $id, string $teacher, ?string $student): ?array {
-    $row = trailRow($db, 'SELECT v.document, s.state FROM trails t
+    // archived följer med, så elevsidan kan lägga en arkiverad lärstig under
+    // Tidigare i stället för bland dagens uppgifter. Åtkomsten rörs inte.
+    $row = trailRow($db, 'SELECT v.document, s.state, t.archived FROM trails t
         LEFT JOIN trail_sessions s ON s.trail=t.id AND s.student=?
         JOIN trail_versions v ON v.trail=t.id AND v.id=COALESCE(s.version, t.published)
-        WHERE t.id=? AND t.teacher=? AND (t.archived=0 OR s.version IS NOT NULL)',
+        WHERE t.id=? AND t.teacher=?',
         [$student, $id, $teacher]);
     if (!$row) return null;
     $document = json_decode($row['document'], true, flags: JSON_THROW_ON_ERROR);
     $state = $row['state'] === null ? null : json_decode($row['state'], true, flags: JSON_THROW_ON_ERROR);
-    return ['title'=>$document['title'], 'progress'=>$state === null ? 'new' : (!empty($state['finished']) ? 'done' : 'started')];
+    return ['title'=>$document['title'], 'archived'=>!empty($row['archived']),
+        'progress'=>$state === null ? 'new' : (!empty($state['finished']) ? 'done' : 'started')];
+}
+
+function trailDraftKeyOrder(mixed $value): mixed {
+    if (!is_array($value)) return $value;
+    ksort($value);
+    return array_map('trailDraftKeyOrder',$value);
+}
+
+function trailComparableDraft(array $document, array $originalBlocks = []): array {
+    foreach ($document['moments'] as &$moment) {
+        foreach ($moment['blocks'] as &$block) {
+            unset($block['choiceSalt']);
+            // The editor export omits the origin of an imported quiz item.
+            $origin = $originalBlocks[$block['id']]['sourceOrigin'] ?? null;
+            if ($origin !== null) $block['sourceOrigin'] ??= $origin;
+        }
+        unset($block);
+    }
+    return trailDraftKeyOrder($document);
 }
 
 function trailSaveDraft(PDO $db, string $teacher, ?string $id, string $revision, array $document): string {
@@ -150,7 +188,13 @@ function trailSaveDraft(PDO $db, string $teacher, ?string $id, string $revision,
             [$id,$teacher,$draft,$next,time()]);
         return $id;
     }
-    trailGet($db,$id,$teacher);
+    $current = trailGet($db,$id,$teacher);
+    $previous = json_decode($current['draft'],true,flags:JSON_THROW_ON_ERROR);
+    $originalBlocks = array_column(trailBlocks($previous),null,'id');
+    if (trailComparableDraft($document,$originalBlocks) === trailComparableDraft($previous)) {
+        $draft = $current['draft'];
+        $next = $revision;
+    }
     $updated = trailQuery($db, 'UPDATE trails SET updated_at=CASE WHEN draft<>? THEN ? ELSE updated_at END,
         draft=?, draft_revision=? WHERE id=? AND teacher=? AND draft_revision=? AND archived=0',
         [$draft,time(),$draft,$next,$id,$teacher,$revision]);
@@ -198,19 +242,44 @@ function trailPublishLocked(PDO $db, array $row, string $revision, bool $session
     trailQuery($db, 'UPDATE trails SET published=? WHERE id=? AND teacher=?', [$revision,$row['id'],$row['teacher']]);
 }
 
+// Avpublicering tar tillbaka lärstigen från eleverna. Arkivering är lärarens
+// egen undanläggning och rör inte publiceringen: eleverna når lärstigen kvar,
+// under Tidigare, precis som ett arkiverat quiz. Se D21.
 function trailHide(PDO $db, string $teacher, string $id, bool $archive): void {
+    if ($archive) { trailArchive($db,$teacher,$id,true); return; }
     trailGet($db,$id,$teacher);
-    trailQuery($db,'UPDATE trails SET published=NULL,archived=CASE WHEN CAST(? AS INTEGER)=1 THEN 1 ELSE archived END WHERE id=? AND teacher=?',
-        [(int)$archive,$id,$teacher]);
+    trailQuery($db,'UPDATE trails SET published=NULL WHERE id=? AND teacher=?',[$id,$teacher]);
+}
+
+function trailArchive(PDO $db, string $teacher, string $id, bool $archived): void {
+    trailGet($db,$id,$teacher);
+    trailQuery($db,'UPDATE trails SET archived=? WHERE id=? AND teacher=?',[(int)$archived,$id,$teacher]);
 }
 
 function trailRestore(PDO $db, string $teacher, string $id): void {
-    trailGet($db,$id,$teacher);
-    trailQuery($db,'UPDATE trails SET archived=0 WHERE id=? AND teacher=?',[$id,$teacher]);
+    trailArchive($db,$teacher,$id,false);
+}
+
+function trailDelete(PDO $db, string $teacher, string $id, string $revision): void {
+    trailTransaction($db, static function () use ($db,$teacher,$id,$revision) {
+        $trail = trailGet($db,$id,$teacher);
+        if (!hash_equals($trail['draft_revision'],$revision)) {
+            throw new QuizAiError('Utkastet har ändrats. Ladda om sidan och kontrollera lärstigen före radering.',409);
+        }
+        if (trailRow($db,'SELECT 1 FROM trail_sessions WHERE trail=? LIMIT 1',[$id])) {
+            throw new QuizAiError('En eller flera elever har startat lärstigen. Arkivera den för att bevara deras arbete.',409);
+        }
+        if (trailRow($db,"SELECT 1 FROM sqlite_master WHERE type='table' AND name='trail_reviews'",[])) {
+            trailQuery($db,'DELETE FROM trail_reviews WHERE trail=?',[$id]);
+        }
+        trailQuery($db,'DELETE FROM trail_versions WHERE trail=?',[$id]);
+        trailQuery($db,'DELETE FROM trails WHERE id=? AND teacher=?',[$id,$teacher]);
+    });
 }
 
 function trailEmptyState(): array {
-    return ['position'=>0,'finished'=>false,'feedback'=>null,'attempts'=>0,'results'=>[],'queue'=>[],'completed'=>[],'checks'=>[]];
+    return ['position'=>0,'finished'=>false,'feedback'=>null,'attempts'=>0,'results'=>[],'queue'=>[],'completed'=>[],'checks'=>[],
+        'supportSeen'=>false];
 }
 
 function trailBlocks(array $document): array {
@@ -362,6 +431,10 @@ function trailLessonPage(array $document, int $position): array {
         $blocks = $moment['blocks'];
         $count = count($blocks);
         if ($position < $offset + $count) {
+            if ($moment['label'] === 'purpose') {
+                $content = array_column($blocks,null,'type');
+                return [$offset,$offset+$count-1,$content['text'] ?? null,$content['image'] ?? null];
+            }
             for ($i = max(0,$position-$offset-2); $i <= $position-$offset; $i++) {
                 if ($blocks[$i]['type'] !== 'text') continue;
                 $next = $blocks[$i+1] ?? [];
@@ -400,17 +473,24 @@ function trailApply(array $document, array $state, string $action, string $choic
     $state += trailEmptyState();
     $blocks = trailBlocks($document);
     $repeating = trailRepeating($blocks,$state);
-    [, $pageEnd, $lessonText] = $repeating ? [$state['position'],$state['position'],null] :
+    [$pageStart, $pageEnd, $lessonText] = $repeating ? [$state['position'],$state['position'],null] :
         trailLessonPage($document,$state['position']);
     $block = $repeating ? trailCurrentBlock($blocks,$state) : $blocks[$pageEnd];
     $id = $block['id'];
     $feedback = $state['feedback'];
     $attempt = null;
+    $hasSupport = $block['type'] === 'question' && isset($block['supportTextBlockId']);
+    if ($hasSupport && ($usedSupport || $lessonText !== null || $action === 'support')) {
+        $state['supportSeen'] = true;
+    }
+    if ($action === 'support' && $hasSupport) {
+        return [$state,null];
+    }
     if ($action === 'answer' && $block['type'] === 'question' && !$feedback) {
         $state['feedback'] = trailGrade($block,$choice);
         $correct = $state['feedback']['correct'];
         $state['attempts']++;
-        $attempt = [$id,$choice,(int)$correct,time(),$repeating ? 'review' : 'work',(int)(($usedSupport || $lessonText !== null) && isset($block['supportTextBlockId']))];
+        $attempt = [$id,$choice,(int)$correct,time(),$repeating ? 'review' : 'work',(int)($hasSupport && $state['supportSeen'])];
     } elseif ($action === 'retry' && trailMayRetry($document,$state)) {
         $state['feedback'] = null;
     } elseif ($action === 'checklist' && $block['type'] === 'checklist') {
@@ -430,7 +510,8 @@ function trailApply(array $document, array $state, string $action, string $choic
             $state['results'][$id] = $feedback['correct'] ? 'correct' : 'unresolved';
             if (!$repeating && !$feedback['correct'] && $document['settings']['repeatWrongAtEnd']) $state['queue'][] = $id;
         }
-        if (in_array($block['type'],['video','practical'],true)) $state['completed'][$id] = 'self_reported';
+        $isPurpose = ($document['moments'][0]['label'] ?? null) === 'purpose' && $pageStart === 0;
+        if (!$isPurpose && in_array($block['type'],['video','practical'],true)) $state['completed'][$id] = 'self_reported';
         if ($repeating) {
             array_shift($state['queue']);
         } else {
@@ -439,6 +520,7 @@ function trailApply(array $document, array $state, string $action, string $choic
         }
         $state['feedback'] = null;
         $state['attempts'] = 0;
+        $state['supportSeen'] = false;
     } else {
         throw new QuizAiError('Den handlingen är inte möjlig i det aktuella steget.',409);
     }
@@ -483,8 +565,9 @@ function trailProgress(PDO $db, string $id, array $student, int $revision, strin
             trailQuery($db,'INSERT INTO trail_attempts (trail,student,block,number,choice,correct,created,phase,support)
                 VALUES (?,?,?,?,?,?,?,?,?)',[...$key,$block,$number,$option,$correct,$created,$phase,$support]);
         }
-        trailQuery($db,'UPDATE trail_sessions SET revision=revision+1,state=? WHERE trail=? AND student=?',
-            [json_encode($state,JSON_THROW_ON_ERROR),...$key]);
+        // Opening support only adds evidence for the current question. The answer form stays valid.
+        trailQuery($db,'UPDATE trail_sessions SET revision=revision+?,state=? WHERE trail=? AND student=?',
+            [(int)($action !== 'support'),json_encode($state,JSON_THROW_ON_ERROR),...$key]);
         trailQuery($db,'INSERT INTO trail_receipts VALUES (?,?,?,?)',[...$key,$request,$fingerprint]);
     });
 }

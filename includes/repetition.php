@@ -128,3 +128,27 @@ function repetitionDueQueue(string $studentId, int $limit = 10): array {
     usort($due, fn($a, $b) => [$a['due'], $a['stability']] <=> [$b['due'], $b['stability']]);
     return array_slice($due, 0, $limit);
 }
+// Förfallna kort som faktiskt går att öva på just nu. Ett kort vars quiz är
+// raderat, avpublicerat, ändrat eller inte längre har repetition påslagen
+// hoppas tyst över — korten ligger kvar i data/repetition.json. Både elevens
+// startsida och repetitionsspelaren måste räkna likadant, annars kan eleven
+// lockas med frågor som sedan inte finns. Ett arkiverat men publicerat quiz
+// räknas med: arkiveringen är lärarens undanläggning, inte elevens.
+function repetitionPlayableCards(string $studentId, string $teacherId, int $limit = 10): array {
+    $quizzes = readJSON(QUIZZES_FILE);
+    $playable = [];
+    foreach (repetitionDueQueue($studentId, $limit) as $card) {
+        $quiz = $quizzes[$card['quiz_id']] ?? null;
+        if (!$quiz || ($quiz['teacher_id'] ?? null) !== $teacherId) continue;
+        if (!in_array($quiz['type'] ?? '', ['fact','glossary'], true) || empty($quiz['settings']['spaced_repetition'])) continue;
+        if (($quiz['publication'] ?? 'published') !== 'published') continue;
+        $item = $quiz['items'][$card['question_index']] ?? null;
+        if (!is_array($item)) continue;
+        $prompt = $quiz['type'] === 'fact' ? ($item['concept'] ?? '') : ($item['sentence'] ?? '');
+        $answer = $quiz['type'] === 'fact' ? ($item['description'] ?? '') : ($item['translation'] ?? '');
+        $wrongs = $item['wrong_options'] ?? [];
+        if (!is_string($prompt) || !is_string($answer) || $prompt === '' || $answer === '' || !is_array($wrongs)) continue;
+        $playable[] = ['card'=>$card, 'prompt'=>$prompt, 'answer'=>$answer, 'wrongs'=>$wrongs];
+    }
+    return $playable;
+}

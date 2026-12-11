@@ -3,22 +3,36 @@ require_once __DIR__.'/../config.php';
 require_once __DIR__.'/../includes/classroom.php';
 require_once __DIR__.'/../includes/larstig.php';
 
+// Format authored prose after escaping it. Only these fixed tags can be emitted.
+$prose = static function (string $text): string {
+    $safe = htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $formatted = preg_replace(
+        ['/(?<!\*)\*\*(?![\s*])([^*\r\n]*?[^\s*])\*\*(?!\*)/u',
+         '/(?<!\*)\*(?![\s*])([^*\r\n]*?[^\s*])\*(?!\*)/u'],
+        ['<strong>$1</strong>', '<em>$1</em>'],
+        $safe
+    );
+    return $formatted ?? $safe;
+};
+
 header('Cache-Control: no-store');
 header('Referrer-Policy: no-referrer');
 $id = $_GET['id'] ?? '';
 if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/D',$id)) { http_response_code(404); exit('Lärstigen finns inte.'); }
 $preview = isset($_GET['preview']);
+$shareAfterPreview = $preview && ($_GET['share'] ?? '')==='1';
 $teacher = getCurrentTeacherID();
 $student = $preview ? null : classroomStudent();
-$url = 'larstig.php?id='.$id.($preview ? '&preview=1' : '');
+$url = 'larstig.php?id='.$id.($preview ? '&preview=1' : '').($shareAfterPreview ? '&share=1' : '');
 $escape = 'classroomEscape';
+$posting = $_SERVER['REQUEST_METHOD'] === 'POST';
 try {
     if ($preview && !$teacher) throw new QuizAiError('Förhandsgranskning kräver lärarinloggning.',403);
     if (!$preview && !$student) {
         header('Location: ../student/?trail='.$id,true,303);
         exit;
     }
-    if ($_SERVER['REQUEST_METHOD'] === 'POST') requireValidCsrf();
+    if ($posting) requireValidCsrf();
     $db = trailDb();
     if ($preview) {
         $trail = trailGet($db,$id,$teacher);
@@ -31,13 +45,13 @@ try {
         $revision = $previewState['revision'];
         $state = $previewState['state'];
         $lastPosition = count(trailBlocks($document))-1;
-        $browse = filter_var($_GET['browse'] ?? '',FILTER_VALIDATE_INT,
+        $browse = filter_var(($posting ? ($_POST['preview_browse'] ?? '') : ($_GET['browse'] ?? '')),FILTER_VALIDATE_INT,
             ['options'=>['min_range'=>0,'max_range'=>$lastPosition]]);
-        // Browsing selects a page without recording progress. Only a POST saves preview state.
+        // A browse page belongs to its form, not to the shared preview session.
         if ($browse !== false && ($browse !== $state['position'] || $state['finished'] ||
             ($browse === $lastPosition && !empty($state['queue'])))) {
             $state = array_replace($state,[
-                'position'=>$browse, 'finished'=>false, 'feedback'=>null, 'attempts'=>0, 'queue'=>[]
+                'position'=>$browse, 'finished'=>false, 'feedback'=>null, 'attempts'=>0, 'queue'=>[], 'supportSeen'=>false
             ]);
         }
     } else {
@@ -46,21 +60,23 @@ try {
         $state = json_decode($session['state'],true,flags:JSON_THROW_ON_ERROR);
         $revision = (int)$session['revision'];
     }
-    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if ($posting) {
         $posted = filter_var($_POST['revision'] ?? null,FILTER_VALIDATE_INT,['options'=>['min_range'=>0]]);
         $action = $_POST['action'] ?? null;
         $request = $_POST['request'] ?? null;
         $choice = $_POST['choice'] ?? '';
         $checked = $_POST['checked'] ?? [];
         $usedSupport = ($_POST['support'] ?? null) === '1';
-        if ($posted === false || !is_string($action) || !in_array($action,['answer','retry','next','checklist'],true) ||
+        $actions = $preview ? ['answer','retry','next','checklist'] : ['answer','retry','next','checklist','support'];
+        if ($posted === false || !is_string($action) || !in_array($action,$actions,true) ||
             !is_string($request) || !preg_match('/^[a-f0-9]{32}$/D',$request) ||
             !is_array($checked) || count($checked)>20 || array_filter($checked,static fn($item)=>!is_string($item)) ||
             !is_string($choice) || strlen($choice)>4096) {
             throw new QuizAiError('Handlingen kunde inte läsas.');
         }
         if ($preview) {
-            if ($revision !== $posted || ($_POST['version'] ?? null) !== $version) {
+            if ($revision !== $posted || ($_POST['version'] ?? null) !== $version ||
+                (isset($_POST['preview_browse']) && $browse === false)) {
                 throw new QuizAiError('Utkastet eller förhandsgranskningen har ändrats.',409);
             }
             [$state] = trailApply($document,$state,$action,$choice,$checked,$usedSupport);
@@ -72,12 +88,12 @@ try {
             }
         } else {
             trailProgress($db,$id,$student,$posted,$request,$action,$choice,$checked,$usedSupport);
+            if ($action === 'support') { http_response_code(204); exit; }
         }
         if ($preview) $_SESSION['trail_preview'] = $previewState;
         header('Location: '.$url,true,303);
         exit;
     }
-    if ($preview) $_SESSION['trail_preview'] = $previewState;
 } catch (QuizAiError $e) {
     http_response_code($e->status);
     header('Content-Type: text/html; charset=utf-8');
@@ -85,7 +101,7 @@ try {
     if ($e->status === 409) echo '<a href="'.$escape($url).'">Öppna sparad position</a>';
     exit;
 }
-$labels = ['prepare'=>'Material','read'=>'Läs','watch'=>'Titta','do'=>'Gör','practice'=>'Träna','finish'=>'Färdig'];
+$labels = ['purpose'=>'Syfte','prepare'=>'Material','read'=>'Läs','watch'=>'Titta','do'=>'Gör','practice'=>'Träna','finish'=>'Färdig'];
 $blocks = trailBlocks($document);
 $frontier = $state['position'];
 $completed = $state['finished'];
@@ -104,6 +120,7 @@ foreach ($document['moments'] as $index=>$moment) {
     if ($state['position'] < $position + count($moment['blocks'])) break;
     $position += count($moment['blocks']);
 }
+$isPurpose = !$repeating && $moment['label'] === 'purpose';
 $feedback = $revisiting ? null : $state['feedback'];
 $isQuestion = $block['type'] === 'question';
 $question = $isQuestion ? trailQuestionProjection($block) : null;
@@ -127,7 +144,7 @@ $showNext = trailMayAdvance($document,$block,$state,$repeating);
 $browseNext = $preview && (!$showNext || $repeating);
 $nextLabel = match ($block['type']) {
     'conclusion' => 'Slutför',
-    'video' => $preview ? 'Nästa' : 'Jag har tittat klart',
+    'video' => $preview || $isPurpose ? 'Nästa' : 'Jag har tittat klart',
     'practical' => $preview ? 'Nästa' : 'Jag är klar med uppgiften',
     default => $feedback && !$feedback['correct'] ? 'Fortsätt med frågan olöst' : 'Nästa'
 };
@@ -136,20 +153,25 @@ $workList = $block['type'] === 'checklist' && isset($block['maxVisible']);
 $checked = $state['checks'][$block['id']] ?? [];
 $window = $workList ? trailChecklistWindow($block,$checked) : null;
 $film = $block['type'] === 'video' ? $block : null;
-if (!$film && !$repeating && ($lessonText || in_array($block['type'],['question','checklist','practical','text'],true))) {
+if ($isPurpose) {
+    $content = array_column($moment['blocks'],null,'type');
+    $film = $content['video'] ?? null;
+} elseif (!$film && !$repeating && ($lessonText || in_array($block['type'],['question','checklist','practical','text'],true))) {
     for ($previous = $pageStart - 1; $previous >= max(0,$position-1); $previous--) {
         if ($blocks[$previous]['type'] === 'video') { $film = $blocks[$previous]; break; }
         if ($previous === $position) break;
     }
 }
 $icons = [
+    'purpose'=>'<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 2.8c-.7.3-1 1-1 2.2m0 3h.01"/>',
     'prepare'=>'<path d="M4 7h16v13H4zM8 7V4h8v3M4 12h16"/>',
     'read'=>'<path d="M12 5v15M3 4c4-1 7 0 9 2 2-2 5-3 9-2v15c-4-1-7 0-9 2-2-2-5-3-9-2z"/>',
     'watch'=>'<rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 8 6 4-6 4z"/>',
     'do'=>'<path d="m4 20 4-1L20 7l-4-4L4 15zM13 6l4 4"/>',
-    'practice'=>'<path d="M20 7a9 9 0 1 0 1 8M20 2v5h-5"/>',
+    'practice'=>'<path d="M8 12h8M2 12h2m16 0h2"/><rect x="4" y="7" width="4" height="10" rx="1"/><rect x="16" y="7" width="4" height="10" rx="1"/>',
     'finish'=>'<path d="M5 22V3h14l-3 5 3 5H5"/>',
 ];
+require_once __DIR__.'/../includes/larstig-icons.php';
 $workIcons = [
     'pencil'=>$icons['do'],
     'tools'=>'<path d="m3 20 9-9m-6-6 3-3 4 4-3 3zm9 7 6 6-3 3-6-6m1-6 4-4 4 4-4 4"/>',
@@ -166,10 +188,10 @@ $readText = match ($block['type']) {
     'checklist' => implode('. ',array_column($window['items'] ?? $block['items'],'label')),
     default => $block['body'],
 };
-$renderImage = static function (array $image) use ($escape): void { ?>
+$renderImage = static function (array $image, bool $frame = false) use ($escape, $prose): void { ?>
     <?php if ($image['resource']['kind'] === 'placeholder'): ?><p><?= $escape($image['resource']['note']) ?></p>
-    <?php else: ?><figure class="ls-media"><img src="../api/question-image.php?file=<?= rawurlencode($image['resource']['image']['file']) ?>"
-        alt="<?= $escape($image['alt']) ?>"><?php if (isset($image['caption'])): ?><figcaption><?= $escape($image['caption']) ?></figcaption><?php endif; ?></figure><?php endif; ?>
+    <?php else: ?><figure class="ls-media<?= $frame ? ' ls-media--frame' : '' ?>"><img src="../api/question-image.php?file=<?= rawurlencode($image['resource']['image']['file']) ?>"
+        alt="<?= $escape($image['alt']) ?>"><?php if ($frame || isset($image['caption'])): ?><figcaption><?= $prose($image['caption'] ?? '') ?></figcaption><?php endif; ?></figure><?php endif; ?>
 <?php };
 ?>
 <!doctype html>
@@ -181,7 +203,8 @@ $renderImage = static function (array $image) use ($escape): void { ?>
 <body class="larstig"><main class="ls-shell">
 <header class="ls-header"><h1><?= $escape($document['title']) ?></h1>
 <button type="button" class="ls-listen" id="trail-read" aria-label="Uppläsning" aria-pressed="true"><?= $icon('<path d="M3 9v6h4l5 4V5L7 9z"/><path class="ls-sound-on" d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/><path class="ls-sound-off" d="m16 9 6 6m0-6-6 6"/>') ?></button>
-<?php if ($preview): ?><a href="../admin/larstig.php?id=<?= $id ?>">Till utkastet</a><?php endif; ?></header>
+<?php if ($preview): ?><a class="ls-draft-link" href="../admin/larstig.php?id=<?= $id ?><?= $shareAfterPreview ? '&amp;library=1&amp;share=1#trail-publication' : '' ?>">Till utkastet</a>
+<?php else: ?><a class="ls-home" href="../student/"><?= $icon('<path d="m3 10 9-7 9 7M5 9v12h14V9M10 21v-7h4v7"/>') ?>Hem</a><?php endif; ?></header>
 <?php if ($preview): ?><p>Förhandsgranskning. Du kan hoppa mellan moment och slutföra granskningen vid avslutet.</p><?php endif; ?>
 <ol class="ls-steps" aria-label="Arbetsmoment">
 <?php $start = 0;
@@ -197,7 +220,7 @@ foreach ($document['moments'] as $step=>$entry):
         <?php if ($preview || $start <= $frontier): ?>
         <a class="ls-step-link" href="<?= $escape($stepUrl($start)) ?>" aria-label="<?= $escape($entry['title']) ?>">
         <?php endif; ?>
-        <span class="ls-step-icon" aria-hidden="true"><?= $icon($workIcons[$entry['workIcon'] ?? ''] ?? $icons[$entry['label']]) ?></span>
+        <span class="ls-step-icon" aria-hidden="true"><?= trailCustomIcon($entry['icon'] ?? [],$icon) ?? $icon($workIcons[$entry['workIcon'] ?? ''] ?? $icons[$entry['label']]) ?></span>
         <span><?= $escape($labels[$entry['label']]) ?></span>
         <?php if ($done): ?><span class="ls-step-state" aria-label="Klart">✓</span><?php endif; ?>
         <?php if ($preview || $start <= $frontier): ?></a><?php endif; ?>
@@ -205,14 +228,23 @@ foreach ($document['moments'] as $step=>$entry):
 <?php $start = $end; endforeach; ?>
 </ol>
 <section class="ls-card" aria-labelledby="moment">
-<?php if ($block['type'] !== 'introduction'): ?>
+<?php if ($isPurpose): ?>
+<div class="ls-goal-card ls-purpose-card">
+    <h2 id="moment">Varför lära sig det här?</h2>
+    <?php if ($lessonText || $lessonImage): ?>
+        <div<?= $lessonText && $lessonImage ? ' class="ls-reading"' : '' ?>>
+            <?php if ($lessonText): ?><p><?= $prose($lessonText['body']) ?></p><?php endif; ?>
+            <?php if ($lessonImage) $renderImage($lessonImage); ?>
+        </div>
+    <?php endif; ?>
+<?php elseif ($block['type'] !== 'introduction'): ?>
 <h2 id="moment"><?= $atEnd ? 'Färdig' : ($repeating ? 'Repetition' : $escape($moment['title'])) ?></h2>
 <?php endif; ?>
 <?php if ($film): ?>
     <div class="ls-film" data-film="<?= $escape($film['id']) ?>">
     <h3><?= $escape($film['title']) ?></h3>
-    <p><?= $escape($film['instruction']) ?></p>
-    <?php if (isset($film['description'])): ?><p><?= $escape($film['description']) ?></p><?php endif; ?>
+    <p><?= $prose($film['instruction']) ?></p>
+    <?php if (isset($film['description'])): ?><p><?= $prose($film['description']) ?></p><?php endif; ?>
     <?php if ($film['resource']['kind'] === 'link'):
         $filmUrl = $film['resource']['url'];
         $filmPath = parse_url($filmUrl, PHP_URL_PATH) ?? '';
@@ -244,7 +276,7 @@ foreach ($document['moments'] as $step=>$entry):
             <dialog class="ls-film-dialog" id="trail-film-dialog" aria-labelledby="trail-film-title">
                 <header class="ls-film-dialog-header">
                     <h2 id="trail-film-title"><?= $escape($film['title']) ?></h2>
-                    <form method="dialog"><button type="submit" class="ls-film-close" autofocus>Stäng<span aria-hidden="true"> ×</span></button></form>
+                    <form method="dialog"><button type="submit" class="ls-film-close" aria-label="Stäng" autofocus><span aria-hidden="true">×</span></button></form>
                 </header>
                 <?php if ($directVideo): ?>
                     <video controls playsinline preload="none" src="<?= $escape($filmUrl) ?>"></video>
@@ -259,34 +291,36 @@ foreach ($document['moments'] as $step=>$entry):
     <?php else: ?><p><?= $escape($film['resource']['note']) ?></p><?php endif; ?>
     </div>
 <?php endif; ?>
-<?php if ($block['type'] === 'introduction'): ?>
+<?php if ($isPurpose): ?>
+</div>
+<?php elseif ($block['type'] === 'introduction'): ?>
     <div class="ls-goal-card">
         <h2 id="moment">Lektionsmål</h2>
-        <ul class="ls-goals"><?php foreach ($document['learningGoals'] as $goal): ?><li><?= $escape($goal) ?></li><?php endforeach; ?></ul>
+        <ul class="ls-goals"><?php foreach ($document['learningGoals'] as $goal): ?><li><?= $prose($goal) ?></li><?php endforeach; ?></ul>
     </div>
     <aside class="ls-opening-note" aria-labelledby="opening-note">
         <h3 id="opening-note">Tänk på</h3>
-        <p><?= $escape($block['body']) ?></p>
+        <p><?= $prose($block['body']) ?></p>
     </aside>
 <?php elseif ($block['type'] === 'conclusion'): ?>
-    <p><?= $escape($block['summary']) ?></p><p><strong><?= $escape($block['nextAction']) ?></strong></p>
+    <p><?= $prose($block['summary']) ?></p><p><strong><?= $prose($block['nextAction']) ?></strong></p>
 <?php elseif ($lessonText): ?>
     <div class="<?= $lessonImage && (!$hotspotUsesLessonImage || $revisiting) ? 'ls-reading' : '' ?>">
-        <p><?= $escape($lessonText['body']) ?></p>
+        <p><?= $prose($lessonText['body']) ?></p>
         <?php if ($lessonImage && (!$hotspotUsesLessonImage || $revisiting)) $renderImage($lessonImage); ?>
     </div>
     <?php if ($revisiting && $isQuestion): ?><p><?= $escape($readText) ?></p><?php endif; ?>
 <?php elseif ($block['type'] === 'image'): ?>
-    <?php $renderImage($block); ?>
+    <?php $renderImage($block, frame: true); ?>
 <?php elseif ($block['type'] === 'practical'): ?>
-    <p><?= $escape($block['instruction']) ?></p>
-    <ul><?php foreach ($block['criteria'] as $criterion): ?><li><?= $escape($criterion) ?></li><?php endforeach; ?></ul>
+    <p><?= $prose($block['instruction']) ?></p>
+    <ul><?php foreach ($block['criteria'] as $criterion): ?><li><?= $prose($criterion) ?></li><?php endforeach; ?></ul>
 <?php elseif ($revisiting && $isQuestion): ?>
     <p><?= $escape($readText) ?></p>
 <?php elseif ($revisiting && $block['type'] === 'checklist'): ?>
-    <ul><?php foreach ($window['items'] ?? $block['items'] as $item): ?><li><?= $escape($item['label']) ?></li><?php endforeach; ?></ul>
+    <ul><?php foreach ($window['items'] ?? $block['items'] as $item): ?><li><?= $prose($item['label']) ?></li><?php endforeach; ?></ul>
 <?php elseif (!$isQuestion && !in_array($block['type'],['checklist','video'],true)): ?>
-    <p><?= $escape($block['body']) ?></p>
+    <p><?= $prose($block['body']) ?></p>
 <?php endif; ?>
 <?php if ($revisiting): ?>
 <?php if ($isHotspot && !$hotspotUsesLessonImage): ?>
@@ -301,9 +335,12 @@ foreach ($document['moments'] as $step=>$entry):
 <form method="post" id="trail-form"><?= csrfField() ?>
 <input type="hidden" name="revision" value="<?= $revision ?>">
 <input type="hidden" name="request" value="<?= $request ?>">
-<?php if ($preview): ?><input type="hidden" name="version" value="<?= $version ?>"><?php endif; ?>
+<?php if ($preview): ?>
+<input type="hidden" name="version" value="<?= $version ?>">
+<?php if ($browse !== false): ?><input type="hidden" name="preview_browse" value="<?= $browse ?>"><?php endif; ?>
+<?php endif; ?>
 <input type="hidden" name="choice" value="">
-<input type="hidden" name="support" value="<?= $isQuestion && $lessonText ? '1' : '0' ?>">
+<input type="hidden" name="support" value="<?= $isQuestion && ($lessonText || !empty($state['supportSeen'])) ? '1' : '0' ?>">
 <?php if ($block['type'] === 'checklist'): ?>
     <fieldset id="trail-materials"<?= $workList ? ' class="ls-worklist"' : '' ?>>
 <?php if ($workList): ?>
@@ -320,7 +357,7 @@ foreach ($document['moments'] as $step=>$entry):
         <label><input type="checkbox" name="checked[]" value="<?= $escape($item['id']) ?>"
             <?= $done ? 'checked disabled' : ($pending ? 'disabled' : '') ?>
             >
-            <span><?= $escape($item['label']) ?></span>
+            <span><?= $prose($item['label']) ?></span>
         </label>
     </li>
 <?php endforeach; ?>
@@ -330,7 +367,7 @@ foreach ($document['moments'] as $step=>$entry):
 <details class="ls-extras"><summary><?= $icon('<path d="M5 12h14M12 5v14"/>') ?><span class="ls-visually-hidden">Valfria extrauppgifter</span></summary>
 <?php foreach ($extras as $item): $done = in_array($item['id'],$checked,true); ?>
 <label><input type="checkbox" name="checked[]" value="<?= $escape($item['id']) ?>" <?= $done ? 'checked disabled' : '' ?>>
-<span><?= $escape($item['label']) ?></span></label>
+<span><?= $prose($item['label']) ?></span></label>
 <?php endforeach; ?>
 </details>
 <?php endif; ?>
@@ -339,7 +376,7 @@ foreach ($document['moments'] as $step=>$entry):
     <?php foreach ($block['items'] as $item): ?>
         <label><input type="checkbox" name="checked[]" value="<?= $escape($item['id']) ?>"
             <?= in_array($item['id'],$state['checks'][$block['id']] ?? [],true) ? 'checked' : '' ?>>
-            <?= $escape($item['label']) ?><?= $item['required'] ? '' : ' (valfritt)' ?></label>
+            <?= $prose($item['label']) ?><?= $item['required'] ? '' : ' (valfritt)' ?></label>
     <?php endforeach; ?>
 <?php endif; ?>
     </fieldset>
@@ -348,11 +385,19 @@ foreach ($document['moments'] as $step=>$entry):
 <?php endif; ?>
 <?php if ($isQuestion): ?>
 <?php if ($support !== null): ?>
-<details class="ls-support"><summary>Visa undervisningstexten igen</summary>
-<?php if ($supportImage): ?>
-    <div class="ls-reading"><p><?= $escape($support) ?></p><?php $renderImage($supportImage); ?></div>
-<?php else: ?><p><?= $escape($support) ?></p><?php endif; ?>
-</details>
+<button type="button" class="ls-button ls-support-open" aria-haspopup="dialog" aria-controls="trail-support">Visa stödtext</button>
+<dialog class="ls-support" id="trail-support" aria-labelledby="trail-support-title"
+    <?= !$preview && empty($state['supportSeen']) ? 'data-support-request="'.trailId().'"' : '' ?>>
+    <h3 id="trail-support-title" tabindex="-1" autofocus>Stödtext</h3>
+    <div class="ls-support-content" tabindex="0">
+        <?php if ($supportImage): ?>
+        <div class="ls-reading"><p><?= $prose($support) ?></p><?php $renderImage($supportImage); ?></div>
+        <?php else: ?><p><?= $prose($support) ?></p><?php endif; ?>
+    </div>
+    <div class="ls-support-actions">
+        <button type="button" class="ls-button ls-button--primary ls-support-close">Tillbaka till frågan</button>
+    </div>
+</dialog>
 <?php endif; ?>
 <?php if (!$isHotspot && $question['image'] && $question['image']['file'] !== ($lessonImage['resource']['image']['file'] ?? null)): ?>
 <figure class="ls-media"><img src="../api/question-image.php?file=<?= rawurlencode($question['image']['file']) ?>"
@@ -389,7 +434,7 @@ Du kan välja ett föremål med Enter eller mellanslag och sedan välja plats.</
         <?php endforeach; ?>
     </div>
     <?php if ($hotspotUsesLessonImage && isset($lessonImage['caption'])): ?>
-    <figcaption><?= $escape($lessonImage['caption']) ?></figcaption>
+    <figcaption><?= $prose($lessonImage['caption']) ?></figcaption>
     <?php endif; ?>
 </figure>
 <h3 class="ls-question-prompt" id="trail-hotspot-prompt"><?= $escape($readText) ?></h3>
@@ -407,7 +452,7 @@ Du kan välja ett föremål med Enter eller mellanslag och sedan välja plats.</
     <strong><?= $feedback['correct'] ? 'Rätt svar' : 'Tänk efter' ?></strong>
     <?php if ($usesBoard): ?><p><?= $feedback['right'] ?> av <?= $feedback['total'] ?> <?= $questionType === 'order' ? 'i rätt ordning' : 'rätt placerade' ?>.</p><?php endif; ?>
     <?php if ($isPicture): ?><p><?= $feedback['right'] ?> rätt valda, <?= $feedback['wrong'] ?> fel valda och <?= $feedback['missed'] ?> missade.</p><?php endif; ?>
-    <p><?= $escape($feedback['correct'] ? ($block['correctFeedback'] ?? 'Du kan gå vidare.') :
+    <p><?= $prose($feedback['correct'] ? ($block['correctFeedback'] ?? 'Du kan gå vidare.') :
         ($block['incorrectFeedback'] ?? ($canRetry ? ($isHotspot && !isset($block['supportTextBlockId']) ?
             'Titta på bilden igen och jämför områdena.' : 'Tänk på vad som står i undervisningstexten.') :
             'Du kan fortsätta med frågan markerad som olöst.'))) ?></p>
@@ -431,7 +476,7 @@ Du kan välja ett föremål med Enter eller mellanslag och sedan välja plats.</
 <?php elseif ($preview): ?><p role="status">Förhandsgranskningen är genomförd. Du kan publicera utkastet.</p>
 <?php else: ?><a href="../student/">Mina uppgifter</a><?php endif; ?>
 </section></main>
-<script src="../engine/tts.js"></script>
+<script src="../engine/tts.js?v=<?= filemtime(__DIR__.'/../engine/tts.js') ?>"></script>
 <script src="../engine/hold-speak.js?v=<?= filemtime(__DIR__.'/../engine/hold-speak.js') ?>"></script>
 <?php if ($usesBoard && !$revisiting): ?>
 <script src="../engine/drag-board.js?v=<?= filemtime(__DIR__.'/../engine/drag-board.js') ?>"></script>
