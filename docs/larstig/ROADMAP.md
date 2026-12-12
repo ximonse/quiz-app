@@ -14,4 +14,27 @@ Beställt av Simon 2026-12-09, se [D20 och D21](../DECISIONS.md). Går på tvär
 - **B · Tidsspärr och statistik.** Tidsspärr för lärstig, byggd på quizets `time_lock`. Statistik med snitt och svåraste frågor för alla, per klass, per grupp och per elev, lika för båda typerna.
 - **C · Bryggan.** Flashcards ur en lärstigs frågor. Skapa en lärstig från ett befintligt quiz. En quizbetonad lärstigsmall med ett enda frågemoment.
 
+## Från lärarcoachens genomgång 2026-12-12
+
+Underlag: lärstigen "Stygn, sömmar, sashiko och återbruk", genomgången som lärare och som två syntetiska elever i lokal testmiljö (Chromium, liggande iPad-format). Fysisk iPad och uppläsning är inte kontrollerade.
+
+- **D · Snabba rättningar i elevvyn.**
+  - Radbrytningar i frågetext renderas inte. Numrerade exempel flyter ihop till ett stycke.
+  - Avslutningens nästa handling står kvar efter Slutför och talar om frågor som inte finns. Visa den bara när den gäller, eller låt avslutet peka på något utanför skärmen.
+  - Saknat mellanslag i sorteringens instruktion ("fält.Du"). Sortering kan rättas med oplacerade föremål, som då räknas som fel; säg i stället hur många som återstår.
+- **E · Elevens väg vid fel och repetition.**
+  - Efter ett felsvar är "Fortsätt med frågan olöst" den framhävda knappen och "Försök igen" sekundär. Vänd betoningen.
+  - Repetitionen saknar förklaring. Inled med vad som repeteras och varför. Under stigen erbjuds "Fortsätt olöst" direkt, i repetitionen först efter alla försök; välj ett beteende.
+  - Repetitionen visar samma fråga med samma alternativ, så eleven kan välja det som återstår. På sikt: en annan fråga om samma aspekt (jämför 2.0).
+  - Stegraden bockar av moment med olösta frågor på samma sätt som lösta. Pröva en neutral markering för genomfört men olöst.
+  - Stegradens etiketter: "Läs" för moment med frågor och "Material" för Lektionsmål.
+- **F · Text och fråga på samma sida.** Rutinen förutsätter att lärtext och stöttad fråga visas tillsammans vid nytt innehåll. Appen gör det bara när en bild ingår; annars hamnar texten bakom "Visa stödtext" på nästa sida.
+- **G · Lärarens uppföljning per lärstig.** (Konkretiserar 1.2 och B.)
+  - Översikt per fråga för klassen: andel rätt på första försöket, olösta, vanligaste felsvar.
+  - Per elev och fråga: rätt direkt, rätt efter omförsök, rätt i repetitionen, rätt efter stödtext eller aldrig löst. Dagens lista visar felförsöken men inte utfallet.
+  - Kompakt visning av sorterings- och ordningssvar i stället för upprepad löptext.
+  - Kolumnerna Senaste försöket, Försök och Senast övat är tomma eller "aldrig" för lärstigar, även för en elev som slutfört samma dag.
+- **H · Från granskning till utdelning.** Efter Slutför i förhandsgranskningen saknas en direkt väg till publicering. "Publicera & dela" i sidhuvudet är en ankarlänk som inte syns göra något när sidan inte rullar. Publicering ger inget kvitto utöver bytt statusetikett.
+- **I · Granskningsstöd för innehåll.** Varningar i redigeraren och i `larstig_validate` för mönster som syns i elevflödet men inte fångas av schemat: "Tänk på" som upprepar titeln, rätt svar längst, exempel i en fråga som står ordagrant i lärtexten, begrepp som införs men aldrig används, lektionsmål utan fråga, nästa handling som hänvisar till appens egna knappar.
+
 Inbyggd AI-chatt, automatiserad pedagogisk bedömning, drag-och-släpp-editor och direkt AI-generering genom ett nytt komplext gränssnitt ligger utanför v1 och saknar beslutad etapp. Framtida funktioner kräver ett eget uppdrag.
