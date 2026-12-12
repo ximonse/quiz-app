@@ -62,6 +62,11 @@ async function saveDraft(page, document) {
     await advance(page, 'Spara utkast');
 }
 async function preview(page) {
+    // 6.5: the editor shows the same review warnings; the sample trail has no learning contract.
+    const warnings = page.locator('details.trail-warnings');
+    assert.equal(await warnings.count(),1);
+    await warnings.locator('summary').click();
+    await warnings.getByText('Lärandekontraktet saknas i draftNotes.',{exact:false}).waitFor();
     await page.getByRole('link',{name:'Förhandsgranska utkast'}).click();
     await page.getByRole('heading',{name:'Lektionsmål',level:2}).waitFor();
     assert.equal(await page.getByRole('link',{name:'Hem',exact:true}).count(),0);
@@ -968,7 +973,13 @@ async function preview(page) {
     assert.deepEqual(schema.supported_questions,['fact','glossary','sort','order','image_choice','image_hotspot']);
     assert.equal(schema.schema.properties.schemaVersion.const,1);
     const example = JSON.parse(fs.readFileSync(path.join(fixture.root,'docs/larstig/examples/havarmen.json'),'utf8'));
-    assert.equal((await call('larstig_validate',{document:example})).structuredContent.valid,true);
+    const validated = (await call('larstig_validate',{document:example})).structuredContent;
+    assert.equal(validated.valid,true);
+    // 6.5: review warnings come with validation and never make it invalid.
+    assert.ok(Array.isArray(validated.warnings));
+    const noContract = (await call('larstig_validate',{document:{...example,draftNotes:undefined}})).structuredContent;
+    assert.equal(noContract.valid,true);
+    assert.ok(noContract.warnings.some(warning => warning.code === 'contract_missing'));
     assert.equal(schema.schema.properties.settings.properties.language.enum.join(),'sv,en,uk');
     // Uppläsningsspråket: svenska utan fält, valfritt engelska eller ukrainska, inget annat.
     assert.equal((await call('larstig_validate',{document:{...example,settings:{language:'en'}}})).structuredContent.valid,true);

@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/../config.php';
+require_once __DIR__.'/../includes/larstig-warnings.php';
 require_once __DIR__.'/../includes/teacher-studio.php';
 require_once __DIR__.'/../includes/larstig-import.php';
 require_once __DIR__.'/../includes/classroom-admin.php';
@@ -180,6 +181,15 @@ if ($row && $row['published'] && !$row['archived']) {
         </div>
     </header>
     <p id="trail-editor-status" class="trail-state" role="status" hidden></p>
+    <?php $reviewWarnings = $showEditor && is_array($document) ? trailWarnings($document) : []; ?>
+    <?php if ($reviewWarnings): ?>
+    <!-- Review support (6.5): the same warnings larstig_validate gives the AI. They never block. -->
+    <details class="trail-warnings">
+        <summary>Granskningsstöd · <?= count($reviewWarnings) ?> <?= count($reviewWarnings) === 1 ? 'sak' : 'saker' ?> att titta på</summary>
+        <ul><?php foreach ($reviewWarnings as $warning): ?><li><?= $escape($warning['message']) ?></li><?php endforeach; ?></ul>
+        <p class="trail-state">Varningarna spärrar inte sparning eller publicering.</p>
+    </details>
+    <?php endif; ?>
     <?php if ($publishReceipt && $row['published']): ?>
     <div class="trail-receipt" role="status">
         <h2>Publicerad: version <?= (int)$publishReceipt ?></h2>

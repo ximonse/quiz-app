@@ -18,6 +18,36 @@ Simon har provat en lärstig med en elev vid ett tillfälle. Enligt Simon gick d
 
 ## Verifiering
 
+- **Etapp 6.5 och 6.6, granskningsvarningar och vägen från kontrakt till uppföljning (2026-12-12).**
+  - `trailWarnings()` i `includes/larstig-warnings.php` hittar mönster som schemat godtar men som eleven snubblar på:
+    - kontrakt saknas
+    - inledningen upprepar titeln
+    - inledningen nämner en uppgiftstyp som saknas
+    - rätt svar är tydligt längst
+    - rätt svar upprepar en textfras som felsvaren saknar
+    - frågan återger lärtexten ordagrant
+    - ett begrepp är byggt som ett i texten men lärs aldrig ut
+    - långa alternativ skiljer sig på ett ord
+    - alla frågor i ett moment har samma rätta svar
+    - nästa handling hänvisar till appens knappar
+    - avslutningen talar om repetition när den är avstängd
+  - `larstig_validate`, `larstig_create` och `larstig_update` returnerar varningarna i `warnings`. Redigeraren visar dem under Granskningsstöd. De spärrar aldrig.
+  - Kontraktet läses ur `draftNotes`. Inget eget dolt fält behövdes för 6.5 (D28).
+  - Skillen beskriver hur AI efter lektionen läser utfallet per fråga och föreslår om hypotesen ska märkas belagd eller förkastad.
+
+  Mätt på riktiga och syntetiska lärstigar:
+  - Värmestig B ger varningar för de två inplanterade fel som går att se mekaniskt, P2 (rätt svar längst) och P5 (fryspunkt och kokpunkt). P1, P3 och P4 kräver innehållslig läsning.
+  - Värmestig A ger inga falska varningar, bara saknat kontrakt och "Tryck på Slutför".
+  - Den publicerade sashikostigen ger de fynd coachen gjorde: inledningen som upprepar titeln, exemplet som står ordagrant i lärtexten och "välj Slutför".
+  - Två regler skärptes efter mätningen. Liknande alternativ måste ha minst sex ord, eftersom ombytta par och korta alternativ som "Bara isbiten" är avsiktliga. Ord som inte lärs ut gäller bara begrepp som är byggda som ett i texten.
+
+  Verifierat:
+  - Nya `tests/larstig-warnings.test.php` passerade, 15 kontroller.
+  - `node tests/browser/larstig.js` passerade. Det kontrollerar `warnings` i `larstig_validate` och panelen i redigeraren.
+  - Övriga sviter passerade.
+
+  Återstår (6.6): ett verkligt elevprov där hypotesen märks som belagd eller förkastad.
+
 - **Etapp 6.3, repetition, stegrad och sidindelning (2026-12-12).**
   - Repetitionen inleds på varje sida med vad som repeteras och varför, och anger hur många frågor som är kvar.
   - Ett moment som eleven passerat med en olöst fråga får en neutral markering (○, "Genomfört, med olöst fråga") i stället för ✓. Det blir ✓ när frågan löses i repetitionen.
