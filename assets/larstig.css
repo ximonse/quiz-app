@@ -35,6 +35,9 @@
 .larstig .ls-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 16px; }
 .larstig h1, .larstig h2, .larstig h3 { margin: 0 0 12px; line-height: 1.25; letter-spacing: -.02em; font-weight: 500; }
 .larstig #moment, .larstig .ls-question-prompt { font-family: Georgia, "Times New Roman", serif; }
+/* Authored line breaks in question text (numbered examples) stay visible. */
+.larstig .ls-question-prompt { white-space: pre-line; }
+.larstig .ls-sort-status:empty { display: none; }
 .larstig #moment { font-size: clamp(1.8rem, 3.8vw, 2.45rem); }
 .larstig p { margin: 0 0 12px; max-width: 68ch; }
 .larstig :is(p, .ls-card li, .ls-card figcaption, #trail-materials label) { white-space: pre-line; }
@@ -48,6 +51,9 @@
 .larstig .ls-step[aria-current='step'] .ls-step-icon { background: var(--ls-step-active); color: var(--ls-step-ink); }
 .larstig .ls-step[data-state='done']:not([aria-current]) .ls-step-icon { background: var(--ls-success); color: #fff; }
 .larstig .ls-step-state { margin-inline-start: .2em; color: var(--ls-success); }
+/* Passed with an unsolved question (D28): neutral, neither done nor pending. */
+.larstig .ls-step[data-state='open']:not([aria-current]) .ls-step-icon { background: #e7e3da; color: #57534e; }
+.larstig .ls-step-state--open { color: #57534e; }
 .larstig .ls-button, .larstig #trail-choice button {
     min-height: 44px;
     padding: 9px 16px;
@@ -562,3 +568,6 @@ html:has(.ls-film-dialog[open], .ls-support[open]) { overflow: hidden; }
 .pupil-home .past-work > p { margin: 2px 0 10px; }
 .pupil-home .past-list { margin-bottom: 4px; }
 .pupil-home .past-list .assignment { background: var(--ls-subtle); }
+
+/* Repetition intro (6.3): says what is repeated and why. */
+.larstig .ls-review-intro { background: var(--ls-subtle); border-radius: 8px; padding: .55rem .8rem; margin: 0 0 .8rem; }

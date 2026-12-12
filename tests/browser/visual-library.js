@@ -152,7 +152,7 @@ async function pupil(browser,code,url) {
         assert.equal(await page.locator('.ls-step-icon img').count(),1);
         await page.getByRole('link',{name:'Avsluta',exact:true}).click();
         await submit(page,'Slutför');
-        await page.getByRole('link',{name:'Till utkastet'}).click();
+        await page.getByRole('link',{name:'Till utkastet',exact:true}).click();
         await submit(page,'Publicera och välj mottagare');
         const share=page.getByRole('dialog',{name:'Vattnets väg'});
         await share.waitFor();

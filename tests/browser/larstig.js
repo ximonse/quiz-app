@@ -62,6 +62,11 @@ async function saveDraft(page, document) {
     await advance(page, 'Spara utkast');
 }
 async function preview(page) {
+    // 6.5: the editor shows the same review warnings; the sample trail has no learning contract.
+    const warnings = page.locator('details.trail-warnings');
+    assert.equal(await warnings.count(),1);
+    await warnings.locator('summary').click();
+    await warnings.getByText('Lärandekontraktet saknas i draftNotes.',{exact:false}).waitFor();
     await page.getByRole('link',{name:'Förhandsgranska utkast'}).click();
     await page.getByRole('heading',{name:'Lektionsmål',level:2}).waitFor();
     assert.equal(await page.getByRole('link',{name:'Hem',exact:true}).count(),0);
@@ -79,12 +84,11 @@ async function preview(page) {
     await page.screenshot({path:shot('larstig-oppning-ipad.png')});
     await page.setViewportSize(viewport);
     await advance(page);
-    await advance(page);
     await advance(page, 'Den längre');
     await advance(page);
     await advance(page, 'Slutför');
-    await page.getByText('Förhandsgranskningen är genomförd.', {exact: false}).waitFor();
-    await page.getByRole('link',{name:'Till utkastet'}).click();
+    await page.getByText('Granskningen är registrerad.', {exact: false}).waitFor();
+    await page.getByRole('link',{name:'Till utkastet',exact:true}).click();
 }
 (async () => {
     const pinHash = php(['-r', 'echo password_hash("4321",PASSWORD_DEFAULT);']);
@@ -342,8 +346,12 @@ async function preview(page) {
     await saveDraft(teacher, Object.fromEntries(Object.entries(sample).reverse()));
     assert.equal(await revisionField.inputValue(), reviewedRevision);
     await advance(teacher, 'Publicera granskad version');
-    await teacher.getByRole('link',{name:'Elevlänk'}).waitFor();
+    await teacher.getByRole('link',{name:'Elevlänk'}).first().waitFor();
     assert.equal(await teacher.locator('.studio-trail-head [data-state]').innerText(),'Publicerad');
+    // 6.2: publishing gives a receipt with the version and the way on to sharing.
+    const receipt = teacher.locator('.trail-receipt');
+    await receipt.getByRole('heading',{name:'Publicerad: version 1'}).waitFor();
+    assert.equal(await receipt.getByRole('link',{name:'Dela nu'}).count(),1);
     const assignPanel = teacher.getByRole('region',{name:'Dela ut lärstigen'});
     const classChoice = assignPanel.getByLabel('Klass');
     assert.equal(await classChoice.getByRole('option',{name:'Testklass · 0 elever'}).isDisabled(), true);
@@ -411,7 +419,6 @@ async function preview(page) {
     await card.getByRole('link',{name:'Börja',exact:true}).click();
     assert.equal(new URL(first.url()).searchParams.get('id'),id);
     await advance(first);
-    await advance(first);
     await first.getByRole('button',{name:'Den kortare'}).waitFor();
     const home = first.getByRole('link',{name:'Hem',exact:true});
     const homeTarget = await home.boundingBox();
@@ -438,16 +445,13 @@ async function preview(page) {
     assert.equal(await steps.getByRole('link',{name:'Avsluta'}).count(),0);
     await steps.getByRole('link',{name:'Förbered dig'}).click();
     await first.getByRole('link',{name:'Nästa',exact:true}).click();
+    // D28: the text and the question that refers to it share a page, even without an image.
     await first.getByText('Samma last kan lyftas med mindre kraft när kraftarmen är längre.').waitFor();
-    await first.getByRole('link',{name:'Nästa',exact:true}).click();
     await first.getByRole('button',{name:'Den kortare'}).waitFor();
+    assert.equal(await first.getByRole('button',{name:'Visa stödtext'}).count(),0);
+    assert.equal(await first.locator('input[name=support]').inputValue(),'1');
     assert.equal(await first.locator('.ls-step[aria-current="step"] svg circle').count(),2);
     assert.equal(await first.locator('#trail-question').textContent().then(JSON.parse).then(x => 'correctId' in x), false);
-    await first.getByRole('button',{name:'Visa stödtext'}).click();
-    const firstSupport = first.getByRole('dialog',{name:'Stödtext'});
-    await firstSupport.getByText(sample.moments[1].blocks[0].body).waitFor();
-    await firstSupport.getByRole('button',{name:'Tillbaka till frågan'}).click();
-    await firstSupport.waitFor({state:'hidden'});
     await first.screenshot({path:shot('larstig-first-question.png'),fullPage:true});
     await first.setViewportSize({width:1024,height:768});
     const back = await first.getByRole('link',{name:'Tillbaka'}).boundingBox();
@@ -519,10 +523,11 @@ async function preview(page) {
     await teacher.screenshot({path:shot('larstig-teacher-browse.png'),fullPage:true});
     await teacher.getByRole('link',{name:'Nästa utan att svara'}).click();
     await advance(teacher, 'Slutför');
-    await teacher.getByText('Förhandsgranskningen är genomförd.', {exact: false}).waitFor();
-    await teacher.getByRole('link',{name:'Till utkastet'}).click();
+    await teacher.getByText('Granskningen är registrerad.', {exact: false}).waitFor();
+    await teacher.getByRole('link',{name:'Till utkastet',exact:true}).click();
     assert.equal(rows().attempts.length, 1);
     await advance(teacher, 'Publicera granskad version');
+    await teacher.locator('.trail-receipt').getByRole('heading',{name:'Publicerad: version 2'}).waitFor();
     const second = await browser.newPage();
     await login(second, 'Röd Ek Vind', id);
     await second.getByRole('heading', {name:'Hävarm – ny version'}).waitFor();
@@ -533,8 +538,11 @@ async function preview(page) {
         await advance(resumed, 'Den kortare');
     }
     await advance(resumed, 'Fortsätt med frågan olöst');
+    await resumed.getByText('Visa din ritning.').waitFor();
     await advance(resumed, 'Slutför');
     await resumed.getByRole('heading',{name:'Färdig'}).waitFor();
+    // The conclusion's next action points forward, so it is not repeated once the trail is finished.
+    assert.equal(await resumed.getByText('Visa din ritning.').count(),0);
     const saved = rows();
     assert.equal(saved.attempts.length, 3);
     assert.deepEqual(saved.attempts.map(row => row.number), [1,2,3]);
@@ -566,7 +574,29 @@ async function preview(page) {
     assert.equal(await pupilQuiz.isVisible(),true);
     const followupPage = await teacher.context().newPage();
     await followupPage.goto(new URL(followup,teacher.url()).href);
-    await followupPage.getByRole('row').filter({hasText:'one'}).getByText('Klart',{exact:true}).waitFor();
+    const pupilRow = followupPage.getByRole('row').filter({hasText:'one'});
+    await pupilRow.getByText('Klart',{exact:true}).waitFor();
+    // 6.2: the trail's own columns are filled, not "—".
+    const cells = await pupilRow.locator('td').allInnerTexts();
+    assert.equal(cells[2],'0 av 1 lösta · 1 olösta');
+    assert.equal(cells[3],'3 svar');
+    assert.match(cells[4],/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
+    // 6.4: per question and pupil × question. Pupil "one" answered wrong three times and moved on.
+    await followupPage.getByRole('navigation',{name:'Visning'}).getByRole('link',{name:'Frågor'}).click();
+    const questionRow = followupPage.locator('table.trail-report tbody tr').first();
+    assert.deepEqual((await questionRow.locator('td').allInnerTexts()).slice(1,4).map(text=>text.trim()),['0 av 1','0','1']);
+    await questionRow.locator('summary').click();
+    await questionRow.getByText('Olöst: one').waitFor();
+    await followupPage.screenshot({path:shot('larstig-followup-questions.png'),fullPage:true});
+    await followupPage.getByRole('link',{name:'Elev × fråga'}).click();
+    const matrixRow = followupPage.locator('table.trail-report-matrix tbody tr').filter({hasText:'one'});
+    assert.equal(await matrixRow.locator('td.o-unresolved').count(),1);
+    await followupPage.screenshot({path:shot('larstig-followup-matrix.png'),fullPage:true});
+    await followupPage.getByRole('link',{name:'Elever',exact:true}).click();
+    await followupPage.getByRole('row').filter({hasText:'one'}).getByText('3 svar').waitFor();
+    // The class overview's "Senast övat" counts the trail too.
+    await followupPage.goto(fixture.base + '/admin/followup.php?target=classes:class');
+    assert.match((await followupPage.getByRole('row').filter({hasText:'one'}).locator('td').allInnerTexts())[2],/^\d{4}-\d{2}-\d{2}$/);
     await followupPage.close();
 
     const other = await browser.newPage();
@@ -697,6 +727,12 @@ async function preview(page) {
         assert.equal(await page.getByRole('button',{name:'Visa stödtext'}).count(),0);
         await page.locator('input[name=support][value="1"]').waitFor({state:'attached'});
         await advance(page,'Den kortare');
+        // D28: continuing unsolved is offered only after the third wrong answer.
+        for (let wrong = 1; wrong < 3; wrong++) {
+            assert.equal(await page.getByRole('button',{name:'Fortsätt med frågan olöst'}).count(),0);
+            await advance(page,'Försök igen');
+            await advance(page,'Den kortare');
+        }
         await advance(page,'Fortsätt med frågan olöst');
         const openFilm = page.getByRole('button',{name:'Visa filmen'});
         const filmDialog = page.getByRole('dialog',{name:'Kraftarmen'});
@@ -739,6 +775,14 @@ async function preview(page) {
         await advance(page,previewing ? 'Nästa' : 'Jag är klar med uppgiften');
         await page.getByRole('heading',{name:'Repetition',exact:true}).waitFor();
         assert.equal(await page.locator('[aria-current=step]').textContent().then(x=>x.includes('Repetera')),true);
+        // 6.3: the repetition says what is repeated and why, and the passed moment with the
+        // unsolved question is marked neutrally rather than with ✓.
+        assert.match(await page.locator('.ls-review-intro').innerText(),/frågorna du inte löste.*En fråga kvar\./s);
+        if (!previewing) {
+            const openStep = page.locator('.ls-step[data-state="open"]');
+            assert.equal(await openStep.count(),1);
+            assert.equal(await openStep.getByLabel('Genomfört, med olöst fråga').count(),1);
+        }
         const openSupport = page.getByRole('button',{name:'Visa stödtext'});
         const support = page.getByRole('dialog',{name:'Stödtext'});
         const closeSupport = support.getByRole('button',{name:'Tillbaka till frågan'});
@@ -803,7 +847,7 @@ async function preview(page) {
     await teacher.getByRole('button',{name:'Den kortare'}).waitFor();
     await teacher.getByRole('link',{name:'Förbered dig',exact:true}).click();
     await runActivities(teacher);
-    await teacher.getByRole('link',{name:'Till utkastet'}).click();
+    await teacher.getByRole('link',{name:'Till utkastet',exact:true}).click();
     await advance(teacher,'Publicera granskad version');
     await resumed.goto(fixture.base + '/play/larstig.php?id=' + extendedId);
     await runActivities(resumed,true);
@@ -811,11 +855,14 @@ async function preview(page) {
         $q=$db->prepare("SELECT number,phase,support FROM trail_attempts WHERE trail=? ORDER BY number");
         $q->execute([$argv[2]]); echo json_encode($q->fetchAll(PDO::FETCH_ASSOC));`,original,extendedId]);
     assert.deepEqual(JSON.parse(attempts),[
+        // D28: three wrong answers in the trail before continuing unsolved, then four in the repetition.
         {number:1,phase:'work',support:1},
-        {number:2,phase:'review',support:1},
-        {number:3,phase:'review',support:1},
+        {number:2,phase:'work',support:1},
+        {number:3,phase:'work',support:1},
         {number:4,phase:'review',support:1},
-        {number:5,phase:'review',support:1}
+        {number:5,phase:'review',support:1},
+        {number:6,phase:'review',support:1},
+        {number:7,phase:'review',support:1}
     ]);
     const legacyPupil = await browser.newPage({viewport:{width:390,height:844}});
     await login(legacyPupil, 'Grön Ek Vind', extendedId);
@@ -880,7 +927,6 @@ async function preview(page) {
     assert.equal(await results.locator('details').count(),0);
     assert.equal(await results.getByText(extended.title).count(),0);
     await advance(second);
-    await advance(second);
     await advance(second,'Den längre');
     await resultsPage.reload();
     await results.getByText('Inga felsvar.',{exact:true}).waitFor();
@@ -927,7 +973,13 @@ async function preview(page) {
     assert.deepEqual(schema.supported_questions,['fact','glossary','sort','order','image_choice','image_hotspot']);
     assert.equal(schema.schema.properties.schemaVersion.const,1);
     const example = JSON.parse(fs.readFileSync(path.join(fixture.root,'docs/larstig/examples/havarmen.json'),'utf8'));
-    assert.equal((await call('larstig_validate',{document:example})).structuredContent.valid,true);
+    const validated = (await call('larstig_validate',{document:example})).structuredContent;
+    assert.equal(validated.valid,true);
+    // 6.5: review warnings come with validation and never make it invalid.
+    assert.ok(Array.isArray(validated.warnings));
+    const noContract = (await call('larstig_validate',{document:{...example,draftNotes:undefined}})).structuredContent;
+    assert.equal(noContract.valid,true);
+    assert.ok(noContract.warnings.some(warning => warning.code === 'contract_missing'));
     assert.equal(schema.schema.properties.settings.properties.language.enum.join(),'sv,en,uk');
     // Uppläsningsspråket: svenska utan fält, valfritt engelska eller ukrainska, inget annat.
     assert.equal((await call('larstig_validate',{document:{...example,settings:{language:'en'}}})).structuredContent.valid,true);
@@ -1008,6 +1060,9 @@ async function preview(page) {
             resource:{kind:'link',url:'https://example.invalid/synthetic-movie.mp4'}},
         question('sort','sort',{question:'Sortera delarna.',fields:[{id:'pivot',title:'Stödpunkt',text:'Där hävarmen vilar.'}],
             objects:[{id:'wheel',text:'Hjulaxeln',field:'pivot'},{id:'grip',text:'Handtag',field:null}]}),
+        question('sortall','sort',{question:'Sortera alla delarna.',fields:[{id:'pivot',title:'Stödpunkt',text:'Där hävarmen vilar.'},
+            {id:'load',title:'Last',text:'Det som lyfts.'}],
+            objects:[{id:'axle',text:'Axeln',field:'pivot'},{id:'stone',text:'Stenen',field:'load'}]}),
         question('order','order',{question:'Lägg dem i ordning.',objects:[{id:'start',text:'Först'},{id:'end',text:'Sist'}]}),
         question('pictures','image_choice',{question:'Välj bilden som stämmer.',choices:[
             {id:'a',image:{file:image,alt:'Stödpunkten'},correct:true},
@@ -1171,6 +1226,10 @@ async function preview(page) {
     await holdText(teacher.getByRole('heading',{name:'Stödpunkt',exact:true}));
     assert.deepEqual(await teacher.evaluate(() => window.spoken),['Sortera delarna.','Hjulaxeln','Stödpunkt']);
     assert.equal(await teacher.getByRole('button',{name:'Hjulaxeln'}).getAttribute('aria-pressed'),'false');
+    // One object belongs outside every field, so an unfinished board is graded rather than counted.
+    assert.equal(JSON.parse(await teacher.locator('#trail-question').textContent()).placeAll,false);
+    // Authored line breaks in a question (numbered examples) stay visible.
+    assert.equal(await teacher.locator('.ls-question-prompt').evaluate(node => getComputedStyle(node).whiteSpace),'pre-line');
     const check = teacher.getByRole('button',{name:'Kontrollera svaret'});
     await check.scrollIntoViewIfNeeded();
     const beforeAnswer = await teacher.evaluate(() => scrollY);
@@ -1182,6 +1241,22 @@ async function preview(page) {
     await advance(teacher,'Försök igen');
     await teacher.getByRole('button',{name:'Hjulaxeln'}).press('Enter');
     await teacher.locator('[data-field=pivot]').press('Enter');
+    await advance(teacher,'Kontrollera svaret');
+    await teacher.getByText('2 av 2 rätt placerade.').waitFor();
+    await advance(teacher);
+    // Every object belongs in a field: an unfinished board is counted, not graded.
+    assert.equal(JSON.parse(await teacher.locator('#trail-question').textContent()).placeAll,true);
+    const sortStatus = teacher.locator('#trail-sort-status');
+    assert.equal(await sortStatus.isVisible(),false);
+    await teacher.getByRole('button',{name:'Kontrollera svaret'}).click();
+    await sortStatus.getByText('2 föremål ligger kvar. Flytta dem till fälten.').waitFor();
+    await teacher.getByRole('button',{name:'Axeln'}).press('Enter');
+    await teacher.locator('[data-field=pivot]').press('Enter');
+    await teacher.getByRole('button',{name:'Kontrollera svaret'}).click();
+    await sortStatus.getByText('Ett föremål ligger kvar. Flytta det till ett fält.').waitFor();
+    assert.equal(await teacher.locator('#trail-feedback').count(),0);
+    await teacher.getByRole('button',{name:'Stenen'}).press('Enter');
+    await teacher.locator('[data-field=load]').press('Enter');
     await advance(teacher,'Kontrollera svaret');
     await teacher.getByText('2 av 2 rätt placerade.').waitFor();
     await advance(teacher);
@@ -1211,8 +1286,8 @@ async function preview(page) {
     await teacher.getByText('Rätt svar',{exact:true}).waitFor();
     await advance(teacher);
     await advance(teacher,'Slutför');
-    await teacher.getByText('Förhandsgranskningen är genomförd.',{exact:false}).waitFor();
-    await teacher.getByRole('link',{name:'Till utkastet'}).click();
+    await teacher.getByText('Granskningen är registrerad.',{exact:false}).waitFor();
+    await teacher.getByRole('link',{name:'Till utkastet',exact:true}).click();
     await teacher.getByRole('region',{name:'Redigera utkast'}).waitFor();
     assert.equal(await teacher.getByLabel('Lärstig som JSON').isVisible(),false);
     const editor = teacher.locator('#trail-fields');
@@ -1242,7 +1317,7 @@ async function preview(page) {
     await teacher.setViewportSize({width:390,height:540});
     await editor.getByLabel('Fråga',{exact:true}).nth(0).fill('Hur får växten energi?');
     await editor.getByLabel('Rätt svar',{exact:true}).first().fill('Från ljus');
-    await editor.getByLabel('Kategorinamn').fill('Axel');
+    await editor.getByLabel('Kategorinamn').first().fill('Axel');
     await editor.getByRole('group',{name:'Position 1'}).getByRole('button',{name:'Flytta ned'}).click();
     const images = editor.getByRole('group',{name:/Svarsalternativ/});
     await images.nth(1).getByLabel('Rätt alternativ').check();
@@ -1277,8 +1352,8 @@ async function preview(page) {
     assert.deepEqual(changed.learningGoals,['Följ kraften genom hävarmen.']);
     assert.equal(changed.moments[1].blocks[0].source.item.description,'Från ljus');
     assert.equal(changed.moments[1].blocks[2].source.item.fields[0].title,'Axel');
-    assert.deepEqual(changed.moments[1].blocks[3].source.item.objects.map(o=>o.id),['end','start']);
-    assert.deepEqual(changed.moments[1].blocks[4].source.item.choices.map(c=>c.correct),[false,true]);
+    assert.deepEqual(changed.moments[1].blocks[4].source.item.objects.map(o=>o.id),['end','start']);
+    assert.deepEqual(changed.moments[1].blocks[5].source.item.choices.map(c=>c.correct),[false,true]);
     assert.equal(changed.moments.length,4);
     assert.equal(changed.moments[2].title,'Extra övning');
     assert.equal(changed.moments[2].blocks.length,2);
@@ -1410,7 +1485,7 @@ async function preview(page) {
     assert.equal(await purposePage.locator('.ls-film').count(),0);
     await purposePage.getByRole('link',{name:'Tillbaka'}).click();
     await purposeCard.waitFor();
-    await purposePage.getByRole('link',{name:'Till utkastet'}).click();
+    await purposePage.getByRole('link',{name:'Till utkastet',exact:true}).click();
 
     // A media-only page also advances in a single step and keeps the optional page removable.
     const filmOnly = storedPurpose.moments[0].blocks[2];
@@ -1420,7 +1495,7 @@ async function preview(page) {
     await purposeCard.getByRole('button',{name:'Visa filmen'}).waitFor();
     await advance(purposePage);
     await purposePage.getByRole('heading',{name:'Lektionsmål'}).waitFor();
-    await purposePage.getByRole('link',{name:'Till utkastet'}).click();
+    await purposePage.getByRole('link',{name:'Till utkastet',exact:true}).click();
     await purposePage.locator('.trail-order').getByRole('button',{name:/Syfte/}).click();
     purposePage.once('dialog', dialog=>dialog.accept());
     await purposePage.getByRole('button',{name:'Ta bort syftessidan'}).click();
@@ -1440,13 +1515,13 @@ async function preview(page) {
             $blocks=trailBlocks(json_decode($row["document"],true));
             $options=trailOptions($blocks[2]);
             $correct=array_search("Den längre",$options,true);
+            // The text and its question share one page (D28), so the answer comes right after the opening.
             trailProgress($db,$id,$student,0,trailId(),"next","");
-            trailProgress($db,$id,$student,1,trailId(),"next","");
             $request=trailId();
-            trailProgress($db,$id,$student,2,$request,"answer",$correct);
-            trailProgress($db,$id,$student,2,$request,"answer",$correct);
+            trailProgress($db,$id,$student,1,$request,"answer",$correct);
+            trailProgress($db,$id,$student,1,$request,"answer",$correct);
+            trailProgress($db,$id,$student,2,trailId(),"next","");
             trailProgress($db,$id,$student,3,trailId(),"next","");
-            trailProgress($db,$id,$student,4,trailId(),"next","");
             $elapsed[]=(hrtime(true)-$started)/1e6;
         }
         echo json_encode($elapsed);

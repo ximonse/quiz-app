@@ -6,7 +6,7 @@
 
 - **Lärarflöde.** När Lärstig är aktiverat samlar **Innehåll** quiz och lärstigar, med sökning och filter. Läraren kan importera JSON eller skapa och redigera ett utkast, ordna moment, välja ikoner, ändra frågor och förhandsgranska den sparade revisionen. I förhandsgranskningen kan läraren bläddra fritt, prova interaktionerna och registrera granskningen med **Slutför** vid avslutet. Därefter kan läraren publicera revisionen och dela ut den till klass eller enskild elev. Delningsdialogen erbjuder även elevlänk och QR.
 - **Elevflöde.** Inloggade mottagare öppnar lärstigen från **Mina uppgifter**. En startad session fortsätter på samma innehållsversion. Avpublicering stoppar nya starter och bevarar redan startade sessioner. Arkivering är numera bara lärarens hylla: lärstigen lämnar Innehåll men eleven når den under **Tidigare uppgifter**. En avslutad utdelning hamnar på samma ställe (D22). Uppföljningen visar elevens status per lärstig. Samma elevs progress är gemensam för flera utdelningar av samma lärstig.
-- **Innehåll och frågor.** Inledningen visar **Lektionsmål** och vid behov **Tänk på**. Text och bild intill varandra i samma moment visas tillsammans. En direkt efterföljande fråga som hänvisar till texten visas under dem. Filmknappen öppnar ett videolager för stödda källor, bland annat vanliga Google Drive-delningslänkar. En länk öppnar också filmen i ny flik. Arbetssteg öppnas i ordning. Normalt visas tre punkter samtidigt, med en konfigurerbar gräns mellan en och fem.
+- **Innehåll och frågor.** Inledningen visar **Lektionsmål** och vid behov **Tänk på**. Text och bild intill varandra i samma moment visas tillsammans. En direkt efterföljande fråga som hänvisar till texten visas under dem, även när det inte finns någon bild (D28). Filmknappen öppnar ett videolager för stödda källor, bland annat vanliga Google Drive-delningslänkar. En länk öppnar också filmen i ny flik. Arbetssteg öppnas i ordning. Normalt visas tre punkter samtidigt, med en konfigurerbar gräns mellan en och fem.
 - **Rättning och uppläsning.** Elever kan svara på Quiz fem frågetyper och Lärstigs **Peka ut på bilden**. Servern rättar svaren. Direkta omförsök och slutrepetition använder samma sparade session. Högtalaren växlar uppläsningen av eller på. När uppläsningen är på begär Lärstig uppläsning efter 800 ms medan fingret är kvar. En vanlig tryckgest kan behövas för att aktivera webbläsarens talsyntes. Fingersläpp kan aktivera talsyntesen inför ett senare långtryck.
 - **MCP.** En avgränsad Lärstig-nyckel kan läsa schema och innehåll samt, med skrivrättighet, spara utkast och ladda upp lärarägda bilder. En separat nyckel med **Läraråtkomst** och skrivrättighet kan publicera en granskad revision, avpublicera, arkivera, återställa och dela ut en publicerad lärstig till en klass. Granskningen hör till aktuell revision och lagras utan elevdata. [Författarguide](AUTHORING_GUIDE.md) · [AI-guide](../ai-connection.md)
 
@@ -17,6 +17,113 @@ Simon har provat en lärstig med en elev vid ett tillfälle. Enligt Simon gick d
 **2026-12-12.** En genomgång som lärarcoach av tre AI-författade lärstigar (sashiko, värme s. 71 och blockmodellen) bekräftade att problemet ligger i utformningen: mål som inte prövas, frågor som går att lösa utan det avgörande, felsvar som är sanna och standardtexter som inte stämmer med stigen. Fynden i elev- och lärarvyn ligger i [roadmapen](ROADMAP.md#från-lärarcoachens-genomgång-2026-12-12). För författandet finns nu ett lärandekontrakt och en kall läsare (D27). Den är provad i ett blindtest på syntetiska versioner av värmestigen, men ännu inte på en ny lärstig från början till slut.
 
 ## Verifiering
+
+- **Etapp 6.5 och 6.6, granskningsvarningar och vägen från kontrakt till uppföljning (2026-12-12).**
+  - `trailWarnings()` i `includes/larstig-warnings.php` hittar mönster som schemat godtar men som eleven snubblar på:
+    - kontrakt saknas
+    - inledningen upprepar titeln
+    - inledningen nämner en uppgiftstyp som saknas
+    - rätt svar är tydligt längst
+    - rätt svar upprepar en textfras som felsvaren saknar
+    - frågan återger lärtexten ordagrant
+    - ett begrepp är byggt som ett i texten men lärs aldrig ut
+    - långa alternativ skiljer sig på ett ord
+    - alla frågor i ett moment har samma rätta svar
+    - nästa handling hänvisar till appens knappar
+    - avslutningen talar om repetition när den är avstängd
+  - `larstig_validate`, `larstig_create` och `larstig_update` returnerar varningarna i `warnings`. Redigeraren visar dem under Granskningsstöd. De spärrar aldrig.
+  - Kontraktet läses ur `draftNotes`. Inget eget dolt fält behövdes för 6.5 (D28).
+  - Skillen beskriver hur AI efter lektionen läser utfallet per fråga och föreslår om hypotesen ska märkas belagd eller förkastad.
+
+  Mätt på riktiga och syntetiska lärstigar:
+  - Värmestig B ger varningar för de två inplanterade fel som går att se mekaniskt, P2 (rätt svar längst) och P5 (fryspunkt och kokpunkt). P1, P3 och P4 kräver innehållslig läsning.
+  - Värmestig A ger inga falska varningar, bara saknat kontrakt och "Tryck på Slutför".
+  - Den publicerade sashikostigen ger de fynd coachen gjorde: inledningen som upprepar titeln, exemplet som står ordagrant i lärtexten och "välj Slutför".
+  - Två regler skärptes efter mätningen. Liknande alternativ måste ha minst sex ord, eftersom ombytta par och korta alternativ som "Bara isbiten" är avsiktliga. Ord som inte lärs ut gäller bara begrepp som är byggda som ett i texten.
+
+  Verifierat:
+  - Nya `tests/larstig-warnings.test.php` passerade, 15 kontroller.
+  - `node tests/browser/larstig.js` passerade. Det kontrollerar `warnings` i `larstig_validate` och panelen i redigeraren.
+  - Övriga sviter passerade.
+
+  Återstår (6.6): ett verkligt elevprov där hypotesen märks som belagd eller förkastad.
+
+- **Etapp 6.3, repetition, stegrad och sidindelning (2026-12-12).**
+  - Repetitionen inleds på varje sida med vad som repeteras och varför, och anger hur många frågor som är kvar.
+  - Ett moment som eleven passerat med en olöst fråga får en neutral markering (○, "Genomfört, med olöst fråga") i stället för ✓. Det blir ✓ när frågan löses i repetitionen.
+  - En fråga med `supportTextBlockId` direkt efter sin text delar sida med texten även utan bild (D28).
+  - Följd i 6.4: "efter stödtext" räknas bara när eleven öppnade stödtexten efter ett första försök utan den. En text på samma sida ger alltså "efter omförsök".
+
+  Verifierat:
+  - `node tests/browser/larstig.js` passerade. Text och fråga på samma sida, ingen Visa stödtext, inledningen och den neutrala markeringen kontrolleras.
+  - Belastningsprovet passerade med ett skrivsteg mindre per elev.
+  - Hotspot-, biblioteks- och `npm test`-proven passerade.
+  - `tests/larstig-report.test.php` passerade, 50 kontroller.
+
+  Återstår: att text och fråga ryms i liggande läge på fysisk iPad.
+
+- **Etapp 6.4, uppföljning per fråga (2026-12-12).** En lärstigsutdelning i Uppföljning har nu flikarna **Elever**, **Frågor** och **Elev × fråga**.
+  - **Elever** är fortfarande förvalt.
+  - **Frågor** visar per fråga:
+    - rätt direkt av dem som nått frågan, med stapel
+    - löst senare
+    - olöst
+    - vanligaste felsvaret
+
+    Frågorna sorteras med lägst andel rätt direkt först. Utfällt syns hur det rätta svaret nåddes, varje felsvar med antal svar och elever, samt namnen på dem som är olösta eller löste frågan efter stödtext.
+  - **Elev × fråga** visar ett tecken per elev och fråga: rätt direkt, efter omförsök, i repetitionen, efter stödtext, olöst, pågår eller inte nådd. Under matrisen står frågorna i klartext, eftersom en surfplatta inte visar verktygstips.
+  - Hur utfallet avgörs:
+    - Elevens första rätta svar avgör utfallet. Repetition väger tyngre än stödtext, och stödtext väger tyngre än omförsök.
+    - En fråga utan rätt svar räknas som olöst först när eleven har gått vidare. Annars visas den som pågående.
+    - Felsvaren märks enligt den version eleven arbetade i.
+  - Data-nyckelns `analytics_assignment_progress` ger samma tal per fråga för lärstigar, utan elev-ID och namn.
+
+  Verifierat:
+  - Nya `tests/larstig-report.test.php` passerade med pdo_sqlite, 48 kontroller. Fem syntetiska elever har kända svarsmönster, och provet kontrollerar exakta tal per fråga och utfall, felsvarsgrupper, sortering, att en icke-mottagare inte räknas, att en annan lärare får 404, vyernas text och att analysdelen inte innehåller elevuppgifter.
+  - `node tests/browser/larstig.js` passerade. Det kontrollerar flikarna, cellerna i Frågor och olöst-markeringen i matrisen. Skärmbilder av båda vyerna granskades.
+  - Hotspot-, biblioteks-, tjänste- (315), biblioteksåtgärds-, aktivitets- och `npm test`-proven passerade.
+
+  Återstår: granskning med riktiga klassdata och på surfplatta.
+
+- **Etapp 6.2, lärarens kolumner och vägen till delning (2026-12-12).**
+  - I utdelningsvyn, och därmed på elevsidan och i lärarens MCP-svar, visar en lärstig nu följande i stället för "—":
+    - "X av N lösta", med antal olösta när eleven är klar, eller "X av N nådda" när eleven har påbörjat
+    - antal svar
+    - senaste svarets tid
+  - Klassöversiktens Senast övat räknar med lärstigssvar.
+  - Efter Slutför i förhandsgranskningen finns **Publicera och dela**. Den publicerar den granskade revisionen och öppnar den befintliga delningsdialogen med kvittot "Publicerad: version N".
+  - Publicering från redigeraren ger ett kvitto med version, **Dela nu** och Elevlänk. Versionsnumret är antalet publicerade versioner av lärstigen.
+
+  Avvikelser från skissen:
+  - Förhandsgranskningens slutsida anger inget versionsnummer, eftersom utkastet inte har något förrän det publiceras.
+  - Kvittot länkar till Elevlänk. QR-koden finns i delningsdialogen.
+
+  Verifierat:
+  - `node tests/browser/larstig.js` passerade. Det kontrollerar en klar elevs celler ("0 av 1 lösta · 1 olösta", "3 svar", tid), Senast övat i klassöversikten och kvittot för version 1 och 2.
+  - `node tests/browser/larstig-hotspots.js` passerade. Det går från Slutför via Publicera och dela till delningsdialogen för rätt lärstig.
+  - `node tests/browser/visual-library.js` passerade.
+  - `npm test` passerade.
+  - Lärstigs PHP-prov passerade med pdo_sqlite: 315 tjänstekontroller, 36 bibliotekskontroller och 53 aktivitetskontroller.
+
+  Återstår: visuell granskning.
+
+- **Etapp 6.1, snabba rättningar i elevvyn (2026-12-12).** Följande gäller nu:
+  - Radbrytningar i frågetexten syns.
+  - "fält. Du" har fått sitt mellanslag.
+  - Avslutets nästa handling döljs när lärstigen är slutförd.
+  - Efter ett felsvar är **Försök igen** huvudknapp.
+  - **Fortsätt med frågan olöst** visas efter tre felsvar, eller tidigare om omförsöken tar slut (D28). Den gäller både i stigen och i slutrepetitionen.
+  - När varje föremål i en sortering hör till ett fält säger spelaren hur många som ligger kvar, i stället för att rätta en halvfärdig tavla. Frågeprojektionen får flaggan `placeAll` för detta.
+
+  Verifierat:
+  - `npm test` passerade. Lärstigs SQLite-delar hoppas över där utan pdo_sqlite.
+  - `node tests/browser/larstig.js` passerade, med `maxImmediateRetries` 2 och 3 och med `requireCorrect`. Provet kontrollerar:
+    - att nästa handling syns före Slutför men inte efter
+    - en ny sortering där alla föremål hör till fält: meddelandet för två och för ett kvarvarande föremål, att ingen rättning sker och att den färdiga tavlan sedan rättas
+    - att en sortering med ett föremål utanför fälten fortfarande rättas direkt
+  - `node tests/browser/larstig-hotspots.js` passerade.
+
+  Återstår: visuell granskning och fysisk iPad.
 
 - **Avsluta en utdelning och elevens Tidigare uppgifter.** Läraren kan markera flera utdelningar i klassvyn och i Utdelat och resultat och avsluta eller återuppta dem i en handling. Ägarskapet kontrolleras före första skrivningen, och klassvyn tar bara emot just dessa två åtgärder. Avslutat och arkiverat innehåll lämnar elevens lista och hamnar i en hopfällbar **Tidigare uppgifter** under den, med oförändrad åtkomst och bevarade resultat. Att dela ut samma innehåll till samma mottagare igen återupptar utdelningen i stället för att dubblera den. Verifierat med `php tests/assignment-end.test.php` (20 kontroller), `python tests/classroom-http.test.py` (230 kontroller, varav åtta nya för avslutat och arkiverat hos eleven) och `node tests/browser/assignment-end.js` (15 kontroller: markera alla, tomt urval, kvitto, elevens hopfällda avsnitt och återupptagning). Visuell granskning på fysisk enhet återstår.
 

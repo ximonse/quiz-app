@@ -218,11 +218,14 @@ let browser;
     await teacher.getByText('Rätt svar',{exact:true}).waitFor();
     await click(teacher,'Nästa');
     await click(teacher,'Slutför');
-    await teacher.getByRole('link',{name:'Till utkastet'}).click();
-    await click(teacher,'Publicera granskad version');
-    await teacher.locator('.studio-trail-head [data-state]').getByText('Publicerad',{exact:true}).waitFor();
-
+    // 6.2: from the finished review straight to publishing and the share dialog.
     const id = new URL(teacher.url()).searchParams.get('id');
+    await teacher.getByText('Lärstigen är inte publicerad än.',{exact:false}).waitFor();
+    await click(teacher,'Publicera och dela');
+    await teacher.getByText('Publicerad: version 1. Välj vilka som ska få lärstigen.').waitFor();
+    await teacher.locator('#share-dialog').waitFor();
+    assert.equal(await teacher.locator('#share-content').inputValue(),'trail:'+id);
+
     const player = await browser.newPage({hasTouch:true,isMobile:true,viewport:{width:1024,height:768}});
     await player.goto(fixture.base + '/play/larstig.php?id=' + id);
     await player.getByLabel('Dina tre ord').fill(pupil.code);
@@ -256,6 +259,15 @@ let browser;
     await target('A').tap();
     await click(player,'Svara');
     await player.getByText('Titta på bilden igen och jämför områdena.',{exact:true}).waitFor();
+    // D28: continuing unsolved is offered only after the third wrong answer.
+    for (let wrong = 1; wrong < 3; wrong++) {
+        assert.equal(await player.getByRole('button',{name:'Fortsätt med frågan olöst'}).count(),0);
+        await click(player,'Försök igen');
+        await player.getByRole('radio',{name:'Område A',disabled:false}).waitFor();
+        await target('A').tap();
+        await click(player,'Svara');
+        await player.locator('#trail-feedback[data-state=retry]').waitFor();
+    }
     await click(player,'Fortsätt med frågan olöst');
     await player.getByRole('heading',{name:'Tryck vid Vätterns södra ände.'}).waitFor();
     const [outside,insideTouch] = await imagePoints(player,'#trail-hotspots img',[[.55,.73],[.44,.76]]);

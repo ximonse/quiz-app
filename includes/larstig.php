@@ -165,8 +165,19 @@ function trailAssignmentContent(PDO $db, string $id, string $teacher, ?string $s
     if (!$row) return null;
     $document = json_decode($row['document'], true, flags: JSON_THROW_ON_ERROR);
     $state = $row['state'] === null ? null : json_decode($row['state'], true, flags: JSON_THROW_ON_ERROR);
-    return ['title'=>$document['title'], 'archived'=>!empty($row['archived']),
+    $content = ['title'=>$document['title'], 'archived'=>!empty($row['archived']),
         'progress'=>$state === null ? 'new' : (!empty($state['finished']) ? 'done' : 'started')];
+    if ($state === null) return $content;
+    // The teacher's columns (6.2): how far the pupil got in the version they work in.
+    $results = array_count_values(array_values($state['results'] ?? []));
+    $answers = trailRow($db, 'SELECT COUNT(*) AS answers, COUNT(DISTINCT block) AS reached, MAX(created) AS last
+        FROM trail_attempts WHERE trail=? AND student=?', [$id, $student]);
+    return $content + [
+        'questions'=>count(array_filter(trailBlocks($document), static fn($block) => $block['type'] === 'question')),
+        'solved'=>$results['correct'] ?? 0, 'unresolved'=>$results['unresolved'] ?? 0,
+        'reached'=>(int)$answers['reached'], 'answers'=>(int)$answers['answers'],
+        'last'=>$answers['last'] === null ? null : (int)$answers['last'],
+    ];
 }
 
 function trailDraftKeyOrder(mixed $value): mixed {
@@ -225,6 +236,11 @@ function trailRecordReview(PDO $db, string $id, string $teacher, string $revisio
 function trailIsReviewed(PDO $db, string $id, string $revision): bool {
     if (!trailRow($db,"SELECT 1 FROM sqlite_master WHERE type='table' AND name='trail_reviews'",[])) return false;
     return trailRow($db,'SELECT 1 FROM trail_reviews WHERE trail=? AND revision=?',[$id,$revision]) !== null;
+}
+
+// The teacher-facing version number: how many versions have been published so far.
+function trailVersionNumber(PDO $db, string $id): int {
+    return (int)trailRow($db,'SELECT COUNT(*) AS n FROM trail_versions WHERE trail=?',[$id])['n'];
 }
 
 function trailPublish(PDO $db, string $teacher, string $id, string $revision, bool $sessionReviewed = false): void {
@@ -321,7 +337,9 @@ function trailQuestionProjection(array $block): array {
             unset($object['field']);
             return $object;
         },$item['objects']);
-        return $question+['objects'=>$shuffle($objects),'fields'=>$item['fields']];
+        // When no object is meant to stay outside, the pupil is told how many remain instead of being graded early.
+        return $question+['objects'=>$shuffle($objects),'fields'=>$item['fields'],
+            'placeAll'=>!in_array(null,array_map(static fn($o)=>$o['field'] ?? null,$item['objects']),true)];
     }
     if ($type === 'order') {
         $objects = $shuffle($item['objects']);
@@ -447,7 +465,8 @@ function trailLessonPage(array $document, int $position): array {
             for ($i = max(0,$position-$offset-2); $i <= $position-$offset; $i++) {
                 if ($blocks[$i]['type'] !== 'text') continue;
                 $next = $blocks[$i+1] ?? [];
-                if (($next['source']['quizType'] ?? null) === 'image_hotspot' &&
+                // D28: a question that refers to the text right before it shares its page, image or not.
+                if (($next['type'] ?? null) === 'question' &&
                     ($next['supportTextBlockId'] ?? null) === $blocks[$i]['id']) {
                     if ($position <= $offset+$i+1) return [$offset+$i,$offset+$i+1,$blocks[$i],null];
                     continue;
@@ -465,10 +484,14 @@ function trailLessonPage(array $document, int $position): array {
     return [$position,$position,null,null];
 }
 
+// D28: a pupil may continue with a question unsolved after this many wrong answers,
+// or earlier when the retries run out. With requireCorrect only the latter applies.
+const TRAIL_UNSOLVED_AFTER = 3;
+
 function trailMayAdvance(array $document, array $block, array $state, bool $repeating): bool {
     if ($block['type'] === 'question') {
-        return $state['feedback'] && ($state['feedback']['correct'] ||
-            (!$repeating && !$document['settings']['requireCorrect']) || !trailMayRetry($document,$state));
+        return $state['feedback'] && ($state['feedback']['correct'] || !trailMayRetry($document,$state) ||
+            (!$document['settings']['requireCorrect'] && $state['attempts'] >= TRAIL_UNSOLVED_AFTER));
     }
     if ($block['type'] === 'checklist') {
         $required = array_column(array_filter($block['items'],static fn($item)=>$item['required']),'id');

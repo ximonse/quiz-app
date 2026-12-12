@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Skiss · Uppföljning av lärstig (etapp 6.2 och 6.4)</title>
+<!-- Skiss med syntetiska data. Använder appens egna stilmallar; bara det som är nytt ligger i <style> nedan. -->
+<link rel="stylesheet" href="../../../assets/classroom.css">
+<link rel="stylesheet" href="../../../assets/teacher-shell.css">
+<style>
+  .sketch-note{background:#fff8e1;border:1px solid #e9d8a6;border-radius:8px;padding:6px 10px;font-size:13px;margin:0 0 10px}
+  .sketch-tabs{display:flex;gap:6px;margin:0 0 10px}
+  .sketch-tabs a{padding:4px 12px;border:1px solid var(--line);border-radius:999px;text-decoration:none;color:var(--ink);font-size:14px}
+  .sketch-tabs a[aria-current]{background:var(--admin-selection);border-color:var(--accent);font-weight:600}
+  .screen{display:none}.screen:target,.screen.default{display:block}
+  .screen:target ~ .screen.default{display:none}
+  .new{outline:2px dashed #c9a227;outline-offset:2px;border-radius:4px}
+  td:has(>.bar){white-space:nowrap}
+  .bar{display:inline-block;width:70px;height:8px;background:#ece7dc;border-radius:4px;vertical-align:middle;margin-right:6px;overflow:hidden}
+  .bar>i{display:block;height:100%;background:var(--accent)}
+  .bar.low>i{background:#b4532a}
+  .q-row td{vertical-align:top}
+  details.q summary{cursor:pointer;list-style:none}
+  details.q summary::-webkit-details-marker{display:none}
+  details.q summary::before{content:"▸ ";color:var(--muted)}details.q[open] summary::before{content:"▾ "}
+  .dist{margin:6px 0 2px;font-size:14px}
+  .dist li{margin:2px 0}
+  .chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+  .chip{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;background:#fff}
+  .matrix td,.matrix th{text-align:center;padding:4px 6px}
+  .matrix td:first-child,.matrix th:first-child{text-align:left}
+  .o{font-weight:700}.o-d{color:#1d5b4e}.o-r{color:#2f6db0}.o-p{color:#7a4fa3}.o-s{color:#8a6d1f}.o-x{color:#b4532a}.o-n{color:#a8a29e}
+  .legend{font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:12px;margin:6px 0 0}
+  .sortline{font-size:13px;color:var(--muted)}
+</style></head>
+<body class="classroom teacher-workflow"><main class="teacher-main-workspace teacher-page">
+<nav class="teacher-main-nav" aria-label="Huvudmeny">
+  <span class="teacher-brand">Quiz &amp; Lärstigar</span>
+  <div class="teacher-kind-pills"><a href="#"><span class="teacher-nav-label" data-label="Alla">Alla</span></a><a href="#"><span class="teacher-nav-label" data-label="Quiz">Quiz</span></a><a href="#"><span class="teacher-nav-label" data-label="Lärstig">Lärstig</span></a></div>
+  <div class="teacher-main-links"><a href="#"><span class="teacher-nav-label" data-label="Admin">Admin</span></a><a href="#" aria-current="page"><span class="teacher-nav-label" data-label="Uppföljning">Uppföljning</span></a><a href="#"><span class="teacher-nav-label" data-label="Aktivitet">Aktivitet</span></a></div>
+</nav>
+<div class="teacher-shell"><div class="teacher-shell-top"><div><h1>Uppföljning</h1></div></div></div>
+
+<p class="sketch-note">Skiss för etapp 6.2 och 6.4 med påhittade elever. Det streckade är nytt. Klicka mellan vyerna.</p>
+<nav class="sketch-tabs" aria-label="Skissens vyer">
+  <a href="#elever">Per elev (6.2)</a><a href="#fragor">Per fråga (6.4)</a><a href="#matris">Elev × fråga (6.4)</a>
+</nav>
+
+<!-- ============ 6.4 Per fråga ============ -->
+<section class="workflow-panel screen" id="fragor">
+  <div class="workflow-heading"><div><p class="workflow-muted">Klass · 6A</p><h2>Stygn, sömmar, sashiko och återbruk</h2></div><a class="workflow-link" href="#">Till översikten</a></div>
+  <nav class="sketch-tabs new" aria-label="Visning"><a href="#elever">Elever</a><a href="#fragor" aria-current="page">Frågor</a><a href="#matris">Elev × fråga</a></nav>
+  <p class="workflow-muted">Lärstig · 7 av 8 elever har börjat · andel av dem som nått frågan · sorterat efter lägst andel rätt direkt</p>
+  <div class="table-wrap new"><table><thead><tr><th>Fråga</th><th>Rätt direkt</th><th>Löst senare</th><th>Olöst</th><th>Vanligaste felsvar</th></tr></thead><tbody>
+    <tr class="q-row"><td><details class="q" open><summary><b>Vad händer med gardinen?</b> <span class="workflow-muted">· Träna</span></summary>
+      <ul class="dist">
+        <li>Återbruk (rätt) – 2 direkt, 1 efter omförsök, 1 i repetitionen, 1 efter stödtext</li>
+        <li>Materialåtervinning – 4 svar från 3 elever</li>
+        <li>Energiåtervinning – 1 svar</li>
+      </ul>
+      <div class="chips"><span class="chip">Olöst: Grön Tall</span><span class="chip">Efter stödtext: Röd Ek</span></div>
+    </details></td>
+      <td><span class="bar low"><i style="width:33%"></i></span>2 av 6</td><td>3</td><td>1</td><td>Materialåtervinning (3)</td></tr>
+    <tr class="q-row"><td><details class="q"><summary><b>Sashiko: vilken rad är rätt sydd?</b> <span class="workflow-muted">· Läs</span></summary></details></td>
+      <td><span class="bar low"><i style="width:57%"></i></span>4 av 7</td><td>3</td><td>0</td><td>Rad B (2)</td></tr>
+    <tr class="q-row"><td><details class="q"><summary><b>Sortera: återbruk eller återvinning?</b> <span class="workflow-muted">· Träna</span></summary>
+      <p class="sortline">Oftast fel placerat: <b>Jackan med lapp</b> → Materialåtervinning (3 elever) · <b>Trasmatta</b> → Materialåtervinning (2)</p></details></td>
+      <td><span class="bar"><i style="width:67%"></i></span>4 av 6</td><td>1</td><td>1</td><td>Jackan med lapp (3)</td></tr>
+    <tr class="q-row"><td><details class="q"><summary><b>Stygn eller söm?</b> <span class="workflow-muted">· Läs</span></summary></details></td>
+      <td><span class="bar"><i style="width:86%"></i></span>6 av 7</td><td>1</td><td>0</td><td>Söm (1)</td></tr>
+    <tr class="q-row"><td><details class="q"><summary><b>Vad händer med jeansen?</b> <span class="workflow-muted">· Läs</span></summary></details></td>
+      <td><span class="bar"><i style="width:100%"></i></span>7 av 7</td><td>0</td><td>0</td><td>–</td></tr>
+  </tbody></table></div>
+  <p class="legend">Rätt direkt = rätt på första försöket. Löst senare = efter omförsök, i repetitionen eller efter stödtext. Olöst = eleven gick vidare utan rätt svar.</p>
+</section>
+
+<!-- ============ 6.4 Elev × fråga ============ -->
+<section class="workflow-panel screen" id="matris">
+  <div class="workflow-heading"><div><p class="workflow-muted">Klass · 6A</p><h2>Stygn, sömmar, sashiko och återbruk</h2></div><a class="workflow-link" href="#">Till översikten</a></div>
+  <nav class="sketch-tabs new" aria-label="Visning"><a href="#elever">Elever</a><a href="#fragor">Frågor</a><a href="#matris" aria-current="page">Elev × fråga</a></nav>
+  <div class="table-wrap new"><table class="matrix"><thead><tr><th>Elev</th><th title="Stygn eller söm?">F1</th><th title="Sashiko">F2</th><th title="Jeansen">F3</th><th title="Gardinen">F4</th><th title="Sortera">F5</th></tr></thead><tbody>
+    <tr><td>Blå Ek</td><td class="o o-d">✓</td><td class="o o-d">✓</td><td class="o o-d">✓</td><td class="o o-d">✓</td><td class="o o-d">✓</td></tr>
+    <tr><td>Röd Ek</td><td class="o o-d">✓</td><td class="o o-r">↻</td><td class="o o-d">✓</td><td class="o o-s">S</td><td class="o o-d">✓</td></tr>
+    <tr><td>Grön Tall</td><td class="o o-d">✓</td><td class="o o-r">↻</td><td class="o o-d">✓</td><td class="o o-x">✕</td><td class="o o-x">✕</td></tr>
+    <tr><td>Gul Björk</td><td class="o o-r">↻</td><td class="o o-d">✓</td><td class="o o-d">✓</td><td class="o o-p">R</td><td class="o o-d">✓</td></tr>
+    <tr><td>Vit Lind</td><td class="o o-d">✓</td><td class="o o-d">✓</td><td class="o o-d">✓</td><td class="o o-d">✓</td><td class="o o-r">↻</td></tr>
+    <tr><td>Svart Asp</td><td class="o o-d">✓</td><td class="o o-r">↻</td><td class="o o-d">✓</td><td class="o o-r">↻</td><td class="o o-d">✓</td></tr>
+    <tr><td>Brun Al</td><td class="o o-d">✓</td><td class="o o-d">✓</td><td class="o o-d">✓</td><td class="o o-n">–</td><td class="o o-n">–</td></tr>
+    <tr><td>Grå Rönn</td><td class="o o-n">–</td><td class="o o-n">–</td><td class="o o-n">–</td><td class="o o-n">–</td><td class="o o-n">–</td></tr>
+  </tbody></table></div>
+  <p class="legend"><span><b class="o-d">✓</b> rätt direkt</span><span><b class="o-r">↻</b> efter omförsök</span><span><b class="o-p">R</b> i repetitionen</span><span><b class="o-s">S</b> efter stödtext</span><span><b class="o-x">✕</b> olöst</span><span><b class="o-n">–</b> inte nådd</span></p>
+</section>
+
+<!-- ============ 6.2 Per elev (default) ============ -->
+<section class="workflow-panel screen default" id="elever">
+  <div class="workflow-heading"><div><p class="workflow-muted">Klass · 6A</p><h2>Stygn, sömmar, sashiko och återbruk</h2></div><a class="workflow-link" href="#">Till översikten</a></div>
+  <nav class="sketch-tabs new" aria-label="Visning"><a href="#elever" aria-current="page">Elever</a><a href="#fragor">Frågor</a><a href="#matris">Elev × fråga</a></nav>
+  <p class="workflow-muted">Lärstig · Utdelad 2026-12-10 · 8 elever</p>
+  <div class="table-wrap"><table><thead><tr><th>Elev</th><th>Status</th><th>Senaste försöket</th><th>Försök</th><th>Senast</th></tr></thead><tbody>
+    <tr><td>Blå Ek</td><td>Klar</td><td class="new">5 av 5 lösta</td><td class="new">5 svar</td><td class="new">2026-12-12 10:41</td></tr>
+    <tr><td>Röd Ek</td><td>Klar</td><td class="new">5 av 5 lösta</td><td class="new">8 svar</td><td class="new">2026-12-12 10:44</td></tr>
+    <tr><td>Grön Tall</td><td>Klar</td><td class="new">3 av 5 lösta · 2 olösta</td><td class="new">11 svar</td><td class="new">2026-12-12 10:47</td></tr>
+    <tr><td>Gul Björk</td><td>Klar</td><td class="new">5 av 5 lösta</td><td class="new">7 svar</td><td class="new">2026-12-12 10:39</td></tr>
+    <tr><td>Vit Lind</td><td>Klar</td><td class="new">5 av 5 lösta</td><td class="new">6 svar</td><td class="new">2026-12-12 10:42</td></tr>
+    <tr><td>Svart Asp</td><td>Klar</td><td class="new">5 av 5 lösta</td><td class="new">7 svar</td><td class="new">2026-12-12 10:45</td></tr>
+    <tr><td>Brun Al</td><td>Påbörjad</td><td class="new">3 av 5 nådda</td><td class="new">3 svar</td><td class="new">2026-12-12 10:30</td></tr>
+    <tr><td>Grå Rönn</td><td>Inte påbörjad</td><td>—</td><td>—</td><td>—</td></tr>
+  </tbody></table></div>
+  <p class="legend">I dag står Senaste försöket, Försök och Senast tomma för lärstigar, och klassöversiktens "Senast övat" visar "aldrig". Efter 6.2 räknas lärstigens svar med i båda.</p>
+</section>
+</main></body></html>

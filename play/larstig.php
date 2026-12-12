@@ -213,18 +213,21 @@ $language = trailLanguage($document);
 foreach ($document['moments'] as $step=>$entry):
     $end = $start + count($entry['blocks']);
     $done = !$preview && ($completed || $end <= $frontier);
+    // D28: a moment passed with an unsolved question gets a neutral mark, not ✓.
+    $open = $done && array_intersect(array_column($entry['blocks'],'id'),array_keys(array_filter($state['results'] ?? [],static fn($r)=>$r==='unresolved')));
     $current = $step === $index && !$atEnd && !$repeating; ?>
     <?php if ($repeating && $step === $index): ?>
         <li class="ls-step" aria-current="step"><span class="ls-step-icon" aria-hidden="true"><?= $icon($icons['practice']) ?></span>
             <span>Repetera</span></li>
     <?php endif; ?>
-    <li class="ls-step" <?= $current ? 'aria-current="step"' : '' ?> data-state="<?= $done ? 'done' : 'pending' ?>">
+    <li class="ls-step" <?= $current ? 'aria-current="step"' : '' ?> data-state="<?= $open ? 'open' : ($done ? 'done' : 'pending') ?>">
         <?php if ($preview || $start <= $frontier): ?>
         <a class="ls-step-link" href="<?= $escape($stepUrl($start)) ?>" aria-label="<?= $escape($entry['title']) ?>">
         <?php endif; ?>
         <span class="ls-step-icon" aria-hidden="true"><?= trailCustomIcon($entry['icon'] ?? [],$icon) ?? $icon($workIcons[$entry['workIcon'] ?? ''] ?? $icons[$entry['label']]) ?></span>
         <span><?= $escape($labels[$entry['label']]) ?></span>
-        <?php if ($done): ?><span class="ls-step-state" aria-label="Klart">✓</span><?php endif; ?>
+        <?php if ($open): ?><span class="ls-step-state ls-step-state--open" aria-label="Genomfört, med olöst fråga">○</span>
+        <?php elseif ($done): ?><span class="ls-step-state" aria-label="Klart">✓</span><?php endif; ?>
         <?php if ($preview || $start <= $frontier): ?></a><?php endif; ?>
     </li>
 <?php $start = $end; endforeach; ?>
@@ -241,6 +244,11 @@ foreach ($document['moments'] as $step=>$entry):
     <?php endif; ?>
 <?php elseif ($block['type'] !== 'introduction'): ?>
 <h2 id="moment"><?= $atEnd ? 'Färdig' : ($repeating ? 'Repetition' : $escape($moment['title'])) ?></h2>
+<?php if ($repeating): $left = count($state['queue']); ?>
+<!-- What is repeated and why, before the question (E). -->
+<p class="ls-review-intro">Här kommer frågorna du inte löste under lärstigen, en i taget. Försök igen nu när du har gått igenom hela stigen.
+<strong><?= $left === 1 ? 'En fråga kvar.' : $left.' frågor kvar.' ?></strong></p>
+<?php endif; ?>
 <?php endif; ?>
 <?php if ($film): ?>
     <div class="ls-film" data-film="<?= $escape($film['id']) ?>">
@@ -305,7 +313,7 @@ foreach ($document['moments'] as $step=>$entry):
         <p><?= $prose($block['body']) ?></p>
     </aside>
 <?php elseif ($block['type'] === 'conclusion'): ?>
-    <p><?= $prose($block['summary']) ?></p><p><strong><?= $prose($block['nextAction']) ?></strong></p>
+    <p><?= $prose($block['summary']) ?></p><?php if (!$atEnd): ?><p><strong><?= $prose($block['nextAction']) ?></strong></p><?php endif; ?>
 <?php elseif ($lessonText): ?>
     <div class="<?= $lessonImage && (!$hotspotUsesLessonImage || $revisiting) ? 'ls-reading' : '' ?>">
         <p><?= $prose($lessonText['body']) ?></p>
@@ -407,8 +415,7 @@ foreach ($document['moments'] as $step=>$entry):
 <?php endif; ?>
 <?php if ($usesBoard): ?>
 <h3 class="ls-question-prompt"><?= $escape($readText) ?></h3>
-<p><?= $questionType === 'sort' ? 'Flytta föremålen till rätt fält.' : 'Lägg föremålen i rätt ordning på linjen.' ?>
-Du kan välja ett föremål med Enter eller mellanslag och sedan välja plats.</p>
+<p><?= $questionType === 'sort' ? 'Flytta föremålen till rätt fält.' : 'Lägg föremålen i rätt ordning på linjen.' ?> Du kan välja ett föremål med Enter eller mellanslag och sedan välja plats.</p>
 <div id="trail-sort" class="sort-board">
 <?php if ($questionType === 'order'): ?>
 <div class="order-track <?= $question['orientation'] === 'vertical' ? 'vertical' : '' ?>">
@@ -417,6 +424,7 @@ Du kan välja ett föremål med Enter eller mellanslag och sedan välja plats.</
 </div>
 <?php else: ?><div class="sort-fields"></div><?php endif; ?>
 <div class="sort-tray" data-field="" tabindex="0" aria-label="Objekt som inte ligger i något fält"></div></div>
+<p id="trail-sort-status" class="ls-sort-status" role="status"></p>
 <?php elseif ($isHotspot): ?>
 <figure class="ls-media">
     <div id="trail-hotspots" class="ls-hotspot-image" role="group" aria-labelledby="trail-hotspot-prompt">
@@ -463,19 +471,33 @@ Du kan välja ett föremål med Enter eller mellanslag och sedan välja plats.</
 <?php endif; ?>
 <div class="ls-nav">
 <?php if ($pageStart>0): ?><a class="ls-button ls-back" href="<?= $escape($url.($preview ? '&browse=' : '&review=').($pageStart-1)) ?>">Tillbaka</a><?php endif; ?>
-<?php if ($canRetry): ?><button name="action" value="retry" class="ls-button ls-button--secondary">Försök igen</button><?php endif; ?>
+<?php if ($canRetry): ?><button name="action" value="retry" class="ls-button ls-button--primary">Försök igen</button><?php endif; ?>
 <?php if ($browseNext): ?>
 <a class="ls-button <?= $showNext ? 'ls-button--secondary' : 'ls-button--primary' ?>"
     href="<?= $escape($stepUrl($repeating ? $frontier : $pageEnd+1)) ?>">
     <?= $repeating ? 'Gå till avslutet' : ($isQuestion ? 'Nästa utan att svara' : 'Nästa utan att bocka av') ?>
 </a>
 <?php endif; ?>
-<?php if ($showNext || !$preview): ?>
-<button name="action" value="next" class="ls-button ls-button--primary" <?= $showNext ? '' : 'disabled' ?>><?= $showNext ? $nextLabel : 'Nästa' ?></button>
+<?php $retryOffered = $canRetry && $feedback && !$feedback['correct']; ?>
+<?php if ($showNext || (!$preview && !$retryOffered)): ?>
+<button name="action" value="next" class="ls-button <?= $retryOffered ? 'ls-button--secondary' : 'ls-button--primary' ?>" <?= $showNext ? '' : 'disabled' ?>><?= $showNext ? $nextLabel : 'Nästa' ?></button>
 <?php endif; ?>
 </div>
 </form>
-<?php elseif ($preview): ?><p role="status">Förhandsgranskningen är genomförd. Du kan publicera utkastet.</p>
+<?php elseif ($preview): ?>
+<?php if ($trail['published'] === $version): ?>
+<p role="status"><strong>Granskningen är registrerad.</strong> Den här versionen är redan publicerad.</p>
+<div class="ls-nav"><a class="ls-button ls-button--primary" href="../admin/dashboard.php?<?= $escape(http_build_query(['kind'=>'trail','share'=>'trail:'.$id])) ?>">Dela</a>
+<a class="ls-button ls-button--secondary" href="../admin/larstig.php?id=<?= $escape($id) ?>">Tillbaka till utkastet</a></div>
+<?php else: ?>
+<p role="status"><strong>Granskningen är registrerad.</strong> Lärstigen är inte publicerad än.</p>
+<!-- From review straight to sharing (H): publish this reviewed revision, then the existing share dialog opens. -->
+<form method="post" action="../admin/larstig.php?<?= $escape(http_build_query(['id'=>$id,'library'=>'1','share'=>'1'])) ?>" class="ls-nav">
+<?= csrfField() ?><input type="hidden" name="revision" value="<?= $escape($version) ?>">
+<button class="ls-button ls-button--primary" name="action" value="publish">Publicera och dela</button>
+<a class="ls-button ls-button--secondary" href="../admin/larstig.php?id=<?= $escape($id) ?>">Tillbaka till utkastet</a>
+</form>
+<?php endif; ?>
 <?php else: ?><a href="../student/">Mina uppgifter</a><?php endif; ?>
 </section></main>
 <script src="../engine/tts.js?v=<?= filemtime(__DIR__.'/../engine/tts.js') ?>"></script>

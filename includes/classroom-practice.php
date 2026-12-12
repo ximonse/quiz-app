@@ -56,8 +56,14 @@ function classroomPupilAssignments(array $data, array $student): array {
 // inte börjat, så vyn kan visa "–" utan att räkna om något.
 function classroomPracticeRow(array $data, string $assignmentId, string $studentId, string $kind): array {
     if ($kind==='trail') {
-        $state=classroomTrailPupilState(classroomContent($data['assignments'][$assignmentId],$studentId));
-        return ['status'=>$state['label'],'effort'=>'—','tries'=>null,'when'=>null];
+        $content=classroomContent($data['assignments'][$assignmentId],$studentId);
+        $state=classroomTrailPupilState($content);
+        if (!isset($content['questions'])) return ['status'=>$state['label'],'effort'=>'—','tries'=>null,'when'=>null];
+        $effort=$state['state']==='done'
+            ? $content['solved'].' av '.$content['questions'].' lösta'.($content['unresolved'] ? ' · '.$content['unresolved'].' olösta' : '')
+            : $content['reached'].' av '.$content['questions'].' nådda';
+        return ['status'=>$state['label'],'effort'=>$effort,'tries'=>$content['answers'],'unit'=>'svar',
+            'when'=>$content['last']===null ? null : (new DateTimeImmutable('@'.$content['last']))->setTimezone(new DateTimeZone('Europe/Stockholm'))->format('Y-m-d H:i')];
     }
     $rows=classroomAttempts($data,$assignmentId,$studentId);
     $latest=$rows[0] ?? null;
@@ -83,7 +89,7 @@ function classroomKindLabel(string $kind): string {
 function classroomPracticeTable(string $first, array $rows): void {
     echo '<div class="table-wrap"><table><thead><tr><th data-sort="text">'.classroomEscape($first).'</th><th data-sort="text">Status</th><th data-sort="number">Senaste försöket</th><th data-sort="number">Försök</th><th data-sort="date">Senast övat</th></tr></thead><tbody>';
     foreach ($rows as $row) {
-        echo '<tr><td>'.$row['first'].'</td><td>'.classroomEscape($row['status']).'</td><td>'.classroomEscape($row['effort']).'</td><td>'.($row['tries']===null ? '—' : (int)$row['tries']).'</td><td>'.classroomEscape($row['when'] ?? '—').'</td></tr>';
+        echo '<tr><td>'.$row['first'].'</td><td>'.classroomEscape($row['status']).'</td><td>'.classroomEscape($row['effort']).'</td><td>'.($row['tries']===null ? '—' : (int)$row['tries'].(isset($row['unit']) ? ' '.classroomEscape($row['unit']) : '')).'</td><td>'.classroomEscape($row['when'] ?? '—').'</td></tr>';
         // Färdig HTML, redan escapad av den som byggde den. Tom sträng ger ingen rad.
         if (!empty($row['detail'])) echo '<tr class="detail"><td colspan="5">'.$row['detail'].'</td></tr>';
     }
