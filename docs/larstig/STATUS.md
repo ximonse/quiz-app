@@ -14,6 +14,8 @@
 
 Simon har provat en lärstig med en elev vid ett tillfälle. Enligt Simon gick det bra. När han skapar lärstigar ligger problemet han möter i hur AI:n utformar dem. Det är utgångspunkten för nästa arbete med författandet.
 
+**2026-12-12.** En genomgång som lärarcoach av tre AI-författade lärstigar (sashiko, värme s. 71 och blockmodellen) bekräftade att problemet ligger i utformningen: mål som inte prövas, frågor som går att lösa utan det avgörande, felsvar som är sanna och standardtexter som inte stämmer med stigen. Fynden i elev- och lärarvyn ligger i [roadmapen](ROADMAP.md#från-lärarcoachens-genomgång-2026-12-12). För författandet finns nu ett lärandekontrakt och en kall läsare (D27). Den är provad i ett blindtest på syntetiska versioner av värmestigen, men ännu inte på en ny lärstig från början till slut.
+
 ## Verifiering
 
 - **Avsluta en utdelning och elevens Tidigare uppgifter.** Läraren kan markera flera utdelningar i klassvyn och i Utdelat och resultat och avsluta eller återuppta dem i en handling. Ägarskapet kontrolleras före första skrivningen, och klassvyn tar bara emot just dessa två åtgärder. Avslutat och arkiverat innehåll lämnar elevens lista och hamnar i en hopfällbar **Tidigare uppgifter** under den, med oförändrad åtkomst och bevarade resultat. Att dela ut samma innehåll till samma mottagare igen återupptar utdelningen i stället för att dubblera den. Verifierat med `php tests/assignment-end.test.php` (20 kontroller), `python tests/classroom-http.test.py` (230 kontroller, varav åtta nya för avslutat och arkiverat hos eleven) och `node tests/browser/assignment-end.js` (15 kontroller: markera alla, tomt urval, kvitto, elevens hopfällda avsnitt och återupptagning). Visuell granskning på fysisk enhet återstår.

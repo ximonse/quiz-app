@@ -25,6 +25,8 @@ Använd Google Drive för färdiga MP4-filmer, även filmer från NotebookLM. Ge
 
 ## Granska elevens flöde
 
+Skriv ett lärandekontrakt innan elevtexten och låt gärna en kall läsare, som bara ser elevvyn, pröva utkastet. Proceduren beskrivs i lärstigsrutinen och i beslut D27.
+
 Kontrollera före sparning att varje moment tjänar ett överenskommet lärandemål, att facit är entydigt, att felsvaren fångar rimliga elevtolkningar och att stödet täcker vad eleven ska använda. Läs tillbaka den sparade revisionen och gå igenom elevförhandsgranskningen från mål till avslut. Prova relevanta frågor, felsvar och omförsök, stödtext, praktiska steg och länkar. Kontrollera att nästa handling och slutuppgiften är begripliga. Rapportera vilka delar av elevvyn som provats och vilka resurser eller prov som återstår. Använd Simons observationer och elevsvar för att välja nästa förklaring eller avstämning.
 
 ## Validering utöver schemat

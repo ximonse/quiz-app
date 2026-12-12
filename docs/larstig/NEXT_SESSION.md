@@ -4,7 +4,7 @@ Simon har provat Lärstig en gång med en elev och det gick bra. Problemet han m
 
 ## Börja med AI:ns utkast
 
-Utgå från ett konkret AI-utkast som Simon har granskat. Jämför elevtexter, instruktioner, frågor och svarsalternativ med det han bad om. Använd skillnaderna för att avgöra vad i underlaget eller [författarguiden](AUTHORING_GUIDE.md) som behöver förtydligas. Följ arbetsgången med fullständigt textutkast i chatten och godkännande före apputkast.
+Proceduren med lärandekontrakt och kall läsare finns (D27). Nästa steg är att använda den skarpt: låt AI:n bygga nästa lärstig Simon behöver enligt lärstigsrutinen, med kontrakt före elevtext, egenkontroll och erbjuden kall läsning. Jämför sedan kontraktet, läsarens rekonstruktion och Simons egen granskning. Det som fortfarande slinker igenom blir nya mönster i skillens egenkontroll, och det som går att upptäcka mekaniskt blir underlag för varningarna i [roadmapens punkt I](ROADMAP.md#från-lärarcoachens-genomgång-2026-12-12). När elevsvar finns: pröva om kontraktets hypotes om det avgörande höll.
 
 ## Tekniska prov för bredare användning
 
