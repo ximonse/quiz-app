@@ -532,7 +532,8 @@
                     }
                     const sourceOptions = [['', 'Välj text'], ...choices];
                     const modes = [['', 'Utan stödtext'], ['on_request', 'På begäran'], ['inline', 'Synlig vid frågan']];
-                    const legacy = block.supportTextBlockId && !block.supportMode;
+                    const hasMode = Boolean(block.supportMode);
+                    const legacy = block.supportTextBlockId && !hasMode;
                     if (legacy) modes.push(['legacy', 'Befintlig placering']);
                     const selected = legacy ? 'legacy' : (block.supportMode ?? '');
                     const mode = field(panel, 'Undervisningsstöd', selected, value => {
