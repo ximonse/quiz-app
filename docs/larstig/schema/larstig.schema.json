@@ -994,6 +994,9 @@
             "supportTextBlockId": {
               "$ref": "#/$defs/id"
             },
+            "supportMode": {
+              "enum": ["on_request", "inline"]
+            },
             "correctFeedback": {
               "type": "string",
               "minLength": 1,
@@ -1012,6 +1015,9 @@
             "type",
             "source"
           ],
+          "dependentRequired": {
+            "supportMode": ["supportTextBlockId"]
+          },
           "additionalProperties": false
         },
         {
@@ -1150,6 +1156,12 @@
               "pattern": "\\S"
             },
             "nextAction": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 400,
+              "pattern": "\\S"
+            },
+            "afterCompletion": {
               "type": "string",
               "minLength": 1,
               "maxLength": 400,

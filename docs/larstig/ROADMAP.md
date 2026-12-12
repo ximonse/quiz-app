@@ -30,10 +30,14 @@ Författarrutinen är uppdaterad. Ett nytt syntetiskt exempel om styckpris impor
 
 ### 2. Stöd, återkoppling och avslut i elevspelaren
 
-- [ ] Ge författaren ett tydligt val för frågans stöd: **på begäran**, **synligt vid frågan** eller **utan stödtext**. Behåll fungerande beteende för befintliga stigar. Vid stöd på begäran ska eleven kunna öppna rätt text och återgå till frågan med sitt arbete kvar.
+- [x] Ge författaren ett tydligt val för frågans stöd: **på begäran**, **synligt vid frågan** eller **utan stödtext**. Behåll fungerande beteende för befintliga stigar. Vid stöd på begäran ska eleven kunna öppna rätt text och återgå till frågan med sitt arbete kvar.
 - [ ] På breda skärmar, prova en reserverad återkopplingsyta till höger om svaren. Använd den plats som frigörs när svarsknapparna blir smalare, med tillräcklig bredd för långa svar och fungerande träffytor. På smala skärmar ska kontrollerna behålla en förutsägbar plats när återkopplingen visas. Kontrollera **Nästa**, **Försök igen** och frågetyper med separat svarsknapp.
-- [ ] Kontrollera att en elev som svarat fel på en ordningsfråga kan försöka igen så länge omförsök återstår. När gränsen nås, visa vad som då går att göra och om frågan kommer tillbaka i slutrepetitionen.
-- [ ] Skilj den sista uppgiften och knappen **Slutför** från kvittot **Färdig**. Efter klicket får eleven veta att arbetet är klart och kan vid behov se en praktisk påminnelse om vad som händer härnäst. En självgående stig avslutas i appen. Samtal och visning för lärare eller kamrat ingår när det hör till beställningen.
+- [x] Kontrollera att en elev som svarat fel på en ordningsfråga kan försöka igen så länge omförsök återstår. När gränsen nås, visa vad som då går att göra och om frågan kommer tillbaka i slutrepetitionen.
+- [x] Skilj den sista uppgiften och knappen **Slutför** från kvittot **Färdig**. Efter klicket får eleven veta att arbetet är klart och kan vid behov se en praktisk påminnelse om vad som händer härnäst. En självgående stig avslutas i appen. Samtal och visning för lärare eller kamrat ingår när det hör till beställningen.
+
+Stödvalet finns i redigeraren som **Undervisningsstöd** med **På begäran**, **Synlig vid frågan** och **Utan stödtext**, plus **Befintlig placering** för en stig som länkade stödtext före valet. Det går via schemat, importen och MCP. Spelaren har en egen yta för återkopplingen, svarsknappen ligger i navigeringsraden och håller därför sin plats, och en fråga vars omförsök är slut säger att den kommer tillbaka i slutrepetitionen. Avslutet kan bära en praktisk påminnelse i `afterCompletion` som visas först efter **Slutför**.
+
+Verifierat: `tests/browser/larstig.js`, `tests/browser/larstig-hotspots.js`, `tests/browser/assignment-end.js`, `tests/browser/visual-library.js`, `npm test` samt PHP-proven för tjänsten (315), uppföljningen (50), granskningsvarningarna (15) och biblioteket (36). Återstår: den visuella granskningen av den reserverade återkopplingsytan i bred och smal vy, och på fysisk iPad i liggande läge.
 
 ### 3. Start efter användning och mindre vertikala mellanrum
 

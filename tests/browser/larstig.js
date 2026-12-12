@@ -1002,6 +1002,14 @@ async function preview(page) {
     assert.equal((await call('larstig_create',{document:{...sample,title:'Different'},request_id:'create-one'})).isError,true);
     const draft = (await call('larstig_get',{id:created.id})).structuredContent;
     assert.equal(draft.document.title,sample.title);
+    const filteredTrails = (await call('larstig_list',{query:'HÄVARM',status:'draft',limit:1})).structuredContent;
+    assert.equal(filteredTrails.trails[0].id,created.id);
+    assert.equal(filteredTrails.trails[0].review_url,created.review_url);
+    assert.equal(filteredTrails.trails[0].revision,created.revision);
+    const pageOne = (await call('larstig_list',{limit:1})).structuredContent;
+    assert.equal(pageOne.has_more,true);
+    const pageTwo = (await call('larstig_list',{limit:1,offset:pageOne.next_offset})).structuredContent;
+    assert.notEqual(pageOne.trails[0].id,pageTwo.trails[0].id);
     const updated = (await call('larstig_update',{id:created.id,revision:created.revision,
         document:{...sample,title:'Nytt utkast via MCP'},request_id:'update-one'})).structuredContent;
     assert.notEqual(updated.revision,created.revision);
@@ -1501,6 +1509,61 @@ async function preview(page) {
     await purposePage.getByRole('button',{name:'Ta bort syftessidan'}).click();
     assert.equal(JSON.parse(await purposePage.locator('#document').inputValue()).moments[0].label,'prepare');
     await purposePage.close();
+
+    {
+    const explicit = structuredClone(sample);
+    const requestQuestion = explicit.moments[1].blocks[1];
+    requestQuestion.supportMode = 'on_request';
+    requestQuestion.correctFeedback = 'Det är lättare att vrida lasten när du håller längre från stödpunkten.';
+    const inlineQuestion = {...requestQuestion,id:'q-inline',supportMode:'inline'};
+    explicit.moments.splice(2,0,{id:'inline',label:'practice',title:'Med stöd på sidan',blocks:[inlineQuestion]});
+    explicit.moments.at(-1).blocks[0].afterCompletion = 'Lämna pennan i lådan.';
+    const invalid = structuredClone(explicit);
+    delete invalid.moments[1].blocks[1].supportTextBlockId;
+    assert.equal((await call('larstig_validate',{document:invalid})).isError,true);
+    const explicitDraft = (await call('larstig_create',{document:explicit,request_id:'explicit-support'})).structuredContent;
+    const supportPage = await browser.newPage({viewport:{width:1024,height:768}});
+    await loginTeacher(supportPage,'fixture','pw');
+    await supportPage.goto(fixture.base+'/admin/larstig.php?id='+explicitDraft.id);
+    await supportPage.locator('[data-moment-id="read"]').click();
+    const supportMode = supportPage.getByLabel(/^Undervisningsstöd/);
+    assert.equal(await supportMode.inputValue(),'on_request');
+    await supportMode.selectOption('inline');
+    await supportMode.selectOption('on_request');
+    await advance(supportPage,'Spara utkast');
+    const readBack = (await call('larstig_get',{id:explicitDraft.id})).structuredContent;
+    assert.equal(readBack.document.moments[1].blocks[1].supportMode,'on_request');
+    await supportPage.getByRole('link',{name:'Förhandsgranska utkast'}).click();
+    await advance(supportPage);
+    const teaching = supportPage.getByText('Samma last kan lyftas med mindre kraft',{exact:false});
+    assert.ok(await teaching.isVisible());
+    await advance(supportPage);
+    assert.equal(await teaching.isVisible(),false);
+    await supportPage.getByRole('button',{name:'Visa stödtext',exact:true}).click();
+    await teaching.waitFor({state:'visible'});
+    await supportPage.getByRole('button',{name:'Tillbaka till frågan',exact:true}).click();
+    assert.equal(await teaching.isVisible(),false);
+    const actions = supportPage.locator('#trail-form .ls-nav');
+    const beforeAnswer = await actions.boundingBox();
+    await advance(supportPage,'Den längre');
+    assert.equal((await actions.boundingBox()).y,beforeAnswer.y);
+    const feedback = supportPage.locator('#trail-feedback');
+    assert.ok((await feedback.boundingBox()).x > (await actions.boundingBox()).x);
+    await supportPage.screenshot({path:shot('larstig-feedback-tablet.png')});
+    await supportPage.setViewportSize({width:390,height:844});
+    assert.ok((await feedback.boundingBox()).y > (await actions.boundingBox()).y);
+    await supportPage.screenshot({path:shot('larstig-feedback-phone.png')});
+    await advance(supportPage);
+    assert.ok(await teaching.isVisible());
+    assert.equal(await supportPage.getByRole('button',{name:'Visa stödtext',exact:true}).count(),0);
+    await advance(supportPage,'Den längre');
+    await advance(supportPage);
+    assert.equal(await supportPage.getByText('Lämna pennan i lådan.',{exact:true}).count(),0);
+    await advance(supportPage,'Slutför');
+    assert.ok(await supportPage.getByText('Lämna pennan i lådan.',{exact:true}).isVisible());
+    assert.equal(await supportPage.getByRole('button',{name:'Slutför',exact:true}).count(),0);
+    await supportPage.close();
+    }
 
     const worker = `
         require "config.php";

@@ -6,6 +6,12 @@ The connection runs on the PHP quiz host. It works with a remote AI client suppo
 
 A super admin must enable **Tillåt AI-inställningar** for each teacher who needs to manage connections. This includes existing accounts. Issued API keys follow their existing expiry and revocation rules.
 
+## Discovering Lärstig tools
+
+Call `tools/list` on the active Streamable HTTP connection to see tools for that key. The Lärstig scope exposes `larstig_schema`, `larstig_list`, `larstig_get` and `larstig_validate`. Enabling write access adds the draft and image tools. A separate writable **Läraråtkomst** key exposes status changes and class assignment when Lärstig is enabled. Data keys expose follow-up tools.
+
+If Claude or another client does not show a tool, reconnect and compare its available tool list with `tools/list` on the configured endpoint using the same key. Check both the key's scope and its write setting before changing credentials. `larstig_list` searches title, theme or ID, accepts an optional status filter and returns `next_offset` when more results exist. Use `larstig_get` for the editable document and current revision.
+
 ## Teacher MCP access
 
 Issue a separate key with **Läraråtkomst** in **AI-anslutning** to use the tools below. The key can read the owner's class roster and pupil results. Enable write access for management operations. Existing Quiz and Lärstig keys retain their original scope. Teacher access is available through Streamable HTTP MCP.

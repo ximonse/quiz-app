@@ -90,12 +90,12 @@ function trailImport(string $json, string $teacher): array {
             $type = is_array($block) ? ($block['type'] ?? null) : null;
             $allowed = match ($type) {
                 'introduction','text' => ['body'],
-                'conclusion' => ['summary','nextAction'],
+                'conclusion' => ['summary','nextAction','afterCompletion'],
                 'checklist' => ['items','mode','maxVisible'],
                 'image' => ['resource','alt','caption'],
                 'video' => ['resource','title','description','instruction','minutes'],
                 'practical' => ['instruction','criteria'],
-                'question' => ['source','supportTextBlockId','correctFeedback','incorrectFeedback'],
+                'question' => ['source','supportTextBlockId','supportMode','correctFeedback','incorrectFeedback'],
                 default => throw new QuizAiError('Blocktypen stöds inte.'),
             };
             $block = trailObject($block,['id','type',...$allowed],'Blocket');
@@ -105,6 +105,9 @@ function trailImport(string $json, string $teacher): array {
             } elseif ($type === 'conclusion') {
                 $block['summary'] = aiText($block['summary'] ?? null,'summary',1500);
                 $block['nextAction'] = aiText($block['nextAction'] ?? null,'nextAction',400);
+                if (array_key_exists('afterCompletion',$block)) {
+                    $block['afterCompletion'] = aiText($block['afterCompletion'],'afterCompletion',400);
+                }
             } elseif (in_array($type,['checklist','image','video','practical'],true)) {
                 $block = trailImportActivity($block,$teacher);
             } else {
@@ -143,6 +146,10 @@ function trailImportQuestion(array $block, array $texts, string $teacher): array
     if (array_key_exists('supportTextBlockId',$block) &&
         (!is_string($block['supportTextBlockId']) || !isset($texts[$block['supportTextBlockId']]))) {
         throw new QuizAiError('Undervisningsstödet behöver peka på ett tidigare textblock.');
+    }
+    if (array_key_exists('supportMode',$block) &&
+        (!isset($block['supportTextBlockId']) || !in_array($block['supportMode'],['on_request','inline'],true))) {
+        throw new QuizAiError('Välj en giltig visning och en tidigare text för undervisningsstödet.');
     }
     foreach (['correctFeedback','incorrectFeedback'] as $field) {
         if (array_key_exists($field,$block)) $block[$field] = aiText($block[$field],$field,500);

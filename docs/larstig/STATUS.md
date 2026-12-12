@@ -18,6 +18,33 @@ Simon har provat en lärstig med en elev vid ett tillfälle. Enligt Simon gick d
 
 ## Verifiering
 
+- **Steg 2 i den prioriterade planen: stödval, återkopplingsyta och avslut (2026-12-12).**
+  - Frågans stöd har ett eget val i redigeraren, **Undervisningsstöd**: **På begäran** ger frågan en egen sida
+    med **Visa stödtext** även när den följer direkt efter lärtexten, **Synlig vid frågan** visar texten intill
+    frågan, och **Utan stödtext** tar bort kopplingen. En stig som länkade stödtext före valet behåller sin
+    placering under **Befintlig placering**, så inget publicerat innehåll ändrar beteende.
+  - `supportMode` (`on_request` eller `inline`) finns i schemat, kräver `supportTextBlockId`, valideras i importen
+    och beskrivs i författarguiden, JSON-prompten och AI-guiden. `larstig_list` söker på titel, tema och ID,
+    filtrerar på status och returnerar `next_offset`.
+  - Spelaren lägger återkopplingen i en egen yta. Från 720 px står den till höger om svarsalternativen, och
+    svarsknappen ligger i navigeringsraden i stället för före återkopplingen, så knapparna håller sin plats.
+  - En fråga vars direkta omförsök är slut säger att den kommer tillbaka i slutrepetitionen när repetitionen är på.
+  - Avslutets `afterCompletion` bär en praktisk påminnelse som bara visas efter **Slutför**, medan `nextAction`
+    gäller före. Rubriken **Färdig** är kvittot.
+
+  Verifierat lokalt med syntetiska data: `node tests/browser/larstig.js`, `node tests/browser/larstig-hotspots.js`,
+  `node tests/browser/assignment-end.js` (24), `node tests/browser/visual-library.js`, `npm test` samt
+  `tests/ai-service.test.php` (315), `tests/larstig-report.test.php` (50), `tests/larstig-warnings.test.php` (15)
+  och `tests/library-bulk.test.php` (36) med pdo_sqlite.
+
+  Två kontroller i webbläsarsviten var skrivna mot det gamla fältnamnet och rättades: `Undervisningsstöd` är nu
+  visningsvalet och `Stödtext` pekar ut texten, och etiketten matchas från början av namnet eftersom en `select`
+  tar med sitt valda alternativ i sitt tillgängliga namn.
+
+  Återstår: visuell granskning av den reserverade återkopplingsytan i bred och smal vy, och på fysisk iPad i
+  liggande läge. En känd varning sedan tidigare, `Undefined array key "label"` i `includes/larstig.php`, gäller
+  moment utan `label` i äldre data och ligger utanför den här ändringen.
+
 - **Författande och kvalitetskontroll.** Författarguiden och JSON-prompten beskriver syfte före lärmål, lärtext på begäran och fristående kontrollfrågor. En syntetisk stig om styckpris importerades och provades i Chromium. Syftet visades först, stödtexten öppnades på en separat frågesida, två kontrollfrågor visades utan stödknapp, en felaktig ordningsföljd gick att göra om och den avsedda följden godkändes. Slutförandet gav granskningskvitto och tog bort den tidigare instruktionen. Provet gjordes i lärarens förhandsgranskning. Första rutans nya användningslägen och ett eget stödval i redigeraren återstår.
 
 - **Etapp 6.5 och 6.6, granskningsvarningar och vägen från kontrakt till uppföljning (2026-12-12).**

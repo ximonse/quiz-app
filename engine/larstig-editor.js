@@ -530,7 +530,34 @@
                     if (block.supportTextBlockId && !choices.some(([id]) => id === block.supportTextBlockId)) {
                         choices.push([block.supportTextBlockId, 'Befintlig undervisningstext från tidigare moment']);
                     }
-                    edit(panel, block, 'supportTextBlockId', 'Undervisningsstöd', [['', 'Inget undervisningsstöd'], ...choices], true);
+                    const sourceOptions = [['', 'Välj text'], ...choices];
+                    const modes = [['', 'Utan stödtext'], ['on_request', 'På begäran'], ['inline', 'Synlig vid frågan']];
+                    const legacy = block.supportTextBlockId && !block.supportMode;
+                    if (legacy) modes.push(['legacy', 'Befintlig placering']);
+                    const selected = legacy ? 'legacy' : (block.supportMode ?? '');
+                    const mode = field(panel, 'Undervisningsstöd', selected, value => {
+                        if (!value) {
+                            delete block.supportTextBlockId;
+                            delete block.supportMode;
+                            text.value = '';
+                        } else {
+                            block.supportTextBlockId ??= choices.at(-1)?.[0];
+                            text.value = block.supportTextBlockId ?? '';
+                            if (value === 'legacy') delete block.supportMode;
+                            else block.supportMode = value;
+                        }
+                        text.closest('label').hidden = !value;
+                    }, modes);
+                    const text = field(panel, 'Stödtext', block.supportTextBlockId, value => {
+                        if (value) block.supportTextBlockId = value;
+                        else {
+                            delete block.supportTextBlockId;
+                            delete block.supportMode;
+                            mode.value = '';
+                            text.closest('label').hidden = true;
+                        }
+                    }, sourceOptions);
+                    text.closest('label').hidden = !selected;
                 }
             }
             return panel;
@@ -556,7 +583,8 @@
         if (block.type === 'text' || block.type === 'introduction') edit(panel, block, 'body', 'Text', 'textarea');
         if (block.type === 'conclusion') {
             edit(panel, block, 'summary', 'Sammanfattning', 'textarea');
-            edit(panel, block, 'nextAction', 'Vad eleven gör härnäst');
+            edit(panel, block, 'nextAction', 'Före Slutför');
+            edit(panel, block, 'afterCompletion', 'Praktisk påminnelse när eleven är klar', 'textarea', true);
         }
         if (block.type === 'video' || block.type === 'practical') edit(panel, block, 'instruction', 'Instruktion', 'textarea');
         if (block.type === 'practical') lines(panel, block, 'criteria', 'Kriterier, ett per rad');
@@ -931,7 +959,9 @@
                     if (moment.blocks.length === 1) moment.blocks[0] = newBlock('text');
                     else moment.blocks.splice(blockIndex, 1);
                     for (const remaining of draft.moments.flatMap(entry => entry.blocks)) {
-                        if (remaining.supportTextBlockId === block.id) delete remaining.supportTextBlockId;
+                        if (remaining.supportTextBlockId !== block.id) continue;
+                        delete remaining.supportTextBlockId;
+                        delete remaining.supportMode;
                     }
                     refresh(moment.id);
                 });
@@ -945,7 +975,9 @@
                     const removedIds = new Set(moment.blocks.map(block => block.id));
                     draft.moments.splice(index, 1);
                     for (const block of draft.moments.flatMap(entry => entry.blocks)) {
-                        if (removedIds.has(block.supportTextBlockId)) delete block.supportTextBlockId;
+                        if (!removedIds.has(block.supportTextBlockId)) continue;
+                        delete block.supportTextBlockId;
+                        delete block.supportMode;
                     }
                     refresh(draft.moments[Math.max(0, index - 1)].id);
                 });
