@@ -24,3 +24,6 @@
 /.worktrees/
 /.codex-attachments/
 /jmf-*.png
+
+# Lokal MCP-konfig med API-nycklar - ska aldrig in i git
+.mcp.json
