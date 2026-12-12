@@ -14,6 +14,28 @@ Beställt av Simon 2026-12-09, se [D20 och D21](../DECISIONS.md). Går på tvär
 - **B · Tidsspärr och statistik.** Tidsspärr för lärstig, byggd på quizets `time_lock`. Statistik med snitt och svåraste frågor för alla, per klass, per grupp och per elev, lika för båda typerna.
 - **C · Bryggan.** Flashcards ur en lärstigs frågor. Skapa en lärstig från ett befintligt quiz. En quizbetonad lärstigsmall med ett enda frågemoment.
 
+## Lärstigens start efter användning
+
+Godkänd riktning för den första rutan och sidan som följer. Visa användningen i liten text högst upp och låt en ämnesrubrik, vardagsfråga eller ett konkret problem fånga elevens uppmärksamhet. Om eleven behöver komma in i ämnet först kan målet stå på nästa sida. En stig som används som text och arbetsbok under lektionen kan ha **Lektionsmål** redan på första sidan när det hjälper eleven att sätta igång.
+
+| Användning | Färg på första rutan | Första rutan | Mål och nästa steg |
+|---|---|---|---|
+| Lektion | Blå | En kort ingång till ämnet och vad eleven ska börja med. | **Lektionsmål** på samma sida eller direkt efter. |
+| Läxa | Lila | **Läxa** och, om det finns, **Lämnas in [datum]** i liten text. Sedan en ämnesrubrik eller vardagsfråga. | **Lärmål** på nästa sida. Ange vad som ska lämnas in och hur när uppgiften kräver inlämning. |
+| Extrauppgift | Grön | En tydlig uppgift, ungefärlig tid och vad som räknas som klart. | Ge ett kort lärandemål när det hjälper eleven förstå uppgiften. |
+| Utmaning | Orange | Ett problem som eleven vill försöka lösa. | Ge eleven en tydlig startpunkt och säg vad eleven ska kunna visa. |
+| Lär dig mer | Turkos | En titel eller nyfikenhetsfråga och ungefärlig tid. Passar en stig eleven väljer själv i biblioteket. | **Det här får du lära dig** på nästa sida, eller gå direkt in i innehållet om stigen är kort. |
+
+Skriv alltid ut användningen med ord. Färgen är en extra signal i den första rutan. Behåll **Tänk på** för en praktisk påminnelse eller instruktion. Låt intresseväckaren stå som rubrik när den öppnar ämnet. Syftet berättar varför innehållet är värt att lära sig. Lärandemålet anger vad eleven ska förstå eller kunna göra.
+
+### Exempel på start för en läxa
+
+> Läxa · Lämnas in 18 december<br>
+> **Varför ser du fortfarande vägen när solen har gått ner?**<br>
+> Du är på väg hem. Solen syns inte längre, men himlen lyser fortfarande över sjön. Varifrån kommer ljuset?
+
+Nästa sida kan börja med **Lärmål** och ett mål om att förklara varför det finns ljus kvar efter solnedgången.
+
 ## Elevbibliotek för Lärstig
 
 Produktidé från Simon 2026-12-12. En inloggad elev ska kunna öppna **Bibliotek** för att lära sig mer på eget initiativ. Läraren ska också kunna hitta en färdig lärstig att erbjuda som extraarbete när en elev behöver något mer att göra.
