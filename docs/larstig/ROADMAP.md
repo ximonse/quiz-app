@@ -33,8 +33,8 @@ Underlag: lärstigen "Stygn, sömmar, sashiko och återbruk", genomgången som l
   - Översikt per fråga för klassen: andel rätt på första försöket, olösta, vanligaste felsvar.
   - Per elev och fråga: rätt direkt, rätt efter omförsök, rätt i repetitionen, rätt efter stödtext eller aldrig löst. Dagens lista visar felförsöken men inte utfallet.
   - Kompakt visning av sorterings- och ordningssvar i stället för upprepad löptext.
-  - Kolumnerna Senaste försöket, Försök och Senast övat är tomma eller "aldrig" för lärstigar, även för en elev som slutfört samma dag.
-- **H · Från granskning till utdelning.** Efter Slutför i förhandsgranskningen saknas en direkt väg till publicering. "Publicera & dela" i sidhuvudet är en ankarlänk som inte syns göra något när sidan inte rullar. Publicering ger inget kvitto utöver bytt statusetikett.
+  - I utdelningsvyn är Senaste försöket, Försök och Senast övat tomma för lärstigar. I klassöversikten räknar Senast övat bara quizövning, så en elev som slutfört en lärstig samma dag står som "aldrig". Visa lärstigsaktivitet eller byt etikett.
+- **H · Från granskning till utdelning.** Efter Slutför i förhandsgranskningen saknas en direkt väg till publicering; vägen tillbaka är den lilla länken "Till utkastet". Publicering ger inget kvitto utöver bytt statusetikett.
 - **I · Granskningsstöd för innehåll.** Varningar i redigeraren och i `larstig_validate` för mönster som syns i elevflödet men inte fångas av schemat: "Tänk på" som upprepar titeln, rätt svar längst, exempel i en fråga som står ordagrant i lärtexten, begrepp som införs men aldrig används, lektionsmål utan fråga, nästa handling som hänvisar till appens egna knappar.
 
 Inbyggd AI-chatt, automatiserad pedagogisk bedömning, drag-och-släpp-editor och direkt AI-generering genom ett nytt komplext gränssnitt ligger utanför v1 och saknar beslutad etapp. Framtida funktioner kräver ett eget uppdrag.
