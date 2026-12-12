@@ -188,6 +188,15 @@ function initTrailForm(trailForm) {
             } else {
                 trailForm.addEventListener('submit', event => {
                     if (event.submitter?.value !== 'answer') return;
+                    // Every object belongs in a field: say how many remain instead of grading a half-done board.
+                    const left = question.placeAll ? tray.querySelectorAll('.sort-object').length : 0;
+                    if (left) {
+                        event.preventDefault();
+                        document.getElementById('trail-sort-status').textContent =
+                            left === 1 ? 'Ett föremål ligger kvar. Flytta det till ett fält.' :
+                            `${left} föremål ligger kvar. Flytta dem till fälten.`;
+                        return;
+                    }
                     const moves = line ? [...line.querySelectorAll('.sort-object')].map(object => object.dataset.id) :
                         [...root.querySelectorAll('.sort-object')].map(object =>
                         [object.dataset.id, object.closest('[data-field]').dataset.field || null]);

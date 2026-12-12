@@ -256,6 +256,15 @@ let browser;
     await target('A').tap();
     await click(player,'Svara');
     await player.getByText('Titta på bilden igen och jämför områdena.',{exact:true}).waitFor();
+    // D28: continuing unsolved is offered only after the third wrong answer.
+    for (let wrong = 1; wrong < 3; wrong++) {
+        assert.equal(await player.getByRole('button',{name:'Fortsätt med frågan olöst'}).count(),0);
+        await click(player,'Försök igen');
+        await player.getByRole('radio',{name:'Område A',disabled:false}).waitFor();
+        await target('A').tap();
+        await click(player,'Svara');
+        await player.locator('#trail-feedback[data-state=retry]').waitFor();
+    }
     await click(player,'Fortsätt med frågan olöst');
     await player.getByRole('heading',{name:'Tryck vid Vätterns södra ände.'}).waitFor();
     const [outside,insideTouch] = await imagePoints(player,'#trail-hotspots img',[[.55,.73],[.44,.76]]);

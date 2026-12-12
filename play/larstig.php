@@ -305,7 +305,7 @@ foreach ($document['moments'] as $step=>$entry):
         <p><?= $prose($block['body']) ?></p>
     </aside>
 <?php elseif ($block['type'] === 'conclusion'): ?>
-    <p><?= $prose($block['summary']) ?></p><p><strong><?= $prose($block['nextAction']) ?></strong></p>
+    <p><?= $prose($block['summary']) ?></p><?php if (!$atEnd): ?><p><strong><?= $prose($block['nextAction']) ?></strong></p><?php endif; ?>
 <?php elseif ($lessonText): ?>
     <div class="<?= $lessonImage && (!$hotspotUsesLessonImage || $revisiting) ? 'ls-reading' : '' ?>">
         <p><?= $prose($lessonText['body']) ?></p>
@@ -407,8 +407,7 @@ foreach ($document['moments'] as $step=>$entry):
 <?php endif; ?>
 <?php if ($usesBoard): ?>
 <h3 class="ls-question-prompt"><?= $escape($readText) ?></h3>
-<p><?= $questionType === 'sort' ? 'Flytta föremålen till rätt fält.' : 'Lägg föremålen i rätt ordning på linjen.' ?>
-Du kan välja ett föremål med Enter eller mellanslag och sedan välja plats.</p>
+<p><?= $questionType === 'sort' ? 'Flytta föremålen till rätt fält.' : 'Lägg föremålen i rätt ordning på linjen.' ?> Du kan välja ett föremål med Enter eller mellanslag och sedan välja plats.</p>
 <div id="trail-sort" class="sort-board">
 <?php if ($questionType === 'order'): ?>
 <div class="order-track <?= $question['orientation'] === 'vertical' ? 'vertical' : '' ?>">
@@ -417,6 +416,7 @@ Du kan välja ett föremål med Enter eller mellanslag och sedan välja plats.</
 </div>
 <?php else: ?><div class="sort-fields"></div><?php endif; ?>
 <div class="sort-tray" data-field="" tabindex="0" aria-label="Objekt som inte ligger i något fält"></div></div>
+<p id="trail-sort-status" class="ls-sort-status" role="status"></p>
 <?php elseif ($isHotspot): ?>
 <figure class="ls-media">
     <div id="trail-hotspots" class="ls-hotspot-image" role="group" aria-labelledby="trail-hotspot-prompt">
@@ -463,15 +463,16 @@ Du kan välja ett föremål med Enter eller mellanslag och sedan välja plats.</
 <?php endif; ?>
 <div class="ls-nav">
 <?php if ($pageStart>0): ?><a class="ls-button ls-back" href="<?= $escape($url.($preview ? '&browse=' : '&review=').($pageStart-1)) ?>">Tillbaka</a><?php endif; ?>
-<?php if ($canRetry): ?><button name="action" value="retry" class="ls-button ls-button--secondary">Försök igen</button><?php endif; ?>
+<?php if ($canRetry): ?><button name="action" value="retry" class="ls-button ls-button--primary">Försök igen</button><?php endif; ?>
 <?php if ($browseNext): ?>
 <a class="ls-button <?= $showNext ? 'ls-button--secondary' : 'ls-button--primary' ?>"
     href="<?= $escape($stepUrl($repeating ? $frontier : $pageEnd+1)) ?>">
     <?= $repeating ? 'Gå till avslutet' : ($isQuestion ? 'Nästa utan att svara' : 'Nästa utan att bocka av') ?>
 </a>
 <?php endif; ?>
-<?php if ($showNext || !$preview): ?>
-<button name="action" value="next" class="ls-button ls-button--primary" <?= $showNext ? '' : 'disabled' ?>><?= $showNext ? $nextLabel : 'Nästa' ?></button>
+<?php $retryOffered = $canRetry && $feedback && !$feedback['correct']; ?>
+<?php if ($showNext || (!$preview && !$retryOffered)): ?>
+<button name="action" value="next" class="ls-button <?= $retryOffered ? 'ls-button--secondary' : 'ls-button--primary' ?>" <?= $showNext ? '' : 'disabled' ?>><?= $showNext ? $nextLabel : 'Nästa' ?></button>
 <?php endif; ?>
 </div>
 </form>

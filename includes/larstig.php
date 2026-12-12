@@ -321,7 +321,9 @@ function trailQuestionProjection(array $block): array {
             unset($object['field']);
             return $object;
         },$item['objects']);
-        return $question+['objects'=>$shuffle($objects),'fields'=>$item['fields']];
+        // When no object is meant to stay outside, the pupil is told how many remain instead of being graded early.
+        return $question+['objects'=>$shuffle($objects),'fields'=>$item['fields'],
+            'placeAll'=>!in_array(null,array_map(static fn($o)=>$o['field'] ?? null,$item['objects']),true)];
     }
     if ($type === 'order') {
         $objects = $shuffle($item['objects']);
@@ -465,10 +467,14 @@ function trailLessonPage(array $document, int $position): array {
     return [$position,$position,null,null];
 }
 
+// D28: a pupil may continue with a question unsolved after this many wrong answers,
+// or earlier when the retries run out. With requireCorrect only the latter applies.
+const TRAIL_UNSOLVED_AFTER = 3;
+
 function trailMayAdvance(array $document, array $block, array $state, bool $repeating): bool {
     if ($block['type'] === 'question') {
-        return $state['feedback'] && ($state['feedback']['correct'] ||
-            (!$repeating && !$document['settings']['requireCorrect']) || !trailMayRetry($document,$state));
+        return $state['feedback'] && ($state['feedback']['correct'] || !trailMayRetry($document,$state) ||
+            (!$document['settings']['requireCorrect'] && $state['attempts'] >= TRAIL_UNSOLVED_AFTER));
     }
     if ($block['type'] === 'checklist') {
         $required = array_column(array_filter($block['items'],static fn($item)=>$item['required']),'id');

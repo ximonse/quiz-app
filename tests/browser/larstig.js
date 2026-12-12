@@ -533,8 +533,11 @@ async function preview(page) {
         await advance(resumed, 'Den kortare');
     }
     await advance(resumed, 'Fortsätt med frågan olöst');
+    await resumed.getByText('Visa din ritning.').waitFor();
     await advance(resumed, 'Slutför');
     await resumed.getByRole('heading',{name:'Färdig'}).waitFor();
+    // The conclusion's next action points forward, so it is not repeated once the trail is finished.
+    assert.equal(await resumed.getByText('Visa din ritning.').count(),0);
     const saved = rows();
     assert.equal(saved.attempts.length, 3);
     assert.deepEqual(saved.attempts.map(row => row.number), [1,2,3]);
@@ -697,6 +700,12 @@ async function preview(page) {
         assert.equal(await page.getByRole('button',{name:'Visa stödtext'}).count(),0);
         await page.locator('input[name=support][value="1"]').waitFor({state:'attached'});
         await advance(page,'Den kortare');
+        // D28: continuing unsolved is offered only after the third wrong answer.
+        for (let wrong = 1; wrong < 3; wrong++) {
+            assert.equal(await page.getByRole('button',{name:'Fortsätt med frågan olöst'}).count(),0);
+            await advance(page,'Försök igen');
+            await advance(page,'Den kortare');
+        }
         await advance(page,'Fortsätt med frågan olöst');
         const openFilm = page.getByRole('button',{name:'Visa filmen'});
         const filmDialog = page.getByRole('dialog',{name:'Kraftarmen'});
@@ -811,11 +820,14 @@ async function preview(page) {
         $q=$db->prepare("SELECT number,phase,support FROM trail_attempts WHERE trail=? ORDER BY number");
         $q->execute([$argv[2]]); echo json_encode($q->fetchAll(PDO::FETCH_ASSOC));`,original,extendedId]);
     assert.deepEqual(JSON.parse(attempts),[
+        // D28: three wrong answers in the trail before continuing unsolved, then four in the repetition.
         {number:1,phase:'work',support:1},
-        {number:2,phase:'review',support:1},
-        {number:3,phase:'review',support:1},
+        {number:2,phase:'work',support:1},
+        {number:3,phase:'work',support:1},
         {number:4,phase:'review',support:1},
-        {number:5,phase:'review',support:1}
+        {number:5,phase:'review',support:1},
+        {number:6,phase:'review',support:1},
+        {number:7,phase:'review',support:1}
     ]);
     const legacyPupil = await browser.newPage({viewport:{width:390,height:844}});
     await login(legacyPupil, 'Grön Ek Vind', extendedId);
@@ -1171,6 +1183,13 @@ async function preview(page) {
     await holdText(teacher.getByRole('heading',{name:'Stödpunkt',exact:true}));
     assert.deepEqual(await teacher.evaluate(() => window.spoken),['Sortera delarna.','Hjulaxeln','Stödpunkt']);
     assert.equal(await teacher.getByRole('button',{name:'Hjulaxeln'}).getAttribute('aria-pressed'),'false');
+    // One object belongs outside every field, so an unfinished board is graded rather than counted.
+    assert.equal(JSON.parse(await teacher.locator('#trail-question').textContent()).placeAll,false);
+    // Authored line breaks in a question (numbered examples) stay visible.
+    assert.equal(await teacher.locator('.ls-question-prompt').evaluate(node => getComputedStyle(node).whiteSpace),'pre-line');
+    assert.equal(php([...phpOptions,'-r',`require $argv[1]; echo json_encode(trailQuestionProjection(['choiceSalt'=>'s',
+        'source'=>['quizType'=>'sort','item'=>['question'=>'Q','image'=>null,'fields'=>[['id'=>'f','title'=>'F']],
+        'objects'=>[['id'=>'a','text'=>'A','field'=>'f']]]]])['placeAll']);`,path.join(__dirname,'..','..','includes','larstig.php')]),'true');
     const check = teacher.getByRole('button',{name:'Kontrollera svaret'});
     await check.scrollIntoViewIfNeeded();
     const beforeAnswer = await teacher.evaluate(() => scrollY);
