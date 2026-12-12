@@ -78,6 +78,9 @@ check($byId['q2']['outcomes']===['p1'=>'direct','p2'=>'support','p3'=>'review','
 check($byId['q3']['wrong']===['Fel A'=>['answers'=>3,'pupils'=>1],'Fel B'=>['answers'=>1,'pupils'=>1]],
     'Wrong answers should be grouped by what the pupil saw, counting answers and pupils.');
 check($byId['q1']['wrong']===['Fel A'=>['answers'=>1,'pupils'=>1]],'The outsider\'s answers must not be counted.');
+check(trailOutcome([['correct'=>0,'phase'=>'work','support'=>1],['correct'=>1,'phase'=>'work','support'=>1]])==='retry',
+    'Support present from the first try (text on the same page) is a plain retry.');
+check(trailOutcome([['correct'=>0,'phase'=>'work','support'=>1]],false)==='open','An unsettled wrong answer is open.');
 check(array_column(trailReportByNeed($report['questions']),'id')===['q2','q3','q1'],'Lowest share solved directly should come first.');
 
 try { trailQuestionReport($db,$trail,'teacher-b',$students); check(false,'Another teacher read the report.'); }

@@ -79,7 +79,6 @@ async function preview(page) {
     await page.screenshot({path:shot('larstig-oppning-ipad.png')});
     await page.setViewportSize(viewport);
     await advance(page);
-    await advance(page);
     await advance(page, 'Den längre');
     await advance(page);
     await advance(page, 'Slutför');
@@ -415,7 +414,6 @@ async function preview(page) {
     await card.getByRole('link',{name:'Börja',exact:true}).click();
     assert.equal(new URL(first.url()).searchParams.get('id'),id);
     await advance(first);
-    await advance(first);
     await first.getByRole('button',{name:'Den kortare'}).waitFor();
     const home = first.getByRole('link',{name:'Hem',exact:true});
     const homeTarget = await home.boundingBox();
@@ -442,16 +440,13 @@ async function preview(page) {
     assert.equal(await steps.getByRole('link',{name:'Avsluta'}).count(),0);
     await steps.getByRole('link',{name:'Förbered dig'}).click();
     await first.getByRole('link',{name:'Nästa',exact:true}).click();
+    // D28: the text and the question that refers to it share a page, even without an image.
     await first.getByText('Samma last kan lyftas med mindre kraft när kraftarmen är längre.').waitFor();
-    await first.getByRole('link',{name:'Nästa',exact:true}).click();
     await first.getByRole('button',{name:'Den kortare'}).waitFor();
+    assert.equal(await first.getByRole('button',{name:'Visa stödtext'}).count(),0);
+    assert.equal(await first.locator('input[name=support]').inputValue(),'1');
     assert.equal(await first.locator('.ls-step[aria-current="step"] svg circle').count(),2);
     assert.equal(await first.locator('#trail-question').textContent().then(JSON.parse).then(x => 'correctId' in x), false);
-    await first.getByRole('button',{name:'Visa stödtext'}).click();
-    const firstSupport = first.getByRole('dialog',{name:'Stödtext'});
-    await firstSupport.getByText(sample.moments[1].blocks[0].body).waitFor();
-    await firstSupport.getByRole('button',{name:'Tillbaka till frågan'}).click();
-    await firstSupport.waitFor({state:'hidden'});
     await first.screenshot({path:shot('larstig-first-question.png'),fullPage:true});
     await first.setViewportSize({width:1024,height:768});
     const back = await first.getByRole('link',{name:'Tillbaka'}).boundingBox();
@@ -775,6 +770,14 @@ async function preview(page) {
         await advance(page,previewing ? 'Nästa' : 'Jag är klar med uppgiften');
         await page.getByRole('heading',{name:'Repetition',exact:true}).waitFor();
         assert.equal(await page.locator('[aria-current=step]').textContent().then(x=>x.includes('Repetera')),true);
+        // 6.3: the repetition says what is repeated and why, and the passed moment with the
+        // unsolved question is marked neutrally rather than with ✓.
+        assert.match(await page.locator('.ls-review-intro').innerText(),/frågorna du inte löste.*En fråga kvar\./s);
+        if (!previewing) {
+            const openStep = page.locator('.ls-step[data-state="open"]');
+            assert.equal(await openStep.count(),1);
+            assert.equal(await openStep.getByLabel('Genomfört, med olöst fråga').count(),1);
+        }
         const openSupport = page.getByRole('button',{name:'Visa stödtext'});
         const support = page.getByRole('dialog',{name:'Stödtext'});
         const closeSupport = support.getByRole('button',{name:'Tillbaka till frågan'});
@@ -918,7 +921,6 @@ async function preview(page) {
     await results.getByText('Inga sparade svar ännu.').waitFor();
     assert.equal(await results.locator('details').count(),0);
     assert.equal(await results.getByText(extended.title).count(),0);
-    await advance(second);
     await advance(second);
     await advance(second,'Den längre');
     await resultsPage.reload();
@@ -1502,13 +1504,13 @@ async function preview(page) {
             $blocks=trailBlocks(json_decode($row["document"],true));
             $options=trailOptions($blocks[2]);
             $correct=array_search("Den längre",$options,true);
+            // The text and its question share one page (D28), so the answer comes right after the opening.
             trailProgress($db,$id,$student,0,trailId(),"next","");
-            trailProgress($db,$id,$student,1,trailId(),"next","");
             $request=trailId();
-            trailProgress($db,$id,$student,2,$request,"answer",$correct);
-            trailProgress($db,$id,$student,2,$request,"answer",$correct);
+            trailProgress($db,$id,$student,1,$request,"answer",$correct);
+            trailProgress($db,$id,$student,1,$request,"answer",$correct);
+            trailProgress($db,$id,$student,2,trailId(),"next","");
             trailProgress($db,$id,$student,3,trailId(),"next","");
-            trailProgress($db,$id,$student,4,trailId(),"next","");
             $elapsed[]=(hrtime(true)-$started)/1e6;
         }
         echo json_encode($elapsed);

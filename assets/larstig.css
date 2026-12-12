@@ -51,6 +51,9 @@
 .larstig .ls-step[aria-current='step'] .ls-step-icon { background: var(--ls-step-active); color: var(--ls-step-ink); }
 .larstig .ls-step[data-state='done']:not([aria-current]) .ls-step-icon { background: var(--ls-success); color: #fff; }
 .larstig .ls-step-state { margin-inline-start: .2em; color: var(--ls-success); }
+/* Passed with an unsolved question (D28): neutral, neither done nor pending. */
+.larstig .ls-step[data-state='open']:not([aria-current]) .ls-step-icon { background: #e7e3da; color: #57534e; }
+.larstig .ls-step-state--open { color: #57534e; }
 .larstig .ls-button, .larstig #trail-choice button {
     min-height: 44px;
     padding: 9px 16px;
@@ -565,3 +568,6 @@ html:has(.ls-film-dialog[open], .ls-support[open]) { overflow: hidden; }
 .pupil-home .past-work > p { margin: 2px 0 10px; }
 .pupil-home .past-list { margin-bottom: 4px; }
 .pupil-home .past-list .assignment { background: var(--ls-subtle); }
+
+/* Repetition intro (6.3): says what is repeated and why. */
+.larstig .ls-review-intro { background: var(--ls-subtle); border-radius: 8px; padding: .55rem .8rem; margin: 0 0 .8rem; }

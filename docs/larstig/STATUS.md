@@ -6,7 +6,7 @@
 
 - **Lärarflöde.** När Lärstig är aktiverat samlar **Innehåll** quiz och lärstigar, med sökning och filter. Läraren kan importera JSON eller skapa och redigera ett utkast, ordna moment, välja ikoner, ändra frågor och förhandsgranska den sparade revisionen. I förhandsgranskningen kan läraren bläddra fritt, prova interaktionerna och registrera granskningen med **Slutför** vid avslutet. Därefter kan läraren publicera revisionen och dela ut den till klass eller enskild elev. Delningsdialogen erbjuder även elevlänk och QR.
 - **Elevflöde.** Inloggade mottagare öppnar lärstigen från **Mina uppgifter**. En startad session fortsätter på samma innehållsversion. Avpublicering stoppar nya starter och bevarar redan startade sessioner. Arkivering är numera bara lärarens hylla: lärstigen lämnar Innehåll men eleven når den under **Tidigare uppgifter**. En avslutad utdelning hamnar på samma ställe (D22). Uppföljningen visar elevens status per lärstig. Samma elevs progress är gemensam för flera utdelningar av samma lärstig.
-- **Innehåll och frågor.** Inledningen visar **Lektionsmål** och vid behov **Tänk på**. Text och bild intill varandra i samma moment visas tillsammans. En direkt efterföljande fråga som hänvisar till texten visas under dem. Filmknappen öppnar ett videolager för stödda källor, bland annat vanliga Google Drive-delningslänkar. En länk öppnar också filmen i ny flik. Arbetssteg öppnas i ordning. Normalt visas tre punkter samtidigt, med en konfigurerbar gräns mellan en och fem.
+- **Innehåll och frågor.** Inledningen visar **Lektionsmål** och vid behov **Tänk på**. Text och bild intill varandra i samma moment visas tillsammans. En direkt efterföljande fråga som hänvisar till texten visas under dem, även när det inte finns någon bild (D28). Filmknappen öppnar ett videolager för stödda källor, bland annat vanliga Google Drive-delningslänkar. En länk öppnar också filmen i ny flik. Arbetssteg öppnas i ordning. Normalt visas tre punkter samtidigt, med en konfigurerbar gräns mellan en och fem.
 - **Rättning och uppläsning.** Elever kan svara på Quiz fem frågetyper och Lärstigs **Peka ut på bilden**. Servern rättar svaren. Direkta omförsök och slutrepetition använder samma sparade session. Högtalaren växlar uppläsningen av eller på. När uppläsningen är på begär Lärstig uppläsning efter 800 ms medan fingret är kvar. En vanlig tryckgest kan behövas för att aktivera webbläsarens talsyntes. Fingersläpp kan aktivera talsyntesen inför ett senare långtryck.
 - **MCP.** En avgränsad Lärstig-nyckel kan läsa schema och innehåll samt, med skrivrättighet, spara utkast och ladda upp lärarägda bilder. En separat nyckel med **Läraråtkomst** och skrivrättighet kan publicera en granskad revision, avpublicera, arkivera, återställa och dela ut en publicerad lärstig till en klass. Granskningen hör till aktuell revision och lagras utan elevdata. [Författarguide](AUTHORING_GUIDE.md) · [AI-guide](../ai-connection.md)
 
@@ -17,6 +17,20 @@ Simon har provat en lärstig med en elev vid ett tillfälle. Enligt Simon gick d
 **2026-12-12.** En genomgång som lärarcoach av tre AI-författade lärstigar (sashiko, värme s. 71 och blockmodellen) bekräftade att problemet ligger i utformningen: mål som inte prövas, frågor som går att lösa utan det avgörande, felsvar som är sanna och standardtexter som inte stämmer med stigen. Fynden i elev- och lärarvyn ligger i [roadmapen](ROADMAP.md#från-lärarcoachens-genomgång-2026-12-12). För författandet finns nu ett lärandekontrakt och en kall läsare (D27). Den är provad i ett blindtest på syntetiska versioner av värmestigen, men ännu inte på en ny lärstig från början till slut.
 
 ## Verifiering
+
+- **Etapp 6.3, repetition, stegrad och sidindelning (2026-12-12).**
+  - Repetitionen inleds på varje sida med vad som repeteras och varför, och anger hur många frågor som är kvar.
+  - Ett moment som eleven passerat med en olöst fråga får en neutral markering (○, "Genomfört, med olöst fråga") i stället för ✓. Det blir ✓ när frågan löses i repetitionen.
+  - En fråga med `supportTextBlockId` direkt efter sin text delar sida med texten även utan bild (D28).
+  - Följd i 6.4: "efter stödtext" räknas bara när eleven öppnade stödtexten efter ett första försök utan den. En text på samma sida ger alltså "efter omförsök".
+
+  Verifierat:
+  - `node tests/browser/larstig.js` passerade. Text och fråga på samma sida, ingen Visa stödtext, inledningen och den neutrala markeringen kontrolleras.
+  - Belastningsprovet passerade med ett skrivsteg mindre per elev.
+  - Hotspot-, biblioteks- och `npm test`-proven passerade.
+  - `tests/larstig-report.test.php` passerade, 50 kontroller.
+
+  Återstår: att text och fråga ryms i liggande läge på fysisk iPad.
 
 - **Etapp 6.4, uppföljning per fråga (2026-12-12).** En lärstigsutdelning i Uppföljning har nu flikarna **Elever**, **Frågor** och **Elev × fråga**.
   - **Elever** är fortfarande förvalt.

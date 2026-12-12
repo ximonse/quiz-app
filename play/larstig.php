@@ -213,18 +213,21 @@ $language = trailLanguage($document);
 foreach ($document['moments'] as $step=>$entry):
     $end = $start + count($entry['blocks']);
     $done = !$preview && ($completed || $end <= $frontier);
+    // D28: a moment passed with an unsolved question gets a neutral mark, not ✓.
+    $open = $done && array_intersect(array_column($entry['blocks'],'id'),array_keys(array_filter($state['results'] ?? [],static fn($r)=>$r==='unresolved')));
     $current = $step === $index && !$atEnd && !$repeating; ?>
     <?php if ($repeating && $step === $index): ?>
         <li class="ls-step" aria-current="step"><span class="ls-step-icon" aria-hidden="true"><?= $icon($icons['practice']) ?></span>
             <span>Repetera</span></li>
     <?php endif; ?>
-    <li class="ls-step" <?= $current ? 'aria-current="step"' : '' ?> data-state="<?= $done ? 'done' : 'pending' ?>">
+    <li class="ls-step" <?= $current ? 'aria-current="step"' : '' ?> data-state="<?= $open ? 'open' : ($done ? 'done' : 'pending') ?>">
         <?php if ($preview || $start <= $frontier): ?>
         <a class="ls-step-link" href="<?= $escape($stepUrl($start)) ?>" aria-label="<?= $escape($entry['title']) ?>">
         <?php endif; ?>
         <span class="ls-step-icon" aria-hidden="true"><?= trailCustomIcon($entry['icon'] ?? [],$icon) ?? $icon($workIcons[$entry['workIcon'] ?? ''] ?? $icons[$entry['label']]) ?></span>
         <span><?= $escape($labels[$entry['label']]) ?></span>
-        <?php if ($done): ?><span class="ls-step-state" aria-label="Klart">✓</span><?php endif; ?>
+        <?php if ($open): ?><span class="ls-step-state ls-step-state--open" aria-label="Genomfört, med olöst fråga">○</span>
+        <?php elseif ($done): ?><span class="ls-step-state" aria-label="Klart">✓</span><?php endif; ?>
         <?php if ($preview || $start <= $frontier): ?></a><?php endif; ?>
     </li>
 <?php $start = $end; endforeach; ?>
@@ -241,6 +244,11 @@ foreach ($document['moments'] as $step=>$entry):
     <?php endif; ?>
 <?php elseif ($block['type'] !== 'introduction'): ?>
 <h2 id="moment"><?= $atEnd ? 'Färdig' : ($repeating ? 'Repetition' : $escape($moment['title'])) ?></h2>
+<?php if ($repeating): $left = count($state['queue']); ?>
+<!-- What is repeated and why, before the question (E). -->
+<p class="ls-review-intro">Här kommer frågorna du inte löste under lärstigen, en i taget. Försök igen nu när du har gått igenom hela stigen.
+<strong><?= $left === 1 ? 'En fråga kvar.' : $left.' frågor kvar.' ?></strong></p>
+<?php endif; ?>
 <?php endif; ?>
 <?php if ($film): ?>
     <div class="ls-film" data-film="<?= $escape($film['id']) ?>">

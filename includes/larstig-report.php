@@ -18,7 +18,9 @@ function trailOutcome(array $attempts, bool $settled = true): string {
         if (!(int)$attempt['correct']) continue;
         if ($index === 0) return 'direct';
         if ($attempt['phase'] === 'review') return 'review';
-        return (int)$attempt['support'] ? 'support' : 'retry';
+        // Stödtext counts only when the pupil turned to it after a first try without it;
+        // a text on the same page as the question is there from the start.
+        return (int)$attempt['support'] && !(int)$attempts[0]['support'] ? 'support' : 'retry';
     }
     return $settled ? 'unresolved' : 'open';
 }

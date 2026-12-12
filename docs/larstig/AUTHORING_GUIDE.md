@@ -65,7 +65,7 @@ Placera en stöttad bildfråga direkt efter undervisningstexten i samma moment o
 
 Använd `mode: steps` i ett checklistblock för arbetssteg. Standard är tre synliga punkter. Ange `maxVisible` mellan 1 och 5 för en annan gräns. Arbetssteg låses upp i ordning. Valfria punkter behöver inte markeras. Utelämna de båda egenskaperna för en vanlig materiallista.
 
-Lägg lärtext och tillhörande bild direkt efter varandra i samma moment, i ordningen text, bild. Om frågan ska visas under texten och bilden, lägg den direkt efter bilden och låt dess supportTextBlockId peka på lärtexten.
+Lägg lärtext och tillhörande bild direkt efter varandra i samma moment, i ordningen text, bild. Om frågan ska visas under texten och bilden, lägg den direkt efter bilden och låt dess supportTextBlockId peka på lärtexten. En fråga direkt efter texten, utan bild, vars supportTextBlockId pekar på texten visas också på samma sida som texten (D28). En fristående avstämning utan supportTextBlockId står på egen sida, och en fråga längre fram med supportTextBlockId får knappen **Visa stödtext**.
 
 Använd korta avstämningar nära undervisningen när de passar innehållet. Eleven kan välja en bild, sortera i kategorier eller lägga något i ordning.
 

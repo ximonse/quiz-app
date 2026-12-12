@@ -465,7 +465,8 @@ function trailLessonPage(array $document, int $position): array {
             for ($i = max(0,$position-$offset-2); $i <= $position-$offset; $i++) {
                 if ($blocks[$i]['type'] !== 'text') continue;
                 $next = $blocks[$i+1] ?? [];
-                if (($next['source']['quizType'] ?? null) === 'image_hotspot' &&
+                // D28: a question that refers to the text right before it shares its page, image or not.
+                if (($next['type'] ?? null) === 'question' &&
                     ($next['supportTextBlockId'] ?? null) === $blocks[$i]['id']) {
                     if ($position <= $offset+$i+1) return [$offset+$i,$offset+$i+1,$blocks[$i],null];
                     continue;
