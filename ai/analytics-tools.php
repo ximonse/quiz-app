@@ -11,7 +11,7 @@ function analyticsTools(): array {
         'analytics_quiz_results'=>['Aggregate recorded classroom attempts for one owned quiz. Counts are not first-attempt accuracy.', ['id'=>$id],['id']],
         'analytics_question_stats'=>['Recorded errors by historical zero-based question index; not error rates.', ['id'=>$id],['id']],
         'analytics_assignments'=>['List owned assignment IDs, kinds, content IDs and titles.',[],[]],
-        'analytics_assignment_progress'=>['Aggregate progress for one owned assignment. Learning trails use saved sessions for current recipients.', ['assignment_id'=>$id],['assignment_id']],
+        'analytics_assignment_progress'=>['Aggregate progress for one owned assignment. Learning trails use saved sessions for current recipients and add outcomes per question.', ['assignment_id'=>$id],['assignment_id']],
     ];
     $out=[];
     foreach($defs as $name=>[$description,$properties,$required]) {
@@ -131,6 +131,7 @@ function analyticsTrailProgress(array $data, array $assignment): array {
         return analyticsSuppressed();
     }
     $total=count($remaining);
+    $questions=analyticsTrailQuestions($db,$assignment,$remaining);
     $counts=['not_started_pupils'=>0,'in_progress_pupils'=>0,'completed_pupils'=>0];
     $sessions=trailQuery($db,'SELECT s.student, s.state FROM trail_sessions s
         JOIN trail_versions v ON v.id=s.version AND v.trail=s.trail WHERE s.trail=?',[$assignment['content_id']]);
@@ -143,5 +144,19 @@ function analyticsTrailProgress(array $data, array $assignment): array {
     }
     $counts['not_started_pupils']=count($remaining);
     return ['suppressed'=>false,'source'=>'learning_trail_sessions','current_recipients'=>$total,
-        'limitations'=>['Only current active recipients. A saved session belongs to the trail, not the assignment. Completion records reaching the end, not mastery.']]+$counts;
+        'limitations'=>['Only current active recipients. A saved session belongs to the trail, not the assignment. Completion records reaching the end, not mastery.',
+            'Per question: first-attempt outcome per pupil; unresolved means the pupil moved on without a correct answer.']]+$counts+['questions'=>$questions];
+}
+
+// The same per-question summary as the teacher's follow-up view (6.4), as counts only.
+function analyticsTrailQuestions(PDO $db, array $assignment, array $recipients): array {
+    require_once __DIR__.'/../includes/larstig-report.php';
+    $report=trailQuestionReport($db,$assignment['content_id'],$assignment['teacher_id'],array_map(static fn()=>'',$recipients));
+    return array_map(static function (array $q): array {
+        $wrong=[];
+        foreach ($q['wrong'] as $label=>$entry) {
+            $wrong[]=['answer'=>trim(html_entity_decode(strip_tags((string)$label),ENT_QUOTES)),'answers'=>$entry['answers'],'pupils'=>$entry['pupils']];
+        }
+        return ['prompt'=>$q['prompt'],'moment'=>$q['moment'],'reached_pupils'=>$q['reached'],'outcomes'=>$q['counts'],'wrong_answers'=>$wrong];
+    },$report['questions']);
 }

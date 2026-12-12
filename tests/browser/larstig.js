@@ -581,6 +581,19 @@ async function preview(page) {
     assert.equal(cells[2],'0 av 1 lösta · 1 olösta');
     assert.equal(cells[3],'3 svar');
     assert.match(cells[4],/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
+    // 6.4: per question and pupil × question. Pupil "one" answered wrong three times and moved on.
+    await followupPage.getByRole('navigation',{name:'Visning'}).getByRole('link',{name:'Frågor'}).click();
+    const questionRow = followupPage.locator('table.trail-report tbody tr').first();
+    assert.deepEqual((await questionRow.locator('td').allInnerTexts()).slice(1,4).map(text=>text.trim()),['0 av 1','0','1']);
+    await questionRow.locator('summary').click();
+    await questionRow.getByText('Olöst: one').waitFor();
+    await followupPage.screenshot({path:shot('larstig-followup-questions.png'),fullPage:true});
+    await followupPage.getByRole('link',{name:'Elev × fråga'}).click();
+    const matrixRow = followupPage.locator('table.trail-report-matrix tbody tr').filter({hasText:'one'});
+    assert.equal(await matrixRow.locator('td.o-unresolved').count(),1);
+    await followupPage.screenshot({path:shot('larstig-followup-matrix.png'),fullPage:true});
+    await followupPage.getByRole('link',{name:'Elever',exact:true}).click();
+    await followupPage.getByRole('row').filter({hasText:'one'}).getByText('3 svar').waitFor();
     // The class overview's "Senast övat" counts the trail too.
     await followupPage.goto(fixture.base + '/admin/followup.php?target=classes:class');
     assert.match((await followupPage.getByRole('row').filter({hasText:'one'}).locator('td').allInnerTexts())[2],/^\d{4}-\d{2}-\d{2}$/);

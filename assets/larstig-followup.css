@@ -1,0 +1,23 @@
+/* Trail follow-up per question (stage 6.4). Loaded only for a trail assignment. */
+.trail-report-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.trail-report-tabs a { padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; text-decoration: none; color: var(--ink); font-size: 14px; }
+.trail-report-tabs a[aria-current] { background: var(--admin-selection); border-color: var(--accent); font-weight: 600; }
+.trail-report td { vertical-align: top; }
+.trail-report details summary { cursor: pointer; }
+.trail-report-share { white-space: nowrap; }
+.trail-report-bar { display: inline-block; width: 70px; height: 8px; background: #ece7dc; border-radius: 4px; vertical-align: middle; margin-right: 6px; overflow: hidden; }
+.trail-report-bar > i { display: block; height: 100%; background: var(--accent); }
+.trail-report-bar.low > i { background: #b4532a; }
+.trail-report-answers { margin: 6px 0 2px; padding-left: 18px; font-size: 14px; }
+.trail-report-answers li { margin: 2px 0; }
+.trail-report-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 0; }
+.trail-report-chip { font-size: 12px; border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; background: #fff; }
+.trail-report-matrix td, .trail-report-matrix th { text-align: center; padding: 4px 6px; }
+.trail-report-matrix th[scope="row"], .trail-report-matrix th:first-child { text-align: left; font-weight: 400; }
+.trail-report-matrix .o { font-weight: 700; }
+.o-direct { color: #1d5b4e; } .o-retry { color: #2f6db0; } .o-review { color: #7a4fa3; } .o-support { color: #8a6d1f; }
+.o-unresolved { color: #b4532a; } .o-open { color: #57534e; } .o-none { color: #a8a29e; }
+.trail-report-legend { font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 12px; margin: 6px 0 0; }
+.trail-report-key { font-size: 13px; color: var(--muted); margin: 6px 0 0; padding-left: 28px; }
+.trail-report-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.trail-report-matrix { width: auto; min-width: 16rem; }

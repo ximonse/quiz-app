@@ -18,6 +18,29 @@ Simon har provat en lärstig med en elev vid ett tillfälle. Enligt Simon gick d
 
 ## Verifiering
 
+- **Etapp 6.4, uppföljning per fråga (2026-12-12).** En lärstigsutdelning i Uppföljning har nu flikarna **Elever**, **Frågor** och **Elev × fråga**.
+  - **Elever** är fortfarande förvalt.
+  - **Frågor** visar per fråga:
+    - rätt direkt av dem som nått frågan, med stapel
+    - löst senare
+    - olöst
+    - vanligaste felsvaret
+
+    Frågorna sorteras med lägst andel rätt direkt först. Utfällt syns hur det rätta svaret nåddes, varje felsvar med antal svar och elever, samt namnen på dem som är olösta eller löste frågan efter stödtext.
+  - **Elev × fråga** visar ett tecken per elev och fråga: rätt direkt, efter omförsök, i repetitionen, efter stödtext, olöst, pågår eller inte nådd. Under matrisen står frågorna i klartext, eftersom en surfplatta inte visar verktygstips.
+  - Hur utfallet avgörs:
+    - Elevens första rätta svar avgör utfallet. Repetition väger tyngre än stödtext, och stödtext väger tyngre än omförsök.
+    - En fråga utan rätt svar räknas som olöst först när eleven har gått vidare. Annars visas den som pågående.
+    - Felsvaren märks enligt den version eleven arbetade i.
+  - Data-nyckelns `analytics_assignment_progress` ger samma tal per fråga för lärstigar, utan elev-ID och namn.
+
+  Verifierat:
+  - Nya `tests/larstig-report.test.php` passerade med pdo_sqlite, 48 kontroller. Fem syntetiska elever har kända svarsmönster, och provet kontrollerar exakta tal per fråga och utfall, felsvarsgrupper, sortering, att en icke-mottagare inte räknas, att en annan lärare får 404, vyernas text och att analysdelen inte innehåller elevuppgifter.
+  - `node tests/browser/larstig.js` passerade. Det kontrollerar flikarna, cellerna i Frågor och olöst-markeringen i matrisen. Skärmbilder av båda vyerna granskades.
+  - Hotspot-, biblioteks-, tjänste- (315), biblioteksåtgärds-, aktivitets- och `npm test`-proven passerade.
+
+  Återstår: granskning med riktiga klassdata och på surfplatta.
+
 - **Etapp 6.2, lärarens kolumner och vägen till delning (2026-12-12).**
   - I utdelningsvyn, och därmed på elevsidan och i lärarens MCP-svar, visar en lärstig nu följande i stället för "—":
     - "X av N lösta", med antal olösta när eleven är klar, eller "X av N nådda" när eleven har påbörjat

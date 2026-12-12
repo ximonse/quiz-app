@@ -6,6 +6,7 @@
 require_once __DIR__.'/../config.php';
 require_once __DIR__.'/../includes/classroom-practice.php';
 require_once __DIR__.'/../includes/repetition-overview.php';
+require_once __DIR__.'/../includes/larstig-report.php';
 require_once __DIR__.'/../includes/teacher-shell.php';
 if (!isLoggedInAsTeacher()) { header('Location: ../index.php'); exit; }
 header('Cache-Control: no-store');
@@ -39,7 +40,15 @@ if ($kind==='classes' && isset($classes[$targetId])) {
 uasort($members,fn($a,$b)=>strcmp($a['name'],$b['name']));
 
 $practiceRows=[];
-if ($assignment) {
+// A trail can also be followed per question (6.4); Elever stays the default view.
+$view=$assignment && $assignment['kind']==='trail' && in_array($_GET['view'] ?? '',['fragor','matris'],true) ? $_GET['view'] : 'elever';
+$report=null; $reportError='';
+if ($assignment && $view!=='elever') {
+    $names=array_map(fn($s)=>$s['name'],classroomAssignmentPupils($data,$assignment,$teacher));
+    uasort($names,fn($a,$b)=>strnatcmp(classroomFold($a),classroomFold($b)));
+    try { $report=trailQuestionReport(trailDb(),$assignment['content_id'],$teacher,$names); }
+    catch (QuizAiError | PDOException $e) { $reportError='Lärstigens svar kunde inte läsas.'; }
+} elseif ($assignment) {
     $recipients=classroomAssignmentPupils($data,$assignment,$teacher);
     uasort($recipients,fn($a,$b)=>strnatcmp(classroomFold($a['name']),classroomFold($b['name'])));
     foreach ($recipients as $sid=>$student) {
@@ -80,7 +89,7 @@ if ($assignment) {
     }
 }
 ?>
-<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Uppföljning</title><link rel="stylesheet" href="../assets/classroom.css"><?= teacherShellStylesheet() ?></head><body class="classroom teacher-workflow"><main class="teacher-main-workspace teacher-page">
+<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Uppföljning</title><link rel="stylesheet" href="../assets/classroom.css"><?php if ($assignment && $assignment['kind']==='trail'): ?><link rel="stylesheet" href="../assets/larstig-followup.css?v=<?= filemtime(__DIR__.'/../assets/larstig-followup.css') ?>"><?php endif; ?><?= teacherShellStylesheet() ?></head><body class="classroom teacher-workflow"><main class="teacher-main-workspace teacher-page">
 <?php teacherShell('uppfoljning','Uppföljning'); ?>
 <?php if ($assignment): ?>
 <section class="workflow-panel">
@@ -91,8 +100,13 @@ if ($assignment) {
         </div>
         <a class="workflow-link" href="followup.php?target=<?= rawurlencode($selected) ?>">Till översikten</a>
     </div>
+    <?php if ($assignment['kind']==='trail') echo trailReportTabs($assignmentId,$view); ?>
+    <?php if ($view==='elever'): ?>
     <p class="workflow-muted"><?= classroomEscape(classroomKindLabel($assignment['kind'])) ?> · Utdelad <?= classroomEscape(substr($assignment['created'],0,10)) ?> · <?= count($practiceRows) ?> <?= count($practiceRows)===1?'elev':'elever' ?></p>
     <?php classroomPracticeTable('Elev',$practiceRows); ?>
+    <?php elseif ($reportError): ?><p role="alert"><?= classroomEscape($reportError) ?></p>
+    <?php elseif ($view==='fragor'): ?><?= trailReportQuestionsHtml($report,$names) ?>
+    <?php else: ?><?= trailReportMatrixHtml($report,$names) ?><?php endif; ?>
 </section>
 <?php elseif ($assignmentId!==''): ?>
 <section class="workflow-panel"><h2>Utdelningen är inte tillgänglig</h2><p><a href="followup.php">Till uppföljningen</a></p></section>
