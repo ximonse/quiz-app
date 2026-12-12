@@ -41,9 +41,19 @@ Simon har provat en lärstig med en elev vid ett tillfälle. Enligt Simon gick d
   visningsvalet och `Stödtext` pekar ut texten, och etiketten matchas från början av namnet eftersom en `select`
   tar med sitt valda alternativ i sitt tillgängliga namn.
 
-  Återstår: visuell granskning av den reserverade återkopplingsytan i bred och smal vy, och på fysisk iPad i
-  liggande läge. En känd varning sedan tidigare, `Undefined array key "label"` i `includes/larstig.php`, gäller
-  moment utan `label` i äldre data och ligger utanför den här ändringen.
+  En kontroll tillkom för en fråga vars direkta omförsök är slut medan slutrepetitionen är på, eftersom inget
+  befintligt prov nådde det läget: där finns ett omförsök kvar när eleven erbjuds att fortsätta med frågan olöst,
+  och i slutrepetitionen visas beskedet inte.
+  Skärmbilderna `larstig-feedback-tablet.png` (1024×768) och `larstig-feedback-phone.png` (390×844) granskades:
+  återkopplingen står till höger om svaren i bred vy och under knapparna i smal, och knapparna behåller sin plats.
+
+  Luften i elevvyn minskades samtidigt ovanför sidan, under lärstigens namn och mellan stycken. Det hör till steg 3
+  i den prioriterade planen och är noterat där. Modulens egen innerkant och designgrundens referensvärden för
+  moduler är oförändrade.
+
+  Återstår: felsvarsläget med **Försök igen** i bred vy, och fysisk iPad i liggande läge. En varning som fanns före
+  ändringen, `Undefined array key "label"` i `includes/larstig.php`, syns i tjänsteprovets data för moment utan
+  `label`. Den nya koden undviker den, men de två äldre ställena är kvar och ligger utanför den här ändringen.
 
 - **Författande och kvalitetskontroll.** Författarguiden och JSON-prompten beskriver syfte före lärmål, lärtext på begäran och fristående kontrollfrågor. En syntetisk stig om styckpris importerades och provades i Chromium. Syftet visades först, stödtexten öppnades på en separat frågesida, två kontrollfrågor visades utan stödknapp, en felaktig ordningsföljd gick att göra om och den avsedda följden godkändes. Slutförandet gav granskningskvitto och tog bort den tidigare instruktionen. Provet gjordes i lärarens förhandsgranskning. Första rutans nya användningslägen och ett eget stödval i redigeraren återstår.
 

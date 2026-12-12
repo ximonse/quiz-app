@@ -1563,6 +1563,27 @@ async function preview(page) {
     assert.ok(await supportPage.getByText('Lämna pennan i lådan.',{exact:true}).isVisible());
     assert.equal(await supportPage.getByRole('button',{name:'Slutför',exact:true}).count(),0);
     await supportPage.close();
+
+    // A question whose immediate retries are spent says it returns, when the end repetition is on.
+    const returning = structuredClone(sample);
+    returning.title = 'Omförsök slut';
+    returning.settings = {requireCorrect:false,repeatWrongAtEnd:true,maxImmediateRetries:2};
+    const returningDraft = (await call('larstig_create',{document:returning,request_id:'retries-spent'})).structuredContent;
+    const retryPage = await browser.newPage({viewport:{width:1024,height:768}});
+    await loginTeacher(retryPage,'fixture','pw');
+    await retryPage.goto(fixture.base+'/admin/larstig.php?id='+returningDraft.id);
+    await retryPage.getByRole('link',{name:'Förhandsgranska utkast'}).click();
+    await advance(retryPage);
+    const spent = retryPage.getByText('Frågan kommer tillbaka i slutrepetitionen.',{exact:true});
+    for (let wrong = 0; wrong < 2; wrong++) {
+        await advance(retryPage,'Den kortare');
+        assert.equal(await spent.count(),0);
+        await advance(retryPage,'Försök igen');
+    }
+    await advance(retryPage,'Den kortare');
+    assert.ok(await spent.isVisible());
+    assert.equal(await retryPage.getByRole('button',{name:'Försök igen'}).count(),0);
+    await retryPage.close();
     }
 
     const worker = `
