@@ -18,6 +18,8 @@ Simon har provat en lärstig med en elev vid ett tillfälle. Enligt Simon gick d
 
 ## Verifiering
 
+- **Författande och kvalitetskontroll.** Författarguiden och JSON-prompten beskriver syfte före lärmål, lärtext på begäran och fristående kontrollfrågor. En syntetisk stig om styckpris importerades och provades i Chromium. Syftet visades först, stödtexten öppnades på en separat frågesida, två kontrollfrågor visades utan stödknapp, en felaktig ordningsföljd gick att göra om och den avsedda följden godkändes. Slutförandet gav granskningskvitto och tog bort den tidigare instruktionen. Provet gjordes i lärarens förhandsgranskning. Första rutans nya användningslägen och ett eget stödval i redigeraren återstår.
+
 - **Etapp 6.5 och 6.6, granskningsvarningar och vägen från kontrakt till uppföljning (2026-12-12).**
   - `trailWarnings()` i `includes/larstig-warnings.php` hittar mönster som schemat godtar men som eleven snubblar på:
     - kontrakt saknas
