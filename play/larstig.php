@@ -476,7 +476,20 @@ foreach ($document['moments'] as $step=>$entry):
 <?php endif; ?>
 </div>
 </form>
-<?php elseif ($preview): ?><p role="status">Förhandsgranskningen är genomförd. Du kan publicera utkastet.</p>
+<?php elseif ($preview): ?>
+<?php if ($trail['published'] === $version): ?>
+<p role="status"><strong>Granskningen är registrerad.</strong> Den här versionen är redan publicerad.</p>
+<div class="ls-nav"><a class="ls-button ls-button--primary" href="../admin/dashboard.php?<?= $escape(http_build_query(['kind'=>'trail','share'=>'trail:'.$id])) ?>">Dela</a>
+<a class="ls-button ls-button--secondary" href="../admin/larstig.php?id=<?= $escape($id) ?>">Tillbaka till utkastet</a></div>
+<?php else: ?>
+<p role="status"><strong>Granskningen är registrerad.</strong> Lärstigen är inte publicerad än.</p>
+<!-- From review straight to sharing (H): publish this reviewed revision, then the existing share dialog opens. -->
+<form method="post" action="../admin/larstig.php?<?= $escape(http_build_query(['id'=>$id,'library'=>'1','share'=>'1'])) ?>" class="ls-nav">
+<?= csrfField() ?><input type="hidden" name="revision" value="<?= $escape($version) ?>">
+<button class="ls-button ls-button--primary" name="action" value="publish">Publicera och dela</button>
+<a class="ls-button ls-button--secondary" href="../admin/larstig.php?id=<?= $escape($id) ?>">Tillbaka till utkastet</a>
+</form>
+<?php endif; ?>
 <?php else: ?><a href="../student/">Mina uppgifter</a><?php endif; ?>
 </section></main>
 <script src="../engine/tts.js?v=<?= filemtime(__DIR__.'/../engine/tts.js') ?>"></script>

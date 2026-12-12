@@ -147,3 +147,8 @@
 }
 .trail-teacher-page:has(#trail-editor-form) .teacher-shell .teacher-tabs a[aria-current="page"] { color:white; background:#1d5b4e; border-color:#1d5b4e; }
 .trail-workspace h2 { font:650 1.2rem/1.2 system-ui,sans-serif; margin-bottom:.55rem; }
+/* Receipt after publishing (6.2): what changed and the next step. */
+.trail-receipt { margin: .75rem 1rem; padding: .65rem .9rem; border: 1px solid #b7d3c8; background: #eef6f2; border-radius: 10px; }
+.trail-receipt h2 { font-size: 1.05rem; margin: 0 0 .2rem; }
+.trail-receipt p { margin: .15rem 0; }
+.trail-receipt-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem !important; }

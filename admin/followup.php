@@ -66,12 +66,15 @@ if ($assignment) {
             if (!classroomAllowed($data,$s,$a)) continue;
             $reaches++;
             if ($a['kind']==='trail') {
-                if (classroomTrailPupilState(classroomContent($a,$sid))['state']==='done') $done++;
+                $content=classroomContent($a,$sid);
+                if (classroomTrailPupilState($content)['state']==='done') $done++;
+                // Trail answers count as practice too, so a pupil who just finished one is not "aldrig".
+                if (($content['last'] ?? null)!==null) $latest=max($latest ?? 0,$content['last']);
                 continue;
             }
             $attempts=classroomAttempts($data,$aid,$sid);
             if (classroomStatus($attempts,$a['kind'])==='Klart') $done++;
-            foreach ($attempts as $attempt) if ($latest===null || strcmp($attempt['updated'],$latest)>0) $latest=$attempt['updated'];
+            foreach ($attempts as $attempt) $latest=max($latest ?? 0,strtotime($attempt['updated']));
         }
         $rows[$sid]=['name'=>$s['name'],'done'=>$done,'reaches'=>$reaches,'latest'=>$latest]+$repetition[$sid];
     }
@@ -108,7 +111,7 @@ if ($assignment) {
 <tr>
 <td><a href="pupil.php?id=<?= classroomEscape(urlencode($sid)) ?>"><?= classroomEscape($row['name']) ?></a></td>
 <td<?= ($row['reaches'] && $row['done']<$row['reaches'])?' class="behind"':'' ?>><?= $row['reaches']?((int)$row['done'].' av '.(int)$row['reaches']):'—' ?></td>
-<td><?= $row['latest']?classroomEscape((new DateTimeImmutable($row['latest']))->setTimezone(new DateTimeZone('Europe/Stockholm'))->format('Y-m-d')):'aldrig' ?></td>
+<td><?= $row['latest']?classroomEscape((new DateTimeImmutable('@'.$row['latest']))->setTimezone(new DateTimeZone('Europe/Stockholm'))->format('Y-m-d')):'aldrig' ?></td>
 <td data-sort-value="<?= $row['total'] ? (int)$row['due'] : '' ?>"<?= $row['due']?' class="behind"':'' ?>><?php if ($row['due']): ?><?= (int)$row['due'] ?> kort<?php elseif ($row['total']): ?>Inget i dag<?php else: ?>—<?php endif; ?><?= $row['total']?' <span class="muted">av '.(int)$row['total'].'</span>':'' ?></td>
 <td><?= $row['weakest']!==null?classroomEscape($row['weakest']):'—' ?></td>
 </tr>

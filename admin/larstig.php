@@ -31,6 +31,8 @@ $input = $creatingDraft ? json_encode([
 ],JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR) : '';
 $assignmentReceipt = $_SESSION['trail_assignment'][$id] ?? null;
 unset($_SESSION['trail_assignment'][$id]);
+$publishReceipt = $_SESSION['trail_published'][$id] ?? null;
+unset($_SESSION['trail_published'][$id]);
 try {
     $db = trailDb();
     if ($id !== null) {
@@ -55,7 +57,11 @@ try {
             exit;
         } elseif ($action === 'publish' && $id !== null) {
             trailPublish($db,$teacher,$id,$revision,($_SESSION['trail_preview_complete'][$id] ?? null) === $revision);
+            // A receipt instead of only a changed status label (H).
+            $version = trailVersionNumber($db,$id);
+            $_SESSION['trail_published'][$id] = $version;
             if ($shareAfterPublish) {
+                $_SESSION['dashboard_message'] = 'Publicerad: version '.$version.'. Välj vilka som ska få lärstigen.';
                 header('Location: dashboard.php?'.http_build_query(['share'=>'trail:'.$id,'kind'=>'trail'] + $backParams),true,303);
                 exit;
             }
@@ -174,6 +180,14 @@ if ($row && $row['published'] && !$row['archived']) {
         </div>
     </header>
     <p id="trail-editor-status" class="trail-state" role="status" hidden></p>
+    <?php if ($publishReceipt && $row['published']): ?>
+    <div class="trail-receipt" role="status">
+        <h2>Publicerad: version <?= (int)$publishReceipt ?></h2>
+        <p>Eleverna ser den här versionen när den delas ut. Elever som redan har börjat fortsätter på sin version.</p>
+        <p class="trail-receipt-actions"><a class="trail-button trail-primary" href="dashboard.php?<?= $escape(http_build_query(['kind'=>'trail','share'=>'trail:'.$id])) ?>">Dela nu</a>
+            <a class="trail-button" href="../play/larstig.php?id=<?= $escape($id) ?>">Elevlänk</a></p>
+    </div>
+    <?php endif; ?>
 
 <?php else: ?>
     <section class="trail-list trail-panel" aria-labelledby="trail-list-heading">

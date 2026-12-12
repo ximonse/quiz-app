@@ -8,7 +8,7 @@ Proceduren med lärandekontrakt och kall läsare finns (D27). Nästa steg är at
 
 ## Appförbättringar från genomgången
 
-[Etapp 6 i utvecklingsplanen](IMPLEMENTATION_PLAN.md#etapp-6--från-lärarcoachens-genomgång) ordnar roadmapens punkter D–J i sex delsteg. 6.1 är byggd och provad i Chromium. Nästa är 6.2. Skisserna för 6.2 och 6.4 är godkända.
+[Etapp 6 i utvecklingsplanen](IMPLEMENTATION_PLAN.md#etapp-6--från-lärarcoachens-genomgång) ordnar roadmapens punkter D–J i sex delsteg. 6.1 och 6.2 är byggda och provade i Chromium. Nästa är 6.4, uppföljning per fråga, enligt den godkända skissen.
 
 ## Tekniska prov för bredare användning
 

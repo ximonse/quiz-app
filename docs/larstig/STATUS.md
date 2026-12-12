@@ -18,6 +18,28 @@ Simon har provat en lärstig med en elev vid ett tillfälle. Enligt Simon gick d
 
 ## Verifiering
 
+- **Etapp 6.2, lärarens kolumner och vägen till delning (2026-12-12).**
+  - I utdelningsvyn, och därmed på elevsidan och i lärarens MCP-svar, visar en lärstig nu följande i stället för "—":
+    - "X av N lösta", med antal olösta när eleven är klar, eller "X av N nådda" när eleven har påbörjat
+    - antal svar
+    - senaste svarets tid
+  - Klassöversiktens Senast övat räknar med lärstigssvar.
+  - Efter Slutför i förhandsgranskningen finns **Publicera och dela**. Den publicerar den granskade revisionen och öppnar den befintliga delningsdialogen med kvittot "Publicerad: version N".
+  - Publicering från redigeraren ger ett kvitto med version, **Dela nu** och Elevlänk. Versionsnumret är antalet publicerade versioner av lärstigen.
+
+  Avvikelser från skissen:
+  - Förhandsgranskningens slutsida anger inget versionsnummer, eftersom utkastet inte har något förrän det publiceras.
+  - Kvittot länkar till Elevlänk. QR-koden finns i delningsdialogen.
+
+  Verifierat:
+  - `node tests/browser/larstig.js` passerade. Det kontrollerar en klar elevs celler ("0 av 1 lösta · 1 olösta", "3 svar", tid), Senast övat i klassöversikten och kvittot för version 1 och 2.
+  - `node tests/browser/larstig-hotspots.js` passerade. Det går från Slutför via Publicera och dela till delningsdialogen för rätt lärstig.
+  - `node tests/browser/visual-library.js` passerade.
+  - `npm test` passerade.
+  - Lärstigs PHP-prov passerade med pdo_sqlite: 315 tjänstekontroller, 36 bibliotekskontroller och 53 aktivitetskontroller.
+
+  Återstår: visuell granskning.
+
 - **Etapp 6.1, snabba rättningar i elevvyn (2026-12-12).** Följande gäller nu:
   - Radbrytningar i frågetexten syns.
   - "fält. Du" har fått sitt mellanslag.

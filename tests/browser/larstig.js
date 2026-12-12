@@ -83,8 +83,8 @@ async function preview(page) {
     await advance(page, 'Den längre');
     await advance(page);
     await advance(page, 'Slutför');
-    await page.getByText('Förhandsgranskningen är genomförd.', {exact: false}).waitFor();
-    await page.getByRole('link',{name:'Till utkastet'}).click();
+    await page.getByText('Granskningen är registrerad.', {exact: false}).waitFor();
+    await page.getByRole('link',{name:'Till utkastet',exact:true}).click();
 }
 (async () => {
     const pinHash = php(['-r', 'echo password_hash("4321",PASSWORD_DEFAULT);']);
@@ -342,8 +342,12 @@ async function preview(page) {
     await saveDraft(teacher, Object.fromEntries(Object.entries(sample).reverse()));
     assert.equal(await revisionField.inputValue(), reviewedRevision);
     await advance(teacher, 'Publicera granskad version');
-    await teacher.getByRole('link',{name:'Elevlänk'}).waitFor();
+    await teacher.getByRole('link',{name:'Elevlänk'}).first().waitFor();
     assert.equal(await teacher.locator('.studio-trail-head [data-state]').innerText(),'Publicerad');
+    // 6.2: publishing gives a receipt with the version and the way on to sharing.
+    const receipt = teacher.locator('.trail-receipt');
+    await receipt.getByRole('heading',{name:'Publicerad: version 1'}).waitFor();
+    assert.equal(await receipt.getByRole('link',{name:'Dela nu'}).count(),1);
     const assignPanel = teacher.getByRole('region',{name:'Dela ut lärstigen'});
     const classChoice = assignPanel.getByLabel('Klass');
     assert.equal(await classChoice.getByRole('option',{name:'Testklass · 0 elever'}).isDisabled(), true);
@@ -519,10 +523,11 @@ async function preview(page) {
     await teacher.screenshot({path:shot('larstig-teacher-browse.png'),fullPage:true});
     await teacher.getByRole('link',{name:'Nästa utan att svara'}).click();
     await advance(teacher, 'Slutför');
-    await teacher.getByText('Förhandsgranskningen är genomförd.', {exact: false}).waitFor();
-    await teacher.getByRole('link',{name:'Till utkastet'}).click();
+    await teacher.getByText('Granskningen är registrerad.', {exact: false}).waitFor();
+    await teacher.getByRole('link',{name:'Till utkastet',exact:true}).click();
     assert.equal(rows().attempts.length, 1);
     await advance(teacher, 'Publicera granskad version');
+    await teacher.locator('.trail-receipt').getByRole('heading',{name:'Publicerad: version 2'}).waitFor();
     const second = await browser.newPage();
     await login(second, 'Röd Ek Vind', id);
     await second.getByRole('heading', {name:'Hävarm – ny version'}).waitFor();
@@ -569,7 +574,16 @@ async function preview(page) {
     assert.equal(await pupilQuiz.isVisible(),true);
     const followupPage = await teacher.context().newPage();
     await followupPage.goto(new URL(followup,teacher.url()).href);
-    await followupPage.getByRole('row').filter({hasText:'one'}).getByText('Klart',{exact:true}).waitFor();
+    const pupilRow = followupPage.getByRole('row').filter({hasText:'one'});
+    await pupilRow.getByText('Klart',{exact:true}).waitFor();
+    // 6.2: the trail's own columns are filled, not "—".
+    const cells = await pupilRow.locator('td').allInnerTexts();
+    assert.equal(cells[2],'0 av 1 lösta · 1 olösta');
+    assert.equal(cells[3],'3 svar');
+    assert.match(cells[4],/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
+    // The class overview's "Senast övat" counts the trail too.
+    await followupPage.goto(fixture.base + '/admin/followup.php?target=classes:class');
+    assert.match((await followupPage.getByRole('row').filter({hasText:'one'}).locator('td').allInnerTexts())[2],/^\d{4}-\d{2}-\d{2}$/);
     await followupPage.close();
 
     const other = await browser.newPage();
@@ -812,7 +826,7 @@ async function preview(page) {
     await teacher.getByRole('button',{name:'Den kortare'}).waitFor();
     await teacher.getByRole('link',{name:'Förbered dig',exact:true}).click();
     await runActivities(teacher);
-    await teacher.getByRole('link',{name:'Till utkastet'}).click();
+    await teacher.getByRole('link',{name:'Till utkastet',exact:true}).click();
     await advance(teacher,'Publicera granskad version');
     await resumed.goto(fixture.base + '/play/larstig.php?id=' + extendedId);
     await runActivities(resumed,true);
@@ -1246,8 +1260,8 @@ async function preview(page) {
     await teacher.getByText('Rätt svar',{exact:true}).waitFor();
     await advance(teacher);
     await advance(teacher,'Slutför');
-    await teacher.getByText('Förhandsgranskningen är genomförd.',{exact:false}).waitFor();
-    await teacher.getByRole('link',{name:'Till utkastet'}).click();
+    await teacher.getByText('Granskningen är registrerad.',{exact:false}).waitFor();
+    await teacher.getByRole('link',{name:'Till utkastet',exact:true}).click();
     await teacher.getByRole('region',{name:'Redigera utkast'}).waitFor();
     assert.equal(await teacher.getByLabel('Lärstig som JSON').isVisible(),false);
     const editor = teacher.locator('#trail-fields');
@@ -1445,7 +1459,7 @@ async function preview(page) {
     assert.equal(await purposePage.locator('.ls-film').count(),0);
     await purposePage.getByRole('link',{name:'Tillbaka'}).click();
     await purposeCard.waitFor();
-    await purposePage.getByRole('link',{name:'Till utkastet'}).click();
+    await purposePage.getByRole('link',{name:'Till utkastet',exact:true}).click();
 
     // A media-only page also advances in a single step and keeps the optional page removable.
     const filmOnly = storedPurpose.moments[0].blocks[2];
@@ -1455,7 +1469,7 @@ async function preview(page) {
     await purposeCard.getByRole('button',{name:'Visa filmen'}).waitFor();
     await advance(purposePage);
     await purposePage.getByRole('heading',{name:'Lektionsmål'}).waitFor();
-    await purposePage.getByRole('link',{name:'Till utkastet'}).click();
+    await purposePage.getByRole('link',{name:'Till utkastet',exact:true}).click();
     await purposePage.locator('.trail-order').getByRole('button',{name:/Syfte/}).click();
     purposePage.once('dialog', dialog=>dialog.accept());
     await purposePage.getByRole('button',{name:'Ta bort syftessidan'}).click();

@@ -218,11 +218,14 @@ let browser;
     await teacher.getByText('Rätt svar',{exact:true}).waitFor();
     await click(teacher,'Nästa');
     await click(teacher,'Slutför');
-    await teacher.getByRole('link',{name:'Till utkastet'}).click();
-    await click(teacher,'Publicera granskad version');
-    await teacher.locator('.studio-trail-head [data-state]').getByText('Publicerad',{exact:true}).waitFor();
-
+    // 6.2: from the finished review straight to publishing and the share dialog.
     const id = new URL(teacher.url()).searchParams.get('id');
+    await teacher.getByText('Lärstigen är inte publicerad än.',{exact:false}).waitFor();
+    await click(teacher,'Publicera och dela');
+    await teacher.getByText('Publicerad: version 1. Välj vilka som ska få lärstigen.').waitFor();
+    await teacher.locator('#share-dialog').waitFor();
+    assert.equal(await teacher.locator('#share-content').inputValue(),'trail:'+id);
+
     const player = await browser.newPage({hasTouch:true,isMobile:true,viewport:{width:1024,height:768}});
     await player.goto(fixture.base + '/play/larstig.php?id=' + id);
     await player.getByLabel('Dina tre ord').fill(pupil.code);
