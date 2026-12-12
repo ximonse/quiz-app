@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Skiss · Från förhandsgranskning till delning (etapp 6.2)</title>
+<!-- Skiss med syntetiska data. Elevvyns och lärarvyns egna stilmallar; bara det nya ligger i <style>. -->
+<link rel="stylesheet" href="../../../assets/larstig.css">
+<style>
+  .sketch-note{background:#fff8e1;border:1px solid #e9d8a6;border-radius:8px;padding:6px 10px;font-size:13px;margin:8px 0}
+  .sketch-tabs{display:flex;gap:6px;margin:6px 0 10px;font-family:system-ui,sans-serif}
+  .sketch-tabs a{padding:4px 12px;border:1px solid #d6d3d1;border-radius:999px;text-decoration:none;color:#1c1917;font-size:14px}
+  .screen{display:none}.screen:target,.screen.default{display:block}.screen:target ~ .screen.default{display:none}
+  .new{outline:2px dashed #c9a227;outline-offset:3px;border-radius:6px}
+  .receipt{border:1px solid #b7d3c8;background:#eef6f2;border-radius:10px;padding:10px 14px;font-family:system-ui,sans-serif}
+  .receipt h2{margin:0 0 4px;font-size:18px}.receipt p{margin:2px 0}
+  .actions a{text-decoration:none}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+</style></head>
+<body class="larstig"><main class="ls-shell">
+<p class="sketch-note">Skiss för etapp 6.2, med syntetiskt innehåll. Det streckade är nytt.</p>
+<nav class="sketch-tabs"><a href="#slut">1 · Slutsidan efter Slutför</a><a href="#kvitto">2 · Kvitto efter publicering</a></nav>
+
+<section class="screen default" id="slut">
+<header class="ls-header"><h1>Stygn, sömmar, sashiko och återbruk</h1><a class="ls-draft-link" href="#">Till utkastet</a></header>
+<p>Förhandsgranskning. Du kan hoppa mellan moment och slutföra granskningen vid avslutet.</p>
+<section class="ls-card">
+  <h2 id="moment">Avslutning</h2>
+  <p>Du har jämfört att laga, sy om och återvinna tyg.</p>
+  <p class="ls-preview-done new"><strong>Granskningen är registrerad för version 4.</strong> Lärstigen är inte publicerad än.</p>
+  <div class="actions new">
+    <a class="ls-button ls-button--primary" href="#kvitto">Publicera och dela</a>
+    <a class="ls-button ls-button--secondary" href="#">Tillbaka till utkastet</a>
+  </div>
+  <p class="sketch-note">"Publicera och dela" publicerar den granskade versionen och öppnar den befintliga delningsdialogen. Nästa handlings rad ("När du har svarat …") döljs efter Slutför (6.1).</p>
+</section>
+</section>
+
+<section class="screen" id="kvitto">
+<header class="ls-header"><h1>Stygn, sömmar, sashiko och återbruk</h1></header>
+<div class="receipt new" role="status">
+  <h2>Publicerad: version 4</h2>
+  <p>Eleverna ser den här versionen när den delas ut. Elever som redan har börjat fortsätter på sin version.</p>
+  <div class="actions"><a class="ls-button ls-button--primary" href="#">Dela nu</a><a class="ls-button ls-button--secondary" href="#">Elevlänk och QR</a></div>
+</div>
+<p class="sketch-note">Kvittot visas också när läraren publicerar från redigeraren, där sidan i dag bara laddas om med ny statusetikett.</p>
+</section>
+</main></body></html>
