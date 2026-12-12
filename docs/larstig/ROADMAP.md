@@ -14,6 +14,80 @@ Beställt av Simon 2026-12-09, se [D20 och D21](../DECISIONS.md). Går på tvär
 - **B · Tidsspärr och statistik.** Tidsspärr för lärstig, byggd på quizets `time_lock`. Statistik med snitt och svåraste frågor för alla, per klass, per grupp och per elev, lika för båda typerna.
 - **C · Bryggan.** Flashcards ur en lärstigs frågor. Skapa en lärstig från ett befintligt quiz. En quizbetonad lärstigsmall med ett enda frågemoment.
 
+## Prioriterad plan efter jämförelsen av fyra lärstigar
+
+Jämförelsen om skymning och gryning ger exempel att prova det gemensamma arbetssättet mot. Claude kallstart fungerade bäst i Simons genomgång. Den tog en fas i taget och kopplade gradtalet till vad eleven kunde se och vem som hade nytta av det. Bilderna gjorde horisonten, vinkeln och skillnaden mellan faserna synliga. Översikten kom efter de konkreta exemplen. Återanvänd de greppen där de hjälper eleven i ett nytt ämne.
+
+### 1. Författande och kvalitetskontroll
+
+- [x] För in den godkända ordningen i den gemensamma lärstigrutinen. Börja med en konkret ingång som väcker nyfikenhet och tidigt visar vilket fenomen eleven möter. Koppla gärna ihop ingången med **syftet**, varför kunskapen är värd att lära sig. Ge sedan ett precist **lärmål**, vad eleven ska förstå eller kunna göra. Låt **Tänk på** bära praktisk information när den behövs.
+- [x] Undervisa före den självständiga frågan. Dela upp nytt innehåll så att eleven kan förstå en del innan den jämför flera. När något behöver beskrivas till utseende, läge, form eller riktning, ge en kompletterande bild som faktiskt visar just det eleven behöver förstå. Låt en fråga som kräver uppgifter om en vinkel ge gradtalet eller en bild att tolka.
+- [x] Använd undervisningssida följd av en frågesida som normalmönster. På frågesidan kan eleven vid behov öppna lärtexten. Visa lärtexten intill frågan vid uttryckligt behov av extra stöd. Avsluta stigar där frågor visas med lärtexten framme med flera självständiga kontrollfrågor under **Vad kommer du ihåg?** En bild som eleven behöver för att tolka själva uppgiften kan ingå i en självständig fråga.
+- [x] Skriv ut startpunkt, riktning och slutpunkt när de behövs i en ordningsuppgift. Prova det tänkta rätta svaret mot appens facit. Prova också ett felsvar, ett omförsök och vägen fram till avslutet. Kontrollera att den sista avstämningen sker före **Slutför** om den ingår i uppgiften.
+- [x] Håll den korta vägen från underlag via elevutkast i chatten och godkännande till spelaren. En fristående lärstig börjar i lärstigrutinen och valt underlag. Använd längre kontrakt och lektionsplaneringsrutin när uppdraget behöver dem. Om Simon väljer kall läsning, ge läsaren de faktiska elevsidorna utan facit eller lärarens avsikt. Författaren provar facit separat.
+
+Författarrutinen är uppdaterad. Ett nytt syntetiskt exempel om styckpris importerades i den lokala appen och provades från syftessidan till granskningskvittot. Stöd på begäran fungerar genom att lägga frågan i nästa moment. Ett eget stödval i redigeraren ingår i steg 2.
+
+### 2. Stöd, återkoppling och avslut i elevspelaren
+
+- [x] Ge författaren ett tydligt val för frågans stöd: **på begäran**, **synligt vid frågan** eller **utan stödtext**. Behåll fungerande beteende för befintliga stigar. Vid stöd på begäran ska eleven kunna öppna rätt text och återgå till frågan med sitt arbete kvar.
+- [x] På breda skärmar, prova en reserverad återkopplingsyta till höger om svaren. Använd den plats som frigörs när svarsknapparna blir smalare, med tillräcklig bredd för långa svar och fungerande träffytor. På smala skärmar ska kontrollerna behålla en förutsägbar plats när återkopplingen visas. Kontrollera **Nästa**, **Försök igen** och frågetyper med separat svarsknapp.
+- [x] Kontrollera att en elev som svarat fel på en ordningsfråga kan försöka igen så länge omförsök återstår. När gränsen nås, visa vad som då går att göra och om frågan kommer tillbaka i slutrepetitionen.
+- [x] Skilj den sista uppgiften och knappen **Slutför** från kvittot **Färdig**. Efter klicket får eleven veta att arbetet är klart och kan vid behov se en praktisk påminnelse om vad som händer härnäst. En självgående stig avslutas i appen. Samtal och visning för lärare eller kamrat ingår när det hör till beställningen.
+- [ ] Håll MCP i takt med appen. Skilj två fel åt: ett verktyg som inte syns i klientens lista, och en listning som ger för lite för att välja rätt lärstig. Kontrollera `tools/list` mot nyckelns omfång efter varje ändring av verktygen, och kontrollera att driftmiljön har med rättningen i PR #75, som skickar argumentfria verktyg som ett objekt i stället för en lista. Den mergades den 12 december, efter den senast dokumenterade driftsättningen (`3043720`, 6 december), så en klient mot drift kan fortfarande tappa verktyg. `larstig_list` söker nu på titel, tema och ID, filtrerar på status och sidindelar med `next_offset`.
+
+Stödvalet finns i redigeraren som **Undervisningsstöd** med **På begäran**, **Synlig vid frågan** och **Utan stödtext**, plus **Befintlig placering** för en stig som länkade stödtext före valet. Det går via schemat, importen och MCP. Spelaren har en egen yta för återkopplingen, svarsknappen ligger i navigeringsraden och håller därför sin plats, och en fråga vars omförsök är slut säger att den kommer tillbaka i slutrepetitionen. Avslutet kan bära en praktisk påminnelse i `afterCompletion` som visas först efter **Slutför**.
+
+Verifierat: `tests/browser/larstig.js`, `tests/browser/larstig-hotspots.js`, `tests/browser/assignment-end.js`, `tests/browser/visual-library.js`, `npm test` samt PHP-proven för tjänsten (315), uppföljningen (50), granskningsvarningarna (15) och biblioteket (36). Provet mäter att navigeringsraden inte flyttar sig när svaret lämnas, och att återkopplingen hamnar till höger i bred vy och under knapparna i smal. Skärmbilderna `larstig-feedback-tablet.png` (1024×768) och `larstig-feedback-phone.png` (390×844) är granskade. Återstår: felsvarsläget med **Försök igen** i bred vy, och fysisk iPad i liggande läge.
+
+### 3. Start efter användning och mindre vertikala mellanrum
+
+- [ ] Konkretisera [Lärstigens start efter användning](#lärstigens-start-efter-användning) för Lektion, Läxa, Extrauppgift, Utmaning och Lär dig mer. Låt typetikett och färg i första rutan samverka. Visa läxans datum när det finns i utdelningen. Placera lärmålet efter ingången, på första sidan i lektionsläget när det hjälper eleven att börja och annars på nästa sida.
+- [ ] Minska utrymmet ovanför och under lärstigens namn och mellan de olika textdelarna. Behåll läsbar text, radavstånd i stycken och fungerande tryckytor. Granska den faktiska breda och smala elevvyn med både korta och långa texter.
+
+De första minskningarna följde med steg 2: mindre luft ovanför sidan, under lärstigens namn och mellan stycken i elevvyn. Modulens egen innerkant är oförändrad. Resten av punkten, och den visuella granskningen av både korta och långa texter, återstår.
+
+### 4. Ämne, elevtaggar och bibliotek
+
+- [ ] Visa ämnet i **Mina uppgifter** och ge läraren möjlighet att välja vilka taggar eleven ska se och kunna söka på. Håll lärarens egna sorteringstaggar privata.
+- [ ] Bygg [Elevbibliotek för Lärstig](#elevbibliotek-för-lärstig) med en liten samling som första prov. Eleven ska kunna hitta en stig efter ämne eller tagg, se ungefärlig tidsåtgång, fortsätta en påbörjad stig och hitta sina klara stigar. Läraren ska kunna tipsa om eller dela ut samma material.
+
+### 5. Uppföljning och nästa jämförelse
+
+- [x] Visa hur många som svarade rätt på första försöket med stödtext och markera det i elevmatrisen. Genomfört och verifierat lokalt med elevsvar i spelaren och visning i rapporten på grenen `codex/trail-first-answer-support` (`98c2730` och `3273d8d`). Återstår att föra in på huvudgrenen och verifiera efter publicering.
+- [ ] Pröva arbetssättet på ett nytt ämne. Ge båda försöken samma underlag, målgrupp och användning. Jämför först vad eleven faktiskt möter, sedan om frågorna prövar målet och om spelaren fungerar. Kallstart gäller författarens startläge. Kall läsning gäller den färdiga elevvyn. Håll metoderna isär så att skillnaden går att bedöma.
+
+## Lärstigens start efter användning
+
+Godkänd riktning för den första rutan och sidan som följer. Visa användningen i liten text högst upp. Låt en ämnesrubrik, vardagsfråga eller ett konkret problem fånga elevens uppmärksamhet och gärna visa varför det är värt att lära sig ämnet. Följ med ett precist lärmål. Om eleven behöver komma in i ämnet först kan målet stå på nästa sida. En stig som används som text och arbetsbok under lektionen kan ha **Lektionsmål** redan på första sidan när det hjälper eleven att sätta igång.
+
+| Användning | Färg på första rutan | Första rutan | Mål och nästa steg |
+|---|---|---|---|
+| Lektion | Blå | En kort ingång till ämnet och vad eleven ska börja med. | **Lektionsmål** på samma sida eller direkt efter. |
+| Läxa | Lila | **Läxa** och, om det finns, **Lämnas in [datum]** i liten text. Sedan en ämnesrubrik eller vardagsfråga. | **Lärmål** på nästa sida. Ange vad som ska lämnas in och hur när uppgiften kräver inlämning. |
+| Extrauppgift | Grön | En tydlig uppgift, ungefärlig tid och vad som räknas som klart. | Ge ett kort lärandemål när det hjälper eleven förstå uppgiften. |
+| Utmaning | Orange | Ett problem som eleven vill försöka lösa. | Ge eleven en tydlig startpunkt och säg vad eleven ska kunna visa. |
+| Lär dig mer | Turkos | En titel eller nyfikenhetsfråga och ungefärlig tid. Passar en stig eleven väljer själv i biblioteket. | **Det här får du lära dig** på nästa sida, eller gå direkt in i innehållet om stigen är kort. |
+
+Skriv alltid ut användningen med ord. Färgen är en extra signal i den första rutan. Behåll **Tänk på** för praktisk information som material, förberedelser, arbetsordning eller inlämning. Lägg gärna en kort påminnelse i slutet om den gäller vad eleven ska göra härnäst. Låt intresseväckaren stå som rubrik när den öppnar ämnet. Syftet berättar varför innehållet är värt att lära sig. Lärandemålet anger vad eleven ska förstå eller kunna göra.
+
+### Exempel på start för en läxa
+
+> Läxa · Lämnas in 18 december<br>
+> **Varför ser du fortfarande vägen när solen har gått ner?**<br>
+> Du är på väg hem. Solen syns inte längre, men himlen lyser fortfarande över sjön. Varifrån kommer ljuset?
+
+Nästa sida kan börja med **Lärmål** och ett mål om att förklara varför det finns ljus kvar efter solnedgången.
+
+## Elevbibliotek för Lärstig
+
+Produktidé från Simon 2026-12-12. En inloggad elev ska kunna öppna **Bibliotek** för att lära sig mer på eget initiativ. Läraren ska också kunna hitta en färdig lärstig att erbjuda som extraarbete när en elev behöver något mer att göra.
+
+- **Innehåll.** Bygg samlingar per ämne, lärobok, kapitel eller område. Ett uppslag eller några begrepp som hör ihop kan bli en egen stig. Samlingarna kan växa till hela avsnitt i en lärobok. Erbjud både ungefär fem minuter långa stigar och längre pass. Visa ungefärlig tid före start.
+- **Hitta något att göra.** Återanvänd sökning och sortering från elevens uppgiftsvy där det passar. Eleven ska kunna söka på titel, ämne och taggar, filtrera på taggar och sortera så att exempelvis ogjorda kommer först. Visa elevens egen status och låt eleven filtrera på Ej påbörjade, Påbörjade och Klara samt återuppta en påbörjad stig.
+- **Frivilligt innehåll och utdelningar.** Biblioteket visar det innehåll som gjorts tillgängligt för eleven. Obligatoriska uppgifter ligger under **Mina uppgifter**. En och samma lärstig kan användas både i biblioteket och som utdelad uppgift. Eventuellt inlämningsdatum hör till den aktuella utdelningen.
+- **Lärarens väg.** Läraren ska kunna hitta samma material från **Innehåll**, tipsa en elev om en stig eller ge den som uppgift. Ett första genomgående prov kan vara en liten ämnessamling där en elev hittar en kort stig via en tagg, slutför den och sedan kan hitta den bland sina klara stigar.
+
 ## Från lärarcoachens genomgång 2026-12-12
 
 Underlag: lärstigen "Stygn, sömmar, sashiko och återbruk", genomgången som lärare och som två syntetiska elever i lokal testmiljö (Chromium, liggande iPad-format). Fysisk iPad och uppläsning är inte kontrollerade.

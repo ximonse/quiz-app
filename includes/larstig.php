@@ -451,6 +451,27 @@ function trailChecklistWindow(array $block, array $checked): array {
     return ['current'=>$current,'items'=>array_slice($items,$start,$limit,true)];
 }
 
+function trailSupportContent(array $document, string $textId): array {
+    foreach ($document['moments'] as $moment) {
+        $blocks = $moment['blocks'];
+        foreach ($blocks as $index => $block) {
+            if ($block['id'] !== $textId || $block['type'] !== 'text') continue;
+            $image = $blocks[$index+1] ?? null;
+            if (($moment['label'] ?? null) === 'purpose') {
+                $image = array_column($blocks,null,'type')['image'] ?? null;
+            }
+            return [$block, ($image['type'] ?? null) === 'image' ? $image : null];
+        }
+    }
+    return [null,null];
+}
+
+function trailSharesTextPage(array $question, string $textId): bool {
+    return ($question['type'] ?? null) === 'question' &&
+        ($question['supportTextBlockId'] ?? null) === $textId &&
+        ($question['supportMode'] ?? null) !== 'on_request';
+}
+
 // Keep the stored position in the original block list, including for older sessions.
 function trailLessonPage(array $document, int $position): array {
     $offset = 0;
@@ -466,16 +487,19 @@ function trailLessonPage(array $document, int $position): array {
                 if ($blocks[$i]['type'] !== 'text') continue;
                 $next = $blocks[$i+1] ?? [];
                 // D28: a question that refers to the text right before it shares its page, image or not.
-                if (($next['type'] ?? null) === 'question' &&
-                    ($next['supportTextBlockId'] ?? null) === $blocks[$i]['id']) {
+                if (trailSharesTextPage($next,$blocks[$i]['id'])) {
                     if ($position <= $offset+$i+1) return [$offset+$i,$offset+$i+1,$blocks[$i],null];
                     continue;
                 }
                 if (($next['type'] ?? null) !== 'image') continue;
                 $question = $blocks[$i+2] ?? [];
-                $end = $i + (($question['type'] ?? null) === 'question' &&
-                    ($question['supportTextBlockId'] ?? null) === $blocks[$i]['id'] ? 2 : 1);
+                $end = $i + (trailSharesTextPage($question,$blocks[$i]['id']) ? 2 : 1);
                 if ($position <= $offset+$end) return [$offset+$i,$offset+$end,$blocks[$i],$blocks[$i+1]];
+            }
+            $question = $blocks[$position-$offset];
+            if (($question['supportMode'] ?? null) === 'inline' && isset($question['supportTextBlockId'])) {
+                [$text,$image] = trailSupportContent($document,$question['supportTextBlockId']);
+                return [$position,$position,$text,$image];
             }
             break;
         }

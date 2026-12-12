@@ -132,12 +132,8 @@ $hotspotUsesLessonImage = $isHotspot && $question['image']['file'] === ($lessonI
 $manual = $usesBoard || $isHotspot || ($isPicture && $question['multiple']);
 $support = $supportImage = null;
 if (!$lessonText && isset($block['supportTextBlockId'])) {
-    foreach ($blocks as $candidatePosition=>$candidate) {
-        if ($candidate['id'] !== $block['supportTextBlockId']) continue;
-        $support = $candidate['body'];
-        [, , , $supportImage] = trailLessonPage($document,$candidatePosition);
-        break;
-    }
+    [$supportBlock,$supportImage] = trailSupportContent($document,$block['supportTextBlockId']);
+    $support = $supportBlock['body'] ?? null;
 }
 $canRetry = trailMayRetry($document,$state);
 $showNext = trailMayAdvance($document,$block,$state,$repeating);
@@ -313,7 +309,9 @@ foreach ($document['moments'] as $step=>$entry):
         <p><?= $prose($block['body']) ?></p>
     </aside>
 <?php elseif ($block['type'] === 'conclusion'): ?>
-    <p><?= $prose($block['summary']) ?></p><?php if (!$atEnd): ?><p><strong><?= $prose($block['nextAction']) ?></strong></p><?php endif; ?>
+    <p><?= $prose($block['summary']) ?></p>
+    <?php $actionText = $atEnd ? ($block['afterCompletion'] ?? null) : $block['nextAction']; ?>
+    <?php if ($actionText !== null): ?><p><strong><?= $prose($actionText) ?></strong></p><?php endif; ?>
 <?php elseif ($lessonText): ?>
     <div class="<?= $lessonImage && (!$hotspotUsesLessonImage || $revisiting) ? 'ls-reading' : '' ?>">
         <p><?= $prose($lessonText['body']) ?></p>
@@ -394,6 +392,8 @@ foreach ($document['moments'] as $step=>$entry):
     <noscript><button name="action" value="checklist">Spara material</button></noscript>
 <?php endif; ?>
 <?php if ($isQuestion): ?>
+<div class="ls-question-layout<?= !$manual && !$isPicture ? ' ls-choice-layout' : '' ?>">
+<div class="ls-question-content">
 <?php if ($support !== null): ?>
 <button type="button" class="ls-button ls-support-open" aria-haspopup="dialog" aria-controls="trail-support">Visa stödtext</button>
 <dialog class="ls-support" id="trail-support" aria-labelledby="trail-support-title"
@@ -455,8 +455,8 @@ foreach ($document['moments'] as $step=>$entry):
 <?php else: ?><div id="trail-choice"></div><?php endif; ?>
 <script type="application/json" id="trail-question"><?= json_encode($question+['feedback'=>$feedback],
     JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_THROW_ON_ERROR) ?></script>
-<button type="submit" class="ls-button ls-button--primary" name="action" value="answer" id="trail-answer"
-    <?= $manual && !$feedback ? '' : 'hidden' ?> <?= $isHotspot ? 'disabled' : '' ?>><?= $isHotspot ? 'Svara' : 'Kontrollera svaret' ?></button>
+</div>
+<div class="ls-question-response">
 <?php if ($feedback): ?>
 <div class="ls-feedback" tabindex="-1" data-state="<?= $feedback['correct'] ? 'correct' : 'retry' ?>" id="trail-feedback">
     <strong><?= $feedback['correct'] ? 'Rätt svar' : 'Tänk efter' ?></strong>
@@ -466,11 +466,19 @@ foreach ($document['moments'] as $step=>$entry):
         ($block['incorrectFeedback'] ?? ($canRetry ? ($isHotspot && !isset($block['supportTextBlockId']) ?
             'Titta på bilden igen och jämför områdena.' : 'Tänk på vad som står i undervisningstexten.') :
             'Du kan fortsätta med frågan markerad som olöst.'))) ?></p>
+    <?php if (!$feedback['correct'] && !$canRetry && !$repeating && $document['settings']['repeatWrongAtEnd']): ?>
+    <p>Frågan kommer tillbaka i slutrepetitionen.</p>
+    <?php endif; ?>
 </div>
 <?php endif; ?>
+</div>
 <?php endif; ?>
 <div class="ls-nav">
 <?php if ($pageStart>0): ?><a class="ls-button ls-back" href="<?= $escape($url.($preview ? '&browse=' : '&review=').($pageStart-1)) ?>">Tillbaka</a><?php endif; ?>
+<?php if ($isQuestion): ?>
+<button type="submit" class="ls-button ls-button--primary" name="action" value="answer" id="trail-answer"
+    <?= $manual && !$feedback ? '' : 'hidden' ?> <?= $isHotspot ? 'disabled' : '' ?>><?= $isHotspot ? 'Svara' : 'Kontrollera svaret' ?></button>
+<?php endif; ?>
 <?php if ($canRetry): ?><button name="action" value="retry" class="ls-button ls-button--primary">Försök igen</button><?php endif; ?>
 <?php if ($browseNext): ?>
 <a class="ls-button <?= $showNext ? 'ls-button--secondary' : 'ls-button--primary' ?>"
@@ -479,10 +487,11 @@ foreach ($document['moments'] as $step=>$entry):
 </a>
 <?php endif; ?>
 <?php $retryOffered = $canRetry && $feedback && !$feedback['correct']; ?>
-<?php if ($showNext || (!$preview && !$retryOffered)): ?>
+<?php if ($showNext || (!$preview && !$retryOffered && !$manual)): ?>
 <button name="action" value="next" class="ls-button <?= $retryOffered ? 'ls-button--secondary' : 'ls-button--primary' ?>" <?= $showNext ? '' : 'disabled' ?>><?= $showNext ? $nextLabel : 'Nästa' ?></button>
 <?php endif; ?>
 </div>
+<?php if ($isQuestion): ?></div><?php endif; ?>
 </form>
 <?php elseif ($preview): ?>
 <?php if ($trail['published'] === $version): ?>
