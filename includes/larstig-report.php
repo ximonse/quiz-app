@@ -150,9 +150,10 @@ function trailReportMatrixHtml(array $report, array $students): string {
     foreach ($students as $sid => $name) {
         $html .= '<tr><th scope="row">'.classroomEscape($name).'</th>';
         foreach ($report['questions'] as $q) {
-            [$mark, $label] = isset($q['directWithSupport'][$sid]) ?
+            $withSupport = isset($q['directWithSupport'][$sid]);
+            [$mark, $label] = $withSupport ?
                 TRAIL_DIRECT_WITH_SUPPORT : TRAIL_OUTCOMES[$q['outcomes'][$sid]];
-            $html .= '<td class="o o-'.$q['outcomes'][$sid].'" title="'.$label.'"><span aria-hidden="true">'.$mark.'</span><span class="trail-report-hidden">'.$label.'</span></td>';
+            $html .= '<td class="o o-'.$q['outcomes'][$sid].'" title="'.$label.'"><span aria-hidden="true"'.($withSupport ? ' class="trail-support-mark"' : '').'>'.$mark.'</span><span class="trail-report-hidden">'.$label.'</span></td>';
         }
         $html .= '</tr>';
     }
@@ -161,7 +162,7 @@ function trailReportMatrixHtml(array $report, array $students): string {
         $html .= '<span><b class="o-'.$code.'">'.$mark.'</b> '.$label.'</span>';
         if ($code === 'direct') {
             [$supportMark, $supportLabel] = TRAIL_DIRECT_WITH_SUPPORT;
-            $html .= '<span><b class="o-direct">'.$supportMark.'</b> '.$supportLabel.'</span>';
+            $html .= '<span><b class="o-direct trail-support-mark">'.$supportMark.'</b> '.$supportLabel.'</span>';
         }
     }
     return $html.'</p><ol class="trail-report-key">'.implode('', array_map(static fn($q) => '<li>'.classroomEscape($q['prompt']).'</li>', $report['questions'])).'</ol>';
