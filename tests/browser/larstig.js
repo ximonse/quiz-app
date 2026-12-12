@@ -1020,6 +1020,9 @@ async function preview(page) {
             resource:{kind:'link',url:'https://example.invalid/synthetic-movie.mp4'}},
         question('sort','sort',{question:'Sortera delarna.',fields:[{id:'pivot',title:'Stödpunkt',text:'Där hävarmen vilar.'}],
             objects:[{id:'wheel',text:'Hjulaxeln',field:'pivot'},{id:'grip',text:'Handtag',field:null}]}),
+        question('sortall','sort',{question:'Sortera alla delarna.',fields:[{id:'pivot',title:'Stödpunkt',text:'Där hävarmen vilar.'},
+            {id:'load',title:'Last',text:'Det som lyfts.'}],
+            objects:[{id:'axle',text:'Axeln',field:'pivot'},{id:'stone',text:'Stenen',field:'load'}]}),
         question('order','order',{question:'Lägg dem i ordning.',objects:[{id:'start',text:'Först'},{id:'end',text:'Sist'}]}),
         question('pictures','image_choice',{question:'Välj bilden som stämmer.',choices:[
             {id:'a',image:{file:image,alt:'Stödpunkten'},correct:true},
@@ -1187,9 +1190,6 @@ async function preview(page) {
     assert.equal(JSON.parse(await teacher.locator('#trail-question').textContent()).placeAll,false);
     // Authored line breaks in a question (numbered examples) stay visible.
     assert.equal(await teacher.locator('.ls-question-prompt').evaluate(node => getComputedStyle(node).whiteSpace),'pre-line');
-    assert.equal(php([...phpOptions,'-r',`require $argv[1]; echo json_encode(trailQuestionProjection(['choiceSalt'=>'s',
-        'source'=>['quizType'=>'sort','item'=>['question'=>'Q','image'=>null,'fields'=>[['id'=>'f','title'=>'F']],
-        'objects'=>[['id'=>'a','text'=>'A','field'=>'f']]]]])['placeAll']);`,path.join(__dirname,'..','..','includes','larstig.php')]),'true');
     const check = teacher.getByRole('button',{name:'Kontrollera svaret'});
     await check.scrollIntoViewIfNeeded();
     const beforeAnswer = await teacher.evaluate(() => scrollY);
@@ -1201,6 +1201,22 @@ async function preview(page) {
     await advance(teacher,'Försök igen');
     await teacher.getByRole('button',{name:'Hjulaxeln'}).press('Enter');
     await teacher.locator('[data-field=pivot]').press('Enter');
+    await advance(teacher,'Kontrollera svaret');
+    await teacher.getByText('2 av 2 rätt placerade.').waitFor();
+    await advance(teacher);
+    // Every object belongs in a field: an unfinished board is counted, not graded.
+    assert.equal(JSON.parse(await teacher.locator('#trail-question').textContent()).placeAll,true);
+    const sortStatus = teacher.locator('#trail-sort-status');
+    assert.equal(await sortStatus.isVisible(),false);
+    await teacher.getByRole('button',{name:'Kontrollera svaret'}).click();
+    await sortStatus.getByText('2 föremål ligger kvar. Flytta dem till fälten.').waitFor();
+    await teacher.getByRole('button',{name:'Axeln'}).press('Enter');
+    await teacher.locator('[data-field=pivot]').press('Enter');
+    await teacher.getByRole('button',{name:'Kontrollera svaret'}).click();
+    await sortStatus.getByText('Ett föremål ligger kvar. Flytta det till ett fält.').waitFor();
+    assert.equal(await teacher.locator('#trail-feedback').count(),0);
+    await teacher.getByRole('button',{name:'Stenen'}).press('Enter');
+    await teacher.locator('[data-field=load]').press('Enter');
     await advance(teacher,'Kontrollera svaret');
     await teacher.getByText('2 av 2 rätt placerade.').waitFor();
     await advance(teacher);
@@ -1261,7 +1277,7 @@ async function preview(page) {
     await teacher.setViewportSize({width:390,height:540});
     await editor.getByLabel('Fråga',{exact:true}).nth(0).fill('Hur får växten energi?');
     await editor.getByLabel('Rätt svar',{exact:true}).first().fill('Från ljus');
-    await editor.getByLabel('Kategorinamn').fill('Axel');
+    await editor.getByLabel('Kategorinamn').first().fill('Axel');
     await editor.getByRole('group',{name:'Position 1'}).getByRole('button',{name:'Flytta ned'}).click();
     const images = editor.getByRole('group',{name:/Svarsalternativ/});
     await images.nth(1).getByLabel('Rätt alternativ').check();
@@ -1296,8 +1312,8 @@ async function preview(page) {
     assert.deepEqual(changed.learningGoals,['Följ kraften genom hävarmen.']);
     assert.equal(changed.moments[1].blocks[0].source.item.description,'Från ljus');
     assert.equal(changed.moments[1].blocks[2].source.item.fields[0].title,'Axel');
-    assert.deepEqual(changed.moments[1].blocks[3].source.item.objects.map(o=>o.id),['end','start']);
-    assert.deepEqual(changed.moments[1].blocks[4].source.item.choices.map(c=>c.correct),[false,true]);
+    assert.deepEqual(changed.moments[1].blocks[4].source.item.objects.map(o=>o.id),['end','start']);
+    assert.deepEqual(changed.moments[1].blocks[5].source.item.choices.map(c=>c.correct),[false,true]);
     assert.equal(changed.moments.length,4);
     assert.equal(changed.moments[2].title,'Extra övning');
     assert.equal(changed.moments[2].blocks.length,2);

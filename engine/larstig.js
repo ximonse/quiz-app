@@ -73,7 +73,8 @@ card.addEventListener('change', event => {
     }
 });
 card.addEventListener('submit', async event => {
-    if (event.target.id !== 'trail-form') return;
+    // A question's own check (e.g. sort objects left in the tray) may stop the answer.
+    if (event.target.id !== 'trail-form' || event.defaultPrevented) return;
     const submitter = event.submitter;
     if (!submitter || !['checklist', 'answer', 'retry'].includes(submitter.value)) {
         if (saving) event.preventDefault();

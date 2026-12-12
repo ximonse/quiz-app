@@ -28,12 +28,13 @@ Simon har provat en lärstig med en elev vid ett tillfälle. Enligt Simon gick d
 
   Verifierat:
   - `npm test` passerade. Lärstigs SQLite-delar hoppas över där utan pdo_sqlite.
-  - `node tests/browser/larstig.js` passerade, med `maxImmediateRetries` 2 och 3 och med `requireCorrect`. Provet kontrollerar `placeAll` både i elevens projektion och i en PHP-projektion, och att nästa handling syns före Slutför men inte efter.
+  - `node tests/browser/larstig.js` passerade, med `maxImmediateRetries` 2 och 3 och med `requireCorrect`. Provet kontrollerar:
+    - att nästa handling syns före Slutför men inte efter
+    - en ny sortering där alla föremål hör till fält: meddelandet för två och för ett kvarvarande föremål, att ingen rättning sker och att den färdiga tavlan sedan rättas
+    - att en sortering med ett föremål utanför fälten fortfarande rättas direkt
   - `node tests/browser/larstig-hotspots.js` passerade.
 
-  Återstår:
-  - Meddelandet om kvarvarande föremål är inte klickat i webbläsaren, eftersom fixturens enda sortering har ett föremål utanför fälten.
-  - Visuell granskning och fysisk iPad.
+  Återstår: visuell granskning och fysisk iPad.
 
 - **Avsluta en utdelning och elevens Tidigare uppgifter.** Läraren kan markera flera utdelningar i klassvyn och i Utdelat och resultat och avsluta eller återuppta dem i en handling. Ägarskapet kontrolleras före första skrivningen, och klassvyn tar bara emot just dessa två åtgärder. Avslutat och arkiverat innehåll lämnar elevens lista och hamnar i en hopfällbar **Tidigare uppgifter** under den, med oförändrad åtkomst och bevarade resultat. Att dela ut samma innehåll till samma mottagare igen återupptar utdelningen i stället för att dubblera den. Verifierat med `php tests/assignment-end.test.php` (20 kontroller), `python tests/classroom-http.test.py` (230 kontroller, varav åtta nya för avslutat och arkiverat hos eleven) och `node tests/browser/assignment-end.js` (15 kontroller: markera alla, tomt urval, kvitto, elevens hopfällda avsnitt och återupptagning). Visuell granskning på fysisk enhet återstår.
 

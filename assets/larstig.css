@@ -37,6 +37,7 @@
 .larstig #moment, .larstig .ls-question-prompt { font-family: Georgia, "Times New Roman", serif; }
 /* Authored line breaks in question text (numbered examples) stay visible. */
 .larstig .ls-question-prompt { white-space: pre-line; }
+.larstig .ls-sort-status:empty { display: none; }
 .larstig #moment { font-size: clamp(1.8rem, 3.8vw, 2.45rem); }
 .larstig p { margin: 0 0 12px; max-width: 68ch; }
 .larstig :is(p, .ls-card li, .ls-card figcaption, #trail-materials label) { white-space: pre-line; }
