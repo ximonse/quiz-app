@@ -14,6 +14,15 @@ Beställt av Simon 2026-12-09, se [D20 och D21](../DECISIONS.md). Går på tvär
 - **B · Tidsspärr och statistik.** Tidsspärr för lärstig, byggd på quizets `time_lock`. Statistik med snitt och svåraste frågor för alla, per klass, per grupp och per elev, lika för båda typerna.
 - **C · Bryggan.** Flashcards ur en lärstigs frågor. Skapa en lärstig från ett befintligt quiz. En quizbetonad lärstigsmall med ett enda frågemoment.
 
+## Elevbibliotek för Lärstig
+
+Produktidé från Simon 2026-12-12. En inloggad elev ska kunna öppna **Bibliotek** för att lära sig mer på eget initiativ. Läraren ska också kunna hitta en färdig lärstig att erbjuda som extraarbete när en elev behöver något mer att göra.
+
+- **Innehåll.** Bygg samlingar per ämne, lärobok, kapitel eller område. Ett uppslag eller några begrepp som hör ihop kan bli en egen stig. Samlingarna kan växa till hela avsnitt i en lärobok. Erbjud både ungefär fem minuter långa stigar och längre pass. Visa ungefärlig tid före start.
+- **Hitta något att göra.** Återanvänd sökning och sortering från elevens uppgiftsvy där det passar. Eleven ska kunna söka på titel, ämne och taggar, filtrera på taggar och sortera så att exempelvis ogjorda kommer först. Visa elevens egen status och låt eleven filtrera på Ej påbörjade, Påbörjade och Klara samt återuppta en påbörjad stig.
+- **Frivilligt innehåll och utdelningar.** Biblioteket visar det innehåll som gjorts tillgängligt för eleven. Obligatoriska uppgifter ligger under **Mina uppgifter**. En och samma lärstig kan användas både i biblioteket och som utdelad uppgift. Eventuellt inlämningsdatum hör till den aktuella utdelningen.
+- **Lärarens väg.** Läraren ska kunna hitta samma material från **Innehåll**, tipsa en elev om en stig eller ge den som uppgift. Ett första genomgående prov kan vara en liten ämnessamling där en elev hittar en kort stig via en tagg, slutför den och sedan kan hitta den bland sina klara stigar.
+
 ## Från lärarcoachens genomgång 2026-12-12
 
 Underlag: lärstigen "Stygn, sömmar, sashiko och återbruk", genomgången som lärare och som två syntetiska elever i lokal testmiljö (Chromium, liggande iPad-format). Fysisk iPad och uppläsning är inte kontrollerade.
