@@ -33,7 +33,27 @@ Simon har provat en lärstig med en elev vid ett tillfälle. Enligt Simon gick d
   och `tests/library-bulk.test.php` (36). Tre skärmbilder av redigeraren granskades: syftesmomentet,
   introduktionen och en undervisningssida med fråga.
 
-  Återstår: Simons omdöme om ytan, och beslutet om alla moment ska visas i ett svep.
+  Återstår: Simons omdöme om ytan.
+
+- **Alla moment i ett svep (2026-12-13).**
+  - Redigeraren visar varje moment samtidigt. Momentet är ett eget kort i sin typfärg, med en rubrikremsa
+    som bär nummer, ikon, sortens namn och **Moment n av m**, och korten åtskiljs av den sidbrytning eleven
+    möter. Syftesmomentets gröna ton är `#cbd9b4` mot `#303e24`; gult är kvar åt **Tänk på**.
+  - Momentlistan är en hoppmeny: den flyttar markeringen och rullar till kortet i stället för att byta ut
+    arbetsytan. Draghandtagen och ordningen fungerar som förut.
+  - **Lägg till** gäller det moment man senast skrev i eller valde; markeringen följer med när man sätter
+    markören i ett fält i ett annat kort.
+  - Textrutorna får sin höjd av innehållet, så all text syns utan att man rullar inuti rutan.
+  - Browsertesterna valde tidigare fält utan att ange moment, vilket fungerade när bara ett moment syntes.
+    De är nu skalade till `.trail-module.is-active` eller till ett namngivet moment.
+
+  Verifierat lokalt: `node tests/browser/larstig.js`, `node tests/browser/larstig-hotspots.js`,
+  `node tests/browser/visual-library.js`, `npm test`, `npm run build` (det byggda Tailwind-arket ändrades
+  och är incheckat) samt `tests/ai-service.test.php` (315), `tests/larstig-report.test.php` (53),
+  `tests/larstig-warnings.test.php` (15) och `tests/library-bulk.test.php` (36). Redigeraren granskades på
+  skärmbild i 1280 och 1024 px bredd.
+
+  Återstår: Simons omdöme på riktig skärm, särskilt om kortens höjd gör hoppmenyn tillräcklig i en lång stig.
 
 - **Steg 3, lärstigens användning (2026-12-13).**
   - `settings.use` anger hur stigen används: `lesson`, `homework`, `extra`, `challenge` eller `explore`.

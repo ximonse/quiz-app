@@ -56,8 +56,11 @@ De första minskningarna följde med steg 2: mindre luft ovanför sidan, under l
 - [x] Ge fälten som bär elevens egen text spelarens typografi och färger, så att läraren slipper gå mellan
   granskning och redigering för att hitta rätt fält. Etiketter, knappar och mellanrum stannar i arbetsvyns
   kompakta form.
-- [ ] Överväg att visa alla moment under varandra i ett svep i stället för ett i taget. Modullistan blir då en
-  hoppmeny och dragordningen måste fortsätta fungera. Beställt som nästa steg om det klädda läget håller.
+- [x] Alla moment ligger under varandra i ett svep. Varje moment är ett eget kort i sin typfärg med en
+  rubrikremsa som namnger sorten, åtskilda av sidbrytningen eleven möter. Modullistan är en hoppmeny som
+  flyttar markeringen i stället för att byta ut arbetsytan, draghandtagen är kvar, och textrutorna växer
+  efter sitt innehåll så att all text syns utan att man rullar inuti rutan. **Lägg till** gäller det moment
+  man senast skrev i eller valde.
 
 Beställt av Simon 2026-12-13. Värdet är att slippa växla mellan förhandsgranskning och redigerare för att
 hitta rätt fält. Fälten förblir vanliga textfält med råtexten, asterisker och allt, så ingen formatering
