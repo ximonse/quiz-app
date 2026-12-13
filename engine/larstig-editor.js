@@ -56,6 +56,26 @@
         return node;
     }
 
+    // Textrutorna växer efter sitt innehåll: all text syns utan att man rullar inuti rutan.
+    function grow(area) {
+        area.style.height = '0px';
+        area.style.height = (area.scrollHeight + 2) + 'px';
+    }
+    function growAll() {
+        for (const area of root.querySelectorAll('textarea')) {
+            if (!area.getClientRects().length) continue;
+            area.rows = 1;
+            grow(area);
+        }
+    }
+    // Ett fält som just blivit synligt, till exempel i Inställningar, mäts först då.
+    root.addEventListener('toggle', growAll, true);
+    root.addEventListener('input', event => {
+        if (event.target instanceof HTMLTextAreaElement) grow(event.target);
+    });
+    document.fonts?.ready.then(growAll);
+    window.addEventListener('resize', growAll);
+
     function sync() {
         json.value = JSON.stringify(draft, null, 2);
     }
@@ -441,14 +461,14 @@
         const {quizType, item} = block.source;
         if (!item) return;
         if (quizType === 'fact') {
-            edit(parent, item, 'concept', 'Fråga', 'textarea');
+            edit(parent, item, 'concept', 'Fråga', 'textarea').dataset.prose = 'prompt';
             edit(parent, item, 'description', 'Rätt svar');
         } else if (quizType === 'glossary') {
-            edit(parent, item, 'sentence', 'Mening', 'textarea');
+            edit(parent, item, 'sentence', 'Mening', 'textarea').dataset.prose = 'prompt';
             edit(parent, item, 'word', 'Ord');
             edit(parent, item, 'translation', 'Rätt svar');
         } else {
-            edit(parent, item, 'question', 'Fråga', 'textarea');
+            edit(parent, item, 'question', 'Fråga', 'textarea').dataset.prose = 'prompt';
         }
         if (quizType === 'fact' || quizType === 'glossary') {
             lines(parent, item, 'wrong_options', 'Felaktiga alternativ, ett per rad');
@@ -496,8 +516,8 @@
                 });
             });
         }
-        edit(parent, block, 'correctFeedback', 'Återkoppling vid rätt svar', 'textarea', true);
-        edit(parent, block, 'incorrectFeedback', 'Återkoppling vid felsvar', 'textarea', true);
+        edit(parent, block, 'correctFeedback', 'Återkoppling vid rätt svar', 'textarea', true).dataset.prose = 'feedback';
+        edit(parent, block, 'incorrectFeedback', 'Återkoppling vid felsvar', 'textarea', true).dataset.prose = 'feedback';
     }
 
     const hints = {"introduction":"Sätter sammanhang och väcker nyfikenhet inför momentet.","text":"Förklarar begrepp och samband på elevens nivå.","image":"Visuellt stöd med beskrivande alternativtext för tillgänglighet.","video":"Kort videoklipp med tydlig tittinstruktion till eleven.","practical":"Aktivitet där eleven skapar, testar eller undersöker.","checklist":"Steg-för-steg-stöd som hjälper eleven hålla struktur.","question":"Kontrollfråga för att befästa förståelsen.","conclusion":"Sammanfattar lärandet och visar vägen vidare."};
@@ -581,14 +601,17 @@
             });
             return panel;
         }
-        if (block.type === 'text' || block.type === 'introduction') edit(panel, block, 'body', 'Text', 'textarea');
+        if (block.type === 'text' || block.type === 'introduction')
+            edit(panel, block, 'body', 'Text', 'textarea').dataset.prose = block.type === 'introduction' ? 'note' : 'body';
         if (block.type === 'conclusion') {
-            edit(panel, block, 'summary', 'Sammanfattning', 'textarea');
-            edit(panel, block, 'nextAction', 'Före Slutför');
-            edit(panel, block, 'afterCompletion', 'Praktisk påminnelse när eleven är klar', 'textarea', true);
+            edit(panel, block, 'summary', 'Sammanfattning', 'textarea').dataset.prose = 'body';
+            edit(panel, block, 'nextAction', 'Före Slutför').dataset.prose = 'strong';
+            edit(panel, block, 'afterCompletion', 'Praktisk påminnelse när eleven är klar', 'textarea', true)
+                .dataset.prose = 'strong';
         }
-        if (block.type === 'video' || block.type === 'practical') edit(panel, block, 'instruction', 'Instruktion', 'textarea');
-        if (block.type === 'practical') lines(panel, block, 'criteria', 'Kriterier, ett per rad');
+        if (block.type === 'video' || block.type === 'practical')
+            edit(panel, block, 'instruction', 'Instruktion', 'textarea').dataset.prose = 'body';
+        if (block.type === 'practical') lines(panel, block, 'criteria', 'Kriterier, ett per rad').dataset.prose = 'list';
         if (block.type === 'video') {
             edit(panel, block, 'title', 'Filmens titel');
             edit(panel, block, 'description', 'Beskrivning', 'textarea', true);
@@ -613,7 +636,7 @@
             }
             if (block.resource.image) picture(panel, block.resource.image);
             edit(panel, block, 'alt', 'Alternativtext');
-            edit(panel, block, 'caption', 'Bildtext', 'textarea', true);
+            edit(panel, block, 'caption', 'Bildtext', 'textarea', true).dataset.prose = 'caption';
         }
         if (block.resource?.kind === 'placeholder') edit(panel, block.resource, 'note', 'Text för platshållaren');
         return panel;
@@ -748,6 +771,7 @@
         edit(planFields, draft, 'audience', 'Målgrupp');
         const goalLabel = use => (!use || use === 'lesson' ? 'Lektionsmål' : 'Lärmål') + ', ett per rad';
         const goals = lines(planFields, draft, 'learningGoals', goalLabel(draft.settings?.use));
+        goals.dataset.prose = 'goals';
         field(planFields, 'Användning', draft.settings?.use ?? '', value => {
             draft.settings = draft.settings ?? {};
             if (value) draft.settings.use = value;
@@ -785,7 +809,7 @@
         const workspace = add(root, 'section');
         workspace.className = 'trail-workspace p-5 sm:p-7 lg:p-8 min-w-0 bg-white md:rounded-br-2xl';
         workspace.setAttribute('aria-label', 'Redigera utkast');
-        const current = draft.moments.find(moment => moment.id === activeId) ?? draft.moments[0];
+        let current = draft.moments.find(moment => moment.id === activeId) ?? draft.moments[0];
         activeId = current.id;
         try { sessionStorage.setItem(selectionKey, activeId); } catch {}
 
@@ -797,7 +821,6 @@
 
 
         const purpose = draft.moments[0].label === 'purpose' ? draft.moments[0] : null;
-        const isPurpose = current === purpose;
         const firstMovable = purpose ? 2 : 1;
 
         function move(moment, target) {
@@ -818,12 +841,63 @@
             document.getElementById('trail-move-status').textContent = moment.title + ' ligger nu på plats ' + (target + 1) + '.';
         }
 
-        function appendBlock(block) {
-            const end = current.blocks.findIndex(entry => entry.type === 'conclusion');
-            current.blocks.splice(end === -1 ? current.blocks.length : end, 0, block);
-            refresh(current.id, block.id);
+        function appendBlock(block, target = current) {
+            const end = target.blocks.findIndex(entry => entry.type === 'conclusion');
+            target.blocks.splice(end === -1 ? target.blocks.length : end, 0, block);
+            refresh(target.id, block.id);
         }
 
+        // Samma val som i sidofältet, men riktade: ett nytt moment hamnar på platsen `at`.
+        function momentChoices(box, at) {
+            if (draft.moments.length >= 20) return;
+            const defaults = {prepare:'checklist', read:'text', watch:'video', do:'practical', practice:'question'};
+            for (const [type,label] of momentTypes.filter(([kind]) => kind !== 'finish')) {
+                action(box, 'Moment: ' + label, () => {
+                    const id = newId('moment');
+                    const blockType = defaults[type];
+                    const block = blockType === 'question' ? newQuestion('fact') : newBlock(blockType);
+                    const next = Math.max(firstMovable, Math.min(at, draft.moments.length - 1));
+                    draft.moments.splice(next, 0, {id,label:type,title:label,blocks:[block]});
+                    refresh(id, block.id);
+                });
+            }
+        }
+
+        // Blocken som kan läggas till i ett bestämt moment.
+        function blockChoices(box, target, heading = 'Block') {
+            if (target === purpose) {
+                const available = ['text','image','video'].filter(type => !target.blocks.some(block => block.type === type));
+                if (available.length) add(box, 'strong', 'Innehåll på syftessidan');
+                for (const type of available) {
+                    action(box, type === 'text' ? 'Text' : names[type], () => appendBlock(newBlock(type), target));
+                }
+                return;
+            }
+            if (target.blocks.length >= 20) return;
+            add(box, 'strong', heading);
+            for (const type of ['text','image','video','practical','checklist']) {
+                action(box, names[type], () => appendBlock(newBlock(type), target));
+            }
+            add(box, 'strong', 'Frågor');
+            const available = questionTypes.filter(([type]) =>
+                (type !== 'image_choice' || ownedImages.length >= 2) && (type !== 'image_hotspot' || ownedImages.length));
+            for (const [type,name] of available) {
+                const control = action(box, name, () => appendBlock(newQuestion(type), target));
+                control.prepend(window.trailMomentIcons.render({icon:{name:questionIcons[type]}}));
+            }
+        }
+
+        // Escape stänger menyn och lämnar tillbaka fokus till dess knapp.
+        function closeOnEscape(menu) {
+            menu.addEventListener('keydown', event => {
+                if (event.key !== 'Escape' || !menu.open) return;
+                menu.open = false;
+                menu.querySelector('summary').focus();
+            });
+        }
+
+        function renderPicker() {
+        choices.replaceChildren();
         if (draft.moments.length < 20) {
             add(choices, 'strong', 'Nytt moment');
             if (!purpose) action(choices, 'Sida: Varför lära sig det här?', () => {
@@ -832,45 +906,24 @@
                 draft.moments.unshift({id,label:'purpose',title:'Syfte',blocks:[block]});
                 refresh(id, block.id);
             });
-            const defaults = {prepare:'checklist', read:'text', watch:'video', do:'practical', practice:'question'};
-            for (const [type,label] of momentTypes.filter(([kind]) => kind !== 'finish')) {
-                action(choices, 'Moment: ' + label, () => {
-                    const id = newId('moment');
-                    const blockType = defaults[type];
-                    const block = blockType === 'question' ? newQuestion('fact') : newBlock(blockType);
-                    const next = Math.max(firstMovable, Math.min(draft.moments.indexOf(current) + 1,draft.moments.length - 1));
-                    draft.moments.splice(next, 0, {id,label:type,title:label,blocks:[block]});
-                    refresh(id, block.id);
-                });
-            }
+            momentChoices(choices, draft.moments.indexOf(current) + 1);
         }
-        if (isPurpose) {
-            const available = ['text','image','video'].filter(type => !current.blocks.some(block => block.type === type));
-            if (available.length) add(choices, 'strong', 'Innehåll på syftessidan');
-            for (const type of available) {
-                action(choices, type === 'text' ? 'Text' : names[type], () => appendBlock(newBlock(type)));
-            }
-        } else if (current.blocks.length < 20) {
-            add(choices, 'strong', 'Block i valt moment');
-            for (const type of ['text','image','video','practical','checklist']) {
-                action(choices, names[type], () => appendBlock(newBlock(type)));
-            }
-            add(choices, 'strong', 'Frågor');
-            const available = questionTypes.filter(([type]) =>
-                (type !== 'image_choice' || ownedImages.length >= 2) && (type !== 'image_hotspot' || ownedImages.length));
-            for (const [type,name] of available) {
-                const control = action(choices, name, () => appendBlock(newQuestion(type)));
-                control.prepend(window.trailMomentIcons.render({icon:{name:questionIcons[type]}}));
-            }
-        }
+        blockChoices(choices, current, 'Block i valt moment');
         picker.hidden = !choices.children.length;
-        picker.addEventListener('keydown', event => {
-            if (event.key === 'Escape' && picker.open) {
-                picker.open = false;
-                picker.querySelector('summary').focus();
-            }
-        });
+        }
+        renderPicker();
+        closeOnEscape(picker);
 
+        function markActive(id) {
+            activeId = id;
+            try { sessionStorage.setItem(selectionKey, id); } catch {}
+            for (const button of list.querySelectorAll('[data-moment-id]')) {
+                if (button.dataset.momentId === id) button.setAttribute('aria-current', 'true');
+                else button.removeAttribute('aria-current');
+            }
+            for (const section of workspace.querySelectorAll('.trail-module'))
+                section.classList.toggle('is-active', section.dataset.moduleId === id);
+        }
         draft.moments.forEach((moment, index) => {
             const row = add(list, 'li');
             const tone = () => moment.label === 'purpose' || moment.blocks[0].type === 'introduction' ? 'intro' : moment.label;
@@ -879,10 +932,12 @@
             row.classList.add(momentPalette[tone()][1]);
             const title = () => moment.label === 'purpose' ? 'Varför lära sig det här?'
                 : (moment.title || 'Moment ' + (index + 1));
+            // Listan hoppar i stället för att byta ut arbetsytan: alla moment står framme.
             const selector = action(row, '', () => {
-                if (activeId === moment.id) return;
-                activeId = moment.id;
-                showEditor(moment.id);
+                current = moment;
+                markActive(moment.id);
+                renderPicker();
+                document.getElementById('moment-' + moment.id)?.scrollIntoView({block: 'start'});
             });
             selector.dataset.momentId = moment.id;
             const number = add(selector, 'span', String(index + 1));
@@ -894,24 +949,59 @@
             const count = add(label, 'small', moment.blocks.length + ' block');
             count.setAttribute('aria-hidden', 'true');
             const grip = fixedMoment(moment) ? null : dropHandle(row, list, moment, move);
-            if (moment !== current) return;
-            selector.setAttribute('aria-current', 'true');
-            const panel = workspace;
-            const heading = add(panel, 'div');
-            heading.className = 'studio-moment-heading flex flex-wrap items-center justify-between gap-3 pb-5 mb-6 border-b border-sand-200';
+            const isPurpose = moment === purpose;
+            // Varje moment står framme i samma svep, åtskilda av sidbrytningen eleven möter.
+            // Brytningen bär ett plus som lägger in en ny sida just där.
+            if (index) {
+                const divider = add(workspace, 'div');
+                divider.className = 'trail-module-break';
+                const breakMenu = add(divider, 'details');
+                breakMenu.className = 'trail-add-menu trail-break-add';
+                const breakSummary = add(breakMenu, 'summary');
+                add(breakSummary, 'span', 'Sidbrytning').className = 'trail-break-word';
+                add(breakSummary, 'span', '+').className = 'trail-break-plus';
+                breakSummary.setAttribute('aria-label', 'Lägg till en sida före ' + title());
+                const breakChoices = add(breakMenu, 'div');
+                momentChoices(breakChoices, index);
+                if (!breakChoices.children.length) breakMenu.open = false;
+                closeOnEscape(breakMenu);
+            }
+            const module = add(workspace, 'section');
+            module.className = 'trail-module';
+            module.id = 'moment-' + moment.id;
+            module.dataset.moduleId = moment.id;
+            module.dataset.kind = isPurpose ? 'intro' : moment.label;
+            if (moment === current) {
+                module.classList.add('is-active');
+                selector.setAttribute('aria-current', 'true');
+            }
+            // Fältet man skriver i avgör vilket moment Lägg till-menyn gäller.
+            module.addEventListener('focusin', () => {
+                if (current === moment) return;
+                current = moment;
+                markActive(moment.id);
+                renderPicker();
+            });
+            const heading = add(module, 'div');
+            heading.className = 'trail-module-top';
             const headingLeft = add(heading, 'div');
-            headingLeft.className = 'flex items-center gap-3';
-            add(headingLeft, 'span', 'Moment ' + (index + 1) + ' av ' + draft.moments.length).className = 'px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-sand-100 text-stone-700 border border-sand-200';
+            headingLeft.className = 'trail-module-kind';
+            add(headingLeft, 'span', String(index + 1)).className = 'trail-module-number';
+            add(headingLeft, 'span').append(window.trailMomentIcons.render(moment));
             const kindBadge = add(headingLeft, 'span', isPurpose ? 'Varför lära sig det här?'
                 : momentTypes.find(([value]) => value === moment.label)?.[1] ?? 'Moment');
-            kindBadge.className = 'studio-moment-badge px-2.5 py-1 rounded-full text-xs font-semibold border';
-            kindBadge.dataset.kind = tone();
-            kindBadge.classList.add(...momentPalette[tone()][0].split(' '));
+            kindBadge.className = 'trail-module-type';
+            add(headingLeft, 'span', 'Moment ' + (index + 1) + ' av ' + draft.moments.length)
+                .className = 'trail-module-count';
+            const panel = add(module, 'div');
+            panel.className = 'trail-module-body';
             if (isPurpose) {
                 const setup = add(panel, 'div');
-                setup.className = 'trail-moment-setup grid grid-cols-1 gap-3 p-5 rounded-2xl bg-sand-50/80 border border-sand-200';
+                setup.className = 'trail-moment-setup trail-purpose-setup p-5 rounded-2xl bg-sand-50/80 border border-sand-200';
                 const purposeTitle = field(setup, 'Rubrik eleven ser', moment.title === 'Syfte' ? '' : moment.title,
-                    value => { moment.title = value.trim() || 'Syfte'; });
+                    value => { moment.title = value.replace(/\s+/g, ' ').trim() || 'Syfte'; }, 'textarea');
+                purposeTitle.rows = 2;
+                purposeTitle.dataset.prose = 'heading';
                 purposeTitle.placeholder = 'Svara på frågan: varför lära sig det här?';
                 add(setup, 'p', 'Frågan är till dig som bygger stigen. Rubriken eleven läser ska svara på den, '
                     + 'till exempel med en vardagsfråga eller ett konkret problem. Lämnar du fältet tomt står '
@@ -920,7 +1010,9 @@
             if (!isPurpose) {
                 const setup = add(panel, 'div');
                 setup.className = 'trail-moment-setup grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_170px_auto] items-end gap-3 p-5 rounded-2xl bg-sand-50/80 border border-sand-200';
-                edit(setup, moment, 'title', 'Momentets titel').addEventListener('input', () => {
+                const momentTitle = edit(setup, moment, 'title', 'Momentets titel');
+                momentTitle.dataset.prose = 'heading';
+                momentTitle.addEventListener('input', () => {
                     label.firstChild.textContent = title();
                     grip?.setAttribute('aria-label', 'Flytta ' + title());
                 });
@@ -933,8 +1025,7 @@
                     const previousTone = row.dataset.kind;
                     row.dataset.kind = tone();
                     row.classList.replace(momentPalette[previousTone][1],momentPalette[tone()][1]);
-                    kindBadge.classList.remove(...momentPalette[previousTone][0].split(' '));
-                    kindBadge.classList.add(...momentPalette[tone()][0].split(' '));
+                    module.dataset.kind = value;
                     kindBadge.textContent = momentTypes.find(([key]) => key === value)?.[1] ?? 'Moment';
                     kindBadge.dataset.kind = tone();
                     if (value !== 'do') delete moment.workIcon;
@@ -988,6 +1079,14 @@
                 });
             });
 
+            // Lägg till sitt eget moment sist i kortet, så blocket hamnar där man tittar.
+            const momentMenu = add(panel, 'details');
+            momentMenu.className = 'trail-add-menu trail-module-add';
+            add(momentMenu, 'summary', '+ Lägg till');
+            const momentOptions = add(momentMenu, 'div');
+            blockChoices(momentOptions, moment);
+            momentMenu.hidden = !momentOptions.children.length;
+            closeOnEscape(momentMenu);
             if (isPurpose || !fixedMoment(moment)) {
                 const removeLabel = isPurpose ? 'Ta bort syftessidan' : 'Ta bort moment';
                 const removeMessage = isPurpose ? 'Ta bort syftessidan och dess innehåll från utkastet?' :
@@ -1004,6 +1103,7 @@
                 });
             }
         });
+        growAll();
         if (focusId) {
             const field = root.querySelector(`[data-block-id="${CSS.escape(focusId)}"] :is(input,textarea,select)`);
             const grip = root.querySelector('[data-trail-grip="' + CSS.escape(focusId) + '"]');
@@ -1019,6 +1119,7 @@
             if (!Array.isArray(draft?.moments) || !draft.moments.length) return false;
             showEditor();
             root.hidden = false;
+            growAll();
             return true;
         } catch {
             return false;

@@ -1323,9 +1323,14 @@ async function preview(page) {
     await spokenLanguage.selectOption('sv');
     assert.equal(await plan.evaluate(node => node.nextElementSibling.classList.contains('trail-sidebar')),true);
     await editor.getByRole('group',{name:'Introduktion'}).getByLabel('Text',{exact:true}).fill('Läs det här först.');
+    // Alla moment står framme samtidigt: momentlistan flyttar markeringen, den byter inte ut ytan.
+    const active = editor.locator('.trail-module.is-active');
     await editor.getByRole('button',{name:'Längre kraftarm',exact:true}).click();
-    assert.equal(await editor.getByRole('group',{name:'Introduktion'}).count(),0);
+    assert.equal(await editor.getByRole('group',{name:'Introduktion'}).count(),1);
+    assert.equal(await active.count(),1);
+    assert.equal(await active.getByLabel('Momentets titel').inputValue(),'Längre kraftarm');
     await editor.getByRole('button',{name:'Förbered dig',exact:true}).click();
+    assert.equal(await active.getByLabel('Momentets titel').inputValue(),'Förbered dig');
     assert.equal(await editor.getByRole('group',{name:'Introduktion'}).getByLabel('Text',{exact:true}).inputValue(),'Läs det här först.');
     await editor.getByRole('button',{name:'Längre kraftarm',exact:true}).click();
     await teacher.getByRole('link',{name:'Förhandsgranska utkast'}).click();
@@ -1333,19 +1338,19 @@ async function preview(page) {
     await teacher.setViewportSize({width:1024,height:768});
     await teacher.screenshot({path:shot('larstig-teacher-ipad.png'),fullPage:false});
     await teacher.setViewportSize({width:390,height:540});
-    await editor.getByLabel('Fråga',{exact:true}).nth(0).fill('Hur får växten energi?');
-    await editor.getByLabel('Rätt svar',{exact:true}).first().fill('Från ljus');
-    await editor.getByLabel('Kategorinamn').first().fill('Axel');
-    await editor.getByRole('group',{name:'Position 1'}).getByRole('button',{name:'Flytta ned'}).click();
-    const images = editor.getByRole('group',{name:/Svarsalternativ/});
+    await active.getByLabel('Fråga',{exact:true}).nth(0).fill('Hur får växten energi?');
+    await active.getByLabel('Rätt svar',{exact:true}).first().fill('Från ljus');
+    await active.getByLabel('Kategorinamn').first().fill('Axel');
+    await active.getByRole('group',{name:'Position 1'}).getByRole('button',{name:'Flytta ned'}).click();
+    const images = active.getByRole('group',{name:/Svarsalternativ/});
     await images.nth(1).getByLabel('Rätt alternativ').check();
     await images.nth(0).getByLabel('Rätt alternativ').uncheck();
-    await editor.getByText('+ Lägg till',{exact:true}).click();
+    await editor.locator('.trail-sidebar .trail-add-menu > summary').click();
     await editor.getByRole('button',{name:'Moment: Läs',exact:true}).click();
-    const added = editor.getByRole('region',{name:'Redigera utkast'});
+    const added = active;
     await added.getByLabel('Momentets titel').fill('Extra övning');
     await added.getByLabel('Text',{exact:true}).fill('Läs en gång till.');
-    await editor.getByText('+ Lägg till',{exact:true}).click();
+    await editor.locator('.trail-sidebar .trail-add-menu > summary').click();
     await editor.getByRole('button',{name:'Bildfråga',exact:true}).click();
     await added.getByLabel('Fråga',{exact:true}).fill('Vilken bild visar stödpunkten?');
     const addedPictures = added.getByRole('group',{name:/Svarsalternativ/});
@@ -1353,13 +1358,13 @@ async function preview(page) {
     await addedPictures.nth(0).getByLabel('Alternativtext').fill('Stödpunkt');
     await addedPictures.nth(1).getByLabel('Välj bild').selectOption(secondImage);
     await addedPictures.nth(1).getByLabel('Alternativtext').fill('Handtag');
-    await editor.getByText('+ Lägg till',{exact:true}).click();
+    await editor.locator('.trail-sidebar .trail-add-menu > summary').click();
     await editor.getByRole('button',{name:'Bildfråga',exact:true}).click();
     teacher.once('dialog', dialog => dialog.accept());
     await added.getByRole('button',{name:'Ta bort fråga'}).last().click();
-    await editor.getByText('+ Lägg till',{exact:true}).click();
+    await editor.locator('.trail-sidebar .trail-add-menu > summary').click();
     await editor.getByRole('button',{name:'Moment: Läs',exact:true}).click();
-    const removable = editor.getByRole('region',{name:'Redigera utkast'});
+    const removable = active;
     await removable.getByLabel('Momentets titel').fill('Ta bort detta moment');
     teacher.once('dialog', dialog => dialog.accept());
     await removable.getByRole('button',{name:'Ta bort moment'}).click();
@@ -1466,21 +1471,23 @@ async function preview(page) {
     purposeDraft.title = 'Hävarmar i vardagen';
     await saveDraft(purposePage, purposeDraft);
     const addToPurpose = async name => {
-        await purposePage.locator('.trail-add-menu summary').click();
+        await purposePage.locator('.trail-sidebar .trail-add-menu > summary').click();
         await purposePage.getByRole('button',{name,exact:true}).click();
     };
     await addToPurpose('Sida: Varför lära sig det här?');
-    await purposePage.getByLabel('Text',{exact:true}).fill(
+    // Alla moment står framme, så fälten söks inom den modul som är vald.
+    const purposeModule = purposePage.locator('.trail-module.is-active');
+    await purposeModule.getByLabel('Text',{exact:true}).fill(
         'Med en hävarm kan du lyfta något tungt med mindre kraft.\n\nTänk dig att du vill lyfta en sten. Med en lång bräda behöver du trycka mindre hårt än med en kort.');
     await addToPurpose('Bild');
-    await purposePage.getByLabel('Välj bild').selectOption(image);
-    await purposePage.getByLabel('Alternativtext',{exact:true}).last().fill('En bräda ligger på ett stöd.');
+    await purposeModule.getByLabel('Välj bild').selectOption(image);
+    await purposeModule.getByLabel('Alternativtext',{exact:true}).last().fill('En bräda ligger på ett stöd.');
     await addToPurpose('Film');
-    await purposePage.getByLabel('Filmens titel').fill('Lyft en sten med en bräda');
-    await purposePage.getByLabel('Instruktion',{exact:true}).fill('Titta på var handen trycker på brädan.');
-    await purposePage.getByRole('textbox',{name:'Filmlänk',exact:true}).fill(driveFilm);
+    await purposeModule.getByLabel('Filmens titel').fill('Lyft en sten med en bräda');
+    await purposeModule.getByLabel('Instruktion',{exact:true}).fill('Titta på var handen trycker på brädan.');
+    await purposeModule.getByRole('textbox',{name:'Filmlänk',exact:true}).fill(driveFilm);
     // The module is named by the question; the heading the pupil reads answers it.
-    await purposePage.getByLabel(/^Rubrik eleven ser/).fill('Varför orkar du lyfta stenen med en planka?');
+    await purposeModule.getByLabel(/^Rubrik eleven ser/).fill('Varför orkar du lyfta stenen med en planka?');
     await advance(purposePage, 'Spara utkast');
     const storedPurpose = JSON.parse(await purposePage.locator('#document').inputValue());
     assert.equal(storedPurpose.moments[0].title,'Varför orkar du lyfta stenen med en planka?');
@@ -1540,7 +1547,7 @@ async function preview(page) {
     await loginTeacher(supportPage,'fixture','pw');
     await supportPage.goto(fixture.base+'/admin/larstig.php?id='+explicitDraft.id);
     await supportPage.locator('[data-moment-id="read"]').click();
-    const supportMode = supportPage.getByLabel(/^Undervisningsstöd/);
+    const supportMode = supportPage.locator('#moment-read').getByLabel(/^Undervisningsstöd/);
     assert.equal(await supportMode.inputValue(),'on_request');
     await supportMode.selectOption('inline');
     await supportMode.selectOption('on_request');

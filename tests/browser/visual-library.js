@@ -101,11 +101,12 @@ async function pupil(browser,code,url) {
         assert.match(id,/^[a-f0-9]{32}$/);
         assert.equal(await page.locator('.trail-grip').count(),2);
         await page.getByRole('button',{name:'Floden',exact:true}).click();
-        await page.getByLabel('Typ av moment').selectOption('do');
-        assert.equal(await page.getByLabel('Text',{exact:true}).inputValue(),'Vattnet rinner mot havet.');
+        const active=page.locator('.trail-module.is-active');
+        await active.getByLabel('Typ av moment').selectOption('do');
+        assert.equal(await active.getByLabel('Text',{exact:true}).inputValue(),'Vattnet rinner mot havet.');
         await page.getByRole('button',{name:'Flytta Floden'}).press('ArrowDown');
         assert.deepEqual(await page.locator('.trail-sidebar li').evaluateAll(rows=>rows.map(row=>row.dataset.kind)),['intro','practice','do','finish']);
-        await page.getByRole('button',{name:'Byt momentikon'}).click();
+        await active.getByRole('button',{name:'Byt momentikon'}).click();
         const icons=page.getByRole('dialog',{name:'Välj momentikon'});
         await icons.getByRole('button',{name:'Hantel',exact:true}).click();
         await icons.getByRole('button',{name:'Använd ikon',exact:true}).click();
@@ -119,7 +120,7 @@ async function pupil(browser,code,url) {
             paint.fillStyle='#00ff00'; paint.fillRect(48,0,48,48);
             return canvas.toDataURL('image/png').split(',')[1];
         });
-        await page.getByRole('button',{name:'Byt momentikon'}).click();
+        await active.getByRole('button',{name:'Byt momentikon'}).click();
         await icons.getByRole('button',{name:'Ladda upp egen'}).click();
         await icons.getByLabel('Ladda upp en ikon').setInputFiles({name:'egen.png',mimeType:'image/png',buffer:Buffer.from(generated,'base64')});
         const crop=icons.locator('canvas');
@@ -136,7 +137,7 @@ async function pupil(browser,code,url) {
         await icons.getByRole('button',{name:'Använd ikon',exact:true}).click();
         data=JSON.parse(await page.getByLabel('Lärstig som JSON').inputValue());
         assert.match(data.moments[2].icon.png,/^data:image\/png;base64,/);
-        await page.getByText('+ Lägg till',{exact:true}).click();
+        await page.locator('.trail-sidebar .trail-add-menu > summary').click();
         await page.getByRole('button',{name:'Checklista',exact:true}).click();
         await page.getByRole('group',{name:'Checklista'}).getByLabel('Text',{exact:true}).fill('Papper');
         page.once('dialog',dialog=>dialog.accept());

@@ -18,6 +18,50 @@ Simon har provat en lärstig med en elev vid ett tillfälle. Enligt Simon gick d
 
 ## Verifiering
 
+- **Redigeraren klädd som den färdiga sidan (2026-12-13).**
+  - Fälten som bär elevens egen text är märkta med `data-prose` och får spelarens typografi och färger:
+    momentets rubrik och frågans text i Georgia, brödtext i elevens storlek och radavstånd, **Tänk på** gul
+    och målen på målkortets ton. Etiketter, knappar och mellanrum är oförändrade.
+  - Syftesmomentets rubrikfält är nu en textruta över hela bredden, eftersom rubriken är en hel mening och
+    inte fick plats på en rad i elevens typsnittsstorlek. Radbrytningar normaliseras till mellanslag.
+  - Reglerna ligger i `assets/studio-moment-layout.css` och är scopade på `#trail-editor-form`. Studiots egen
+    fältregel väger tyngre än en klasselektor, så id:t behövs för att de ska slå igenom.
+
+  Verifierat lokalt: `node tests/browser/larstig.js`, `node tests/browser/larstig-hotspots.js`,
+  `node tests/browser/visual-library.js`, `npm test`, `npm run build` utan skillnad i `assets/vendor` samt
+  `tests/ai-service.test.php` (315), `tests/larstig-report.test.php` (53), `tests/larstig-warnings.test.php` (15)
+  och `tests/library-bulk.test.php` (36). Tre skärmbilder av redigeraren granskades: syftesmomentet,
+  introduktionen och en undervisningssida med fråga.
+
+  Återstår: Simons omdöme om ytan.
+
+- **Alla moment i ett svep (2026-12-13).**
+  - Redigeraren visar varje moment samtidigt. Momentet är ett eget kort i sin typfärg, med en rubrikremsa
+    som bär nummer, ikon, sortens namn och **Moment n av m**, och korten åtskiljs av den sidbrytning eleven
+    möter. Syftesmomentets gröna ton är `#cbd9b4` mot `#303e24`; gult är kvar åt **Tänk på**.
+  - Momentlistan är en hoppmeny: den flyttar markeringen och rullar till kortet i stället för att byta ut
+    arbetsytan. Draghandtagen och ordningen fungerar som förut.
+  - Varje moment har en egen **+ Lägg till** sist i kortet, så blocket hamnar i det moment man tittar på.
+    Sidbrytningen är själv en knapp med ett plus: den lägger in en ny sida just där. Sidofältets meny
+    finns kvar och gäller det moment man senast skrev i eller valde.
+  - Textrutorna får sin höjd av innehållet, så all text syns utan att man rullar inuti rutan. Ett fält som
+    är dolt när ytan ritas, till exempel i Inställningar, mäts när det blir synligt. Rå-JSON:n ligger
+    utanför `#trail-fields` och behåller sin egen rullning.
+  - Sidofältet är klistrat på skärmar från 768 px, så hoppmenyn finns kvar hela vägen ned i ett långt svep.
+  - Browsertesterna valde tidigare fält utan att ange moment, vilket fungerade när bara ett moment syntes.
+    De är nu skalade till `.trail-module.is-active` eller till ett namngivet moment.
+
+  Verifierat lokalt: `node tests/browser/larstig.js`, `node tests/browser/larstig-hotspots.js`,
+  `node tests/browser/visual-library.js`, `npm test`, `npm run build` (det byggda Tailwind-arket ändrades
+  och är incheckat) samt `tests/ai-service.test.php` (315), `tests/larstig-report.test.php` (53),
+  `tests/larstig-warnings.test.php` (15) och `tests/library-bulk.test.php` (36). Redigeraren granskades på
+  skärmbild i 1280 och 1024 px bredd. Ett eget kontrollskript bekräftade att sidofältet är kvar i bild efter
+  1800 px rullning, att ett hopp landar med rubrikremsan synlig, att ingen textruta kollapsar när
+  Inställningar öppnas, att rå-JSON:n fortfarande går att rulla, att plus i en sidbrytning lägger momentet
+  på just den platsen och att ett moments egen **Lägg till** lägger blocket i just det momentet.
+
+  Återstår: Simons omdöme på riktig skärm.
+
 - **Steg 3, lärstigens användning (2026-12-13).**
   - `settings.use` anger hur stigen används: `lesson`, `homework`, `extra`, `challenge` eller `explore`.
   - Den första stora rutan får användningens färg och bär ordet i liten text högst upp: blå lektion, lila läxa,
