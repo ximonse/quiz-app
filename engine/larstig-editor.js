@@ -841,15 +841,63 @@
             document.getElementById('trail-move-status').textContent = moment.title + ' ligger nu på plats ' + (target + 1) + '.';
         }
 
-        function appendBlock(block) {
-            const end = current.blocks.findIndex(entry => entry.type === 'conclusion');
-            current.blocks.splice(end === -1 ? current.blocks.length : end, 0, block);
-            refresh(current.id, block.id);
+        function appendBlock(block, target = current) {
+            const end = target.blocks.findIndex(entry => entry.type === 'conclusion');
+            target.blocks.splice(end === -1 ? target.blocks.length : end, 0, block);
+            refresh(target.id, block.id);
+        }
+
+        // Samma val som i sidofältet, men riktade: ett nytt moment hamnar på platsen `at`.
+        function momentChoices(box, at) {
+            if (draft.moments.length >= 20) return;
+            const defaults = {prepare:'checklist', read:'text', watch:'video', do:'practical', practice:'question'};
+            for (const [type,label] of momentTypes.filter(([kind]) => kind !== 'finish')) {
+                action(box, 'Moment: ' + label, () => {
+                    const id = newId('moment');
+                    const blockType = defaults[type];
+                    const block = blockType === 'question' ? newQuestion('fact') : newBlock(blockType);
+                    const next = Math.max(firstMovable, Math.min(at, draft.moments.length - 1));
+                    draft.moments.splice(next, 0, {id,label:type,title:label,blocks:[block]});
+                    refresh(id, block.id);
+                });
+            }
+        }
+
+        // Blocken som kan läggas till i ett bestämt moment.
+        function blockChoices(box, target, heading = 'Block') {
+            if (target === purpose) {
+                const available = ['text','image','video'].filter(type => !target.blocks.some(block => block.type === type));
+                if (available.length) add(box, 'strong', 'Innehåll på syftessidan');
+                for (const type of available) {
+                    action(box, type === 'text' ? 'Text' : names[type], () => appendBlock(newBlock(type), target));
+                }
+                return;
+            }
+            if (target.blocks.length >= 20) return;
+            add(box, 'strong', heading);
+            for (const type of ['text','image','video','practical','checklist']) {
+                action(box, names[type], () => appendBlock(newBlock(type), target));
+            }
+            add(box, 'strong', 'Frågor');
+            const available = questionTypes.filter(([type]) =>
+                (type !== 'image_choice' || ownedImages.length >= 2) && (type !== 'image_hotspot' || ownedImages.length));
+            for (const [type,name] of available) {
+                const control = action(box, name, () => appendBlock(newQuestion(type), target));
+                control.prepend(window.trailMomentIcons.render({icon:{name:questionIcons[type]}}));
+            }
+        }
+
+        // Escape stänger menyn och lämnar tillbaka fokus till dess knapp.
+        function closeOnEscape(menu) {
+            menu.addEventListener('keydown', event => {
+                if (event.key !== 'Escape' || !menu.open) return;
+                menu.open = false;
+                menu.querySelector('summary').focus();
+            });
         }
 
         function renderPicker() {
         choices.replaceChildren();
-        const isPurpose = current === purpose;
         if (draft.moments.length < 20) {
             add(choices, 'strong', 'Nytt moment');
             if (!purpose) action(choices, 'Sida: Varför lära sig det här?', () => {
@@ -858,46 +906,13 @@
                 draft.moments.unshift({id,label:'purpose',title:'Syfte',blocks:[block]});
                 refresh(id, block.id);
             });
-            const defaults = {prepare:'checklist', read:'text', watch:'video', do:'practical', practice:'question'};
-            for (const [type,label] of momentTypes.filter(([kind]) => kind !== 'finish')) {
-                action(choices, 'Moment: ' + label, () => {
-                    const id = newId('moment');
-                    const blockType = defaults[type];
-                    const block = blockType === 'question' ? newQuestion('fact') : newBlock(blockType);
-                    const next = Math.max(firstMovable, Math.min(draft.moments.indexOf(current) + 1,draft.moments.length - 1));
-                    draft.moments.splice(next, 0, {id,label:type,title:label,blocks:[block]});
-                    refresh(id, block.id);
-                });
-            }
+            momentChoices(choices, draft.moments.indexOf(current) + 1);
         }
-        if (isPurpose) {
-            const available = ['text','image','video'].filter(type => !current.blocks.some(block => block.type === type));
-            if (available.length) add(choices, 'strong', 'Innehåll på syftessidan');
-            for (const type of available) {
-                action(choices, type === 'text' ? 'Text' : names[type], () => appendBlock(newBlock(type)));
-            }
-        } else if (current.blocks.length < 20) {
-            add(choices, 'strong', 'Block i valt moment');
-            for (const type of ['text','image','video','practical','checklist']) {
-                action(choices, names[type], () => appendBlock(newBlock(type)));
-            }
-            add(choices, 'strong', 'Frågor');
-            const available = questionTypes.filter(([type]) =>
-                (type !== 'image_choice' || ownedImages.length >= 2) && (type !== 'image_hotspot' || ownedImages.length));
-            for (const [type,name] of available) {
-                const control = action(choices, name, () => appendBlock(newQuestion(type)));
-                control.prepend(window.trailMomentIcons.render({icon:{name:questionIcons[type]}}));
-            }
-        }
+        blockChoices(choices, current, 'Block i valt moment');
         picker.hidden = !choices.children.length;
         }
         renderPicker();
-        picker.addEventListener('keydown', event => {
-            if (event.key === 'Escape' && picker.open) {
-                picker.open = false;
-                picker.querySelector('summary').focus();
-            }
-        });
+        closeOnEscape(picker);
 
         function markActive(id) {
             activeId = id;
@@ -936,7 +951,21 @@
             const grip = fixedMoment(moment) ? null : dropHandle(row, list, moment, move);
             const isPurpose = moment === purpose;
             // Varje moment står framme i samma svep, åtskilda av sidbrytningen eleven möter.
-            if (index) add(workspace, 'p', 'Sidbrytning').className = 'trail-module-break';
+            // Brytningen bär ett plus som lägger in en ny sida just där.
+            if (index) {
+                const divider = add(workspace, 'div');
+                divider.className = 'trail-module-break';
+                const breakMenu = add(divider, 'details');
+                breakMenu.className = 'trail-add-menu trail-break-add';
+                const breakSummary = add(breakMenu, 'summary');
+                add(breakSummary, 'span', 'Sidbrytning').className = 'trail-break-word';
+                add(breakSummary, 'span', '+').className = 'trail-break-plus';
+                breakSummary.setAttribute('aria-label', 'Lägg till en sida före ' + title());
+                const breakChoices = add(breakMenu, 'div');
+                momentChoices(breakChoices, index);
+                if (!breakChoices.children.length) breakMenu.open = false;
+                closeOnEscape(breakMenu);
+            }
             const module = add(workspace, 'section');
             module.className = 'trail-module';
             module.id = 'moment-' + moment.id;
@@ -1050,6 +1079,14 @@
                 });
             });
 
+            // Lägg till sitt eget moment sist i kortet, så blocket hamnar där man tittar.
+            const momentMenu = add(panel, 'details');
+            momentMenu.className = 'trail-add-menu trail-module-add';
+            add(momentMenu, 'summary', '+ Lägg till');
+            const momentOptions = add(momentMenu, 'div');
+            blockChoices(momentOptions, moment);
+            momentMenu.hidden = !momentOptions.children.length;
+            closeOnEscape(momentMenu);
             if (isPurpose || !fixedMoment(moment)) {
                 const removeLabel = isPurpose ? 'Ta bort syftessidan' : 'Ta bort moment';
                 const removeMessage = isPurpose ? 'Ta bort syftessidan och dess innehåll från utkastet?' :

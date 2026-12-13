@@ -59,8 +59,8 @@ De första minskningarna följde med steg 2: mindre luft ovanför sidan, under l
 - [x] Alla moment ligger under varandra i ett svep. Varje moment är ett eget kort i sin typfärg med en
   rubrikremsa som namnger sorten, åtskilda av sidbrytningen eleven möter. Modullistan är en hoppmeny som
   flyttar markeringen i stället för att byta ut arbetsytan, draghandtagen är kvar, och textrutorna växer
-  efter sitt innehåll så att all text syns utan att man rullar inuti rutan. **Lägg till** gäller det moment
-  man senast skrev i eller valde.
+  efter sitt innehåll så att all text syns utan att man rullar inuti rutan. Varje moment har en egen
+  **+ Lägg till**, och sidbrytningen bär ett plus som lägger in en ny sida just där.
 
 Beställt av Simon 2026-12-13. Värdet är att slippa växla mellan förhandsgranskning och redigerare för att
 hitta rätt fält. Fälten förblir vanliga textfält med råtexten, asterisker och allt, så ingen formatering

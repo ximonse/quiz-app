@@ -1345,12 +1345,12 @@ async function preview(page) {
     const images = active.getByRole('group',{name:/Svarsalternativ/});
     await images.nth(1).getByLabel('Rätt alternativ').check();
     await images.nth(0).getByLabel('Rätt alternativ').uncheck();
-    await editor.getByText('+ Lägg till',{exact:true}).click();
+    await editor.locator('.trail-sidebar .trail-add-menu > summary').click();
     await editor.getByRole('button',{name:'Moment: Läs',exact:true}).click();
     const added = active;
     await added.getByLabel('Momentets titel').fill('Extra övning');
     await added.getByLabel('Text',{exact:true}).fill('Läs en gång till.');
-    await editor.getByText('+ Lägg till',{exact:true}).click();
+    await editor.locator('.trail-sidebar .trail-add-menu > summary').click();
     await editor.getByRole('button',{name:'Bildfråga',exact:true}).click();
     await added.getByLabel('Fråga',{exact:true}).fill('Vilken bild visar stödpunkten?');
     const addedPictures = added.getByRole('group',{name:/Svarsalternativ/});
@@ -1358,11 +1358,11 @@ async function preview(page) {
     await addedPictures.nth(0).getByLabel('Alternativtext').fill('Stödpunkt');
     await addedPictures.nth(1).getByLabel('Välj bild').selectOption(secondImage);
     await addedPictures.nth(1).getByLabel('Alternativtext').fill('Handtag');
-    await editor.getByText('+ Lägg till',{exact:true}).click();
+    await editor.locator('.trail-sidebar .trail-add-menu > summary').click();
     await editor.getByRole('button',{name:'Bildfråga',exact:true}).click();
     teacher.once('dialog', dialog => dialog.accept());
     await added.getByRole('button',{name:'Ta bort fråga'}).last().click();
-    await editor.getByText('+ Lägg till',{exact:true}).click();
+    await editor.locator('.trail-sidebar .trail-add-menu > summary').click();
     await editor.getByRole('button',{name:'Moment: Läs',exact:true}).click();
     const removable = active;
     await removable.getByLabel('Momentets titel').fill('Ta bort detta moment');
@@ -1471,7 +1471,7 @@ async function preview(page) {
     purposeDraft.title = 'Hävarmar i vardagen';
     await saveDraft(purposePage, purposeDraft);
     const addToPurpose = async name => {
-        await purposePage.locator('.trail-add-menu summary').click();
+        await purposePage.locator('.trail-sidebar .trail-add-menu > summary').click();
         await purposePage.getByRole('button',{name,exact:true}).click();
     };
     await addToPurpose('Sida: Varför lära sig det här?');

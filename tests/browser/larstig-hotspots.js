@@ -98,7 +98,7 @@ let browser;
     await click(teacher,'Spara utkast');
     await teacher.getByRole('link',{name:'Förhandsgranska utkast'}).waitFor();
     await click(teacher,'Hävstång');
-    await teacher.getByText('+ Lägg till',{exact:true}).click();
+    await teacher.locator('.trail-sidebar .trail-add-menu > summary').click();
     await click(teacher,'Peka ut på bilden');
     // Alla moment står framme; fälten söks i den modul som är vald.
     const active = teacher.locator('.trail-module.is-active');

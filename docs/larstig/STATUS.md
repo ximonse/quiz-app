@@ -41,8 +41,9 @@ Simon har provat en lärstig med en elev vid ett tillfälle. Enligt Simon gick d
     möter. Syftesmomentets gröna ton är `#cbd9b4` mot `#303e24`; gult är kvar åt **Tänk på**.
   - Momentlistan är en hoppmeny: den flyttar markeringen och rullar till kortet i stället för att byta ut
     arbetsytan. Draghandtagen och ordningen fungerar som förut.
-  - **Lägg till** gäller det moment man senast skrev i eller valde; markeringen följer med när man sätter
-    markören i ett fält i ett annat kort.
+  - Varje moment har en egen **+ Lägg till** sist i kortet, så blocket hamnar i det moment man tittar på.
+    Sidbrytningen är själv en knapp med ett plus: den lägger in en ny sida just där. Sidofältets meny
+    finns kvar och gäller det moment man senast skrev i eller valde.
   - Textrutorna får sin höjd av innehållet, så all text syns utan att man rullar inuti rutan. Ett fält som
     är dolt när ytan ritas, till exempel i Inställningar, mäts när det blir synligt. Rå-JSON:n ligger
     utanför `#trail-fields` och behåller sin egen rullning.
@@ -56,10 +57,10 @@ Simon har provat en lärstig med en elev vid ett tillfälle. Enligt Simon gick d
   `tests/larstig-warnings.test.php` (15) och `tests/library-bulk.test.php` (36). Redigeraren granskades på
   skärmbild i 1280 och 1024 px bredd. Ett eget kontrollskript bekräftade att sidofältet är kvar i bild efter
   1800 px rullning, att ett hopp landar med rubrikremsan synlig, att ingen textruta kollapsar när
-  Inställningar öppnas och att rå-JSON:n fortfarande går att rulla.
+  Inställningar öppnas, att rå-JSON:n fortfarande går att rulla, att plus i en sidbrytning lägger momentet
+  på just den platsen och att ett moments egen **Lägg till** lägger blocket i just det momentet.
 
-  Återstår: Simons omdöme på riktig skärm. **Lägg till** riktar sig mot det moment man senast skrev i eller
-  valde — det är ett val jag gjorde, inte ett Simon har tagit ställning till.
+  Återstår: Simons omdöme på riktig skärm.
 
 - **Steg 3, lärstigens användning (2026-12-13).**
   - `settings.use` anger hur stigen används: `lesson`, `homework`, `extra`, `challenge` eller `explore`.

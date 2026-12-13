@@ -137,7 +137,7 @@ async function pupil(browser,code,url) {
         await icons.getByRole('button',{name:'Använd ikon',exact:true}).click();
         data=JSON.parse(await page.getByLabel('Lärstig som JSON').inputValue());
         assert.match(data.moments[2].icon.png,/^data:image\/png;base64,/);
-        await page.getByText('+ Lägg till',{exact:true}).click();
+        await page.locator('.trail-sidebar .trail-add-menu > summary').click();
         await page.getByRole('button',{name:'Checklista',exact:true}).click();
         await page.getByRole('group',{name:'Checklista'}).getByLabel('Text',{exact:true}).fill('Papper');
         page.once('dialog',dialog=>dialog.accept());
