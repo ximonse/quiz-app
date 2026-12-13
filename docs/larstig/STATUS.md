@@ -43,7 +43,10 @@ Simon har provat en lärstig med en elev vid ett tillfälle. Enligt Simon gick d
     arbetsytan. Draghandtagen och ordningen fungerar som förut.
   - **Lägg till** gäller det moment man senast skrev i eller valde; markeringen följer med när man sätter
     markören i ett fält i ett annat kort.
-  - Textrutorna får sin höjd av innehållet, så all text syns utan att man rullar inuti rutan.
+  - Textrutorna får sin höjd av innehållet, så all text syns utan att man rullar inuti rutan. Ett fält som
+    är dolt när ytan ritas, till exempel i Inställningar, mäts när det blir synligt. Rå-JSON:n ligger
+    utanför `#trail-fields` och behåller sin egen rullning.
+  - Sidofältet är klistrat på skärmar från 768 px, så hoppmenyn finns kvar hela vägen ned i ett långt svep.
   - Browsertesterna valde tidigare fält utan att ange moment, vilket fungerade när bara ett moment syntes.
     De är nu skalade till `.trail-module.is-active` eller till ett namngivet moment.
 
@@ -51,9 +54,12 @@ Simon har provat en lärstig med en elev vid ett tillfälle. Enligt Simon gick d
   `node tests/browser/visual-library.js`, `npm test`, `npm run build` (det byggda Tailwind-arket ändrades
   och är incheckat) samt `tests/ai-service.test.php` (315), `tests/larstig-report.test.php` (53),
   `tests/larstig-warnings.test.php` (15) och `tests/library-bulk.test.php` (36). Redigeraren granskades på
-  skärmbild i 1280 och 1024 px bredd.
+  skärmbild i 1280 och 1024 px bredd. Ett eget kontrollskript bekräftade att sidofältet är kvar i bild efter
+  1800 px rullning, att ett hopp landar med rubrikremsan synlig, att ingen textruta kollapsar när
+  Inställningar öppnas och att rå-JSON:n fortfarande går att rulla.
 
-  Återstår: Simons omdöme på riktig skärm, särskilt om kortens höjd gör hoppmenyn tillräcklig i en lång stig.
+  Återstår: Simons omdöme på riktig skärm. **Lägg till** riktar sig mot det moment man senast skrev i eller
+  valde — det är ett val jag gjorde, inte ett Simon har tagit ställning till.
 
 - **Steg 3, lärstigens användning (2026-12-13).**
   - `settings.use` anger hur stigen används: `lesson`, `homework`, `extra`, `challenge` eller `explore`.

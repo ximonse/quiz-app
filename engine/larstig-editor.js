@@ -63,10 +63,13 @@
     }
     function growAll() {
         for (const area of root.querySelectorAll('textarea')) {
+            if (!area.getClientRects().length) continue;
             area.rows = 1;
             grow(area);
         }
     }
+    // Ett fält som just blivit synligt, till exempel i Inställningar, mäts först då.
+    root.addEventListener('toggle', growAll, true);
     root.addEventListener('input', event => {
         if (event.target instanceof HTMLTextAreaElement) grow(event.target);
     });
@@ -899,8 +902,10 @@
         function markActive(id) {
             activeId = id;
             try { sessionStorage.setItem(selectionKey, id); } catch {}
-            for (const button of list.querySelectorAll('[data-moment-id]'))
-                button.toggleAttribute('aria-current', button.dataset.momentId === id);
+            for (const button of list.querySelectorAll('[data-moment-id]')) {
+                if (button.dataset.momentId === id) button.setAttribute('aria-current', 'true');
+                else button.removeAttribute('aria-current');
+            }
             for (const section of workspace.querySelectorAll('.trail-module'))
                 section.classList.toggle('is-active', section.dataset.moduleId === id);
         }
@@ -936,7 +941,7 @@
             module.className = 'trail-module';
             module.id = 'moment-' + moment.id;
             module.dataset.moduleId = moment.id;
-            module.dataset.kind = tone();
+            module.dataset.kind = isPurpose ? 'intro' : moment.label;
             if (moment === current) {
                 module.classList.add('is-active');
                 selector.setAttribute('aria-current', 'true');
@@ -991,7 +996,7 @@
                     const previousTone = row.dataset.kind;
                     row.dataset.kind = tone();
                     row.classList.replace(momentPalette[previousTone][1],momentPalette[tone()][1]);
-                    module.dataset.kind = tone();
+                    module.dataset.kind = value;
                     kindBadge.textContent = momentTypes.find(([key]) => key === value)?.[1] ?? 'Moment';
                     kindBadge.dataset.kind = tone();
                     if (value !== 'do') delete moment.workIcon;
@@ -1077,6 +1082,7 @@
             if (!Array.isArray(draft?.moments) || !draft.moments.length) return false;
             showEditor();
             root.hidden = false;
+            growAll();
             return true;
         } catch {
             return false;
