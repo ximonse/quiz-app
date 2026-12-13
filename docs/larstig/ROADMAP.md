@@ -112,23 +112,37 @@ Produktidé från Simon 2026-12-12. En inloggad elev ska kunna öppna **Bibliote
 
 Underlag: lärstigen "Stygn, sömmar, sashiko och återbruk", genomgången som lärare och som två syntetiska elever i lokal testmiljö (Chromium, liggande iPad-format). Fysisk iPad och uppläsning är inte kontrollerade.
 
-- **D · Snabba rättningar i elevvyn.**
-  - Radbrytningar i frågetext renderas inte. Numrerade exempel flyter ihop till ett stycke.
-  - Avslutningens nästa handling står kvar efter Slutför och talar om frågor som inte finns. Visa den bara när den gäller, eller låt avslutet peka på något utanför skärmen.
-  - Saknat mellanslag i sorteringens instruktion ("fält.Du"). Sortering kan rättas med oplacerade föremål, som då räknas som fel; säg i stället hur många som återstår.
+- [x] **D · Snabba rättningar i elevvyn.** Klart i `95bd610` (etapp 6.1): radbrytningar i frågetext bevaras,
+  avslutningens nästa handling döljs när stigen är slutförd, mellanslaget i sorteringens instruktion är
+  tillbaka och en sortering där alla föremål hör hemma i ett fält säger hur många som återstår i stället
+  för att rätta ett ofullständigt bräde.
 - **E · Elevens väg vid fel och repetition.**
-  - Efter ett felsvar är "Fortsätt med frågan olöst" den framhävda knappen och "Försök igen" sekundär. Vänd betoningen.
-  - Repetitionen saknar förklaring. Inled med vad som repeteras och varför. Under stigen erbjuds "Fortsätt olöst" direkt, i repetitionen först efter alla försök; välj ett beteende.
-  - Repetitionen visar samma fråga med samma alternativ, så eleven kan välja det som återstår. På sikt: en annan fråga om samma aspekt (jämför 2.0).
-  - Stegraden bockar av moment med olösta frågor på samma sätt som lösta. Pröva en neutral markering för genomfört men olöst.
-  - Stegradens etiketter: "Läs" för moment med frågor och "Material" för Lektionsmål.
-- **F · Text och fråga på samma sida.** Rutinen förutsätter att lärtext och stöttad fråga visas tillsammans vid nytt innehåll. Appen gör det bara när en bild ingår; annars hamnar texten bakom "Visa stödtext" på nästa sida.
+  - [x] Betoningen är vänd: **Försök igen** är den framhävda knappen efter ett felsvar och **Fortsätt med
+    frågan olöst** är sekundär (`95bd610`).
+  - [x] Repetitionen inleds med vad som repeteras, varför och hur många frågor som är kvar (`6eded06`,
+    `.ls-review-intro`, täckt av `tests/browser/larstig.js`).
+  - [x] Beteendet är valt: **Fortsätt med frågan olöst** erbjuds efter tre felsvar, eller tidigare när
+    omförsöken tar slut. Samma regel gäller i stigen och i repetitionen (`95bd610`,
+    `TRAIL_UNSOLVED_AFTER`, D28).
+  - [x] Ett moment som passerats med en olöst fråga får en neutral markering i stegraden i stället för en
+    bock (`6eded06`, `data-state="open"`).
+  - [ ] Stegradens etiketter är momentets typord, så målsidan heter **Material** och ett moment med frågor
+    heter **Läs**. Orden säger inte vad steget innehåller. Samma typord står nu också i redigerarens
+    rubrikremsa, så en ändring bör gälla båda.
+  - Repetitionen visar samma fråga med samma alternativ, så eleven kan välja det som återstår. Den riktiga
+    lösningen är en annan fråga om samma aspekt och ligger i 2.0; den kräver ett eget uppdrag.
+- [x] **F · Text och fråga på samma sida.** En fråga vars `supportTextBlockId` pekar på texten strax före
+  delar nu sida med den även utan bild (`6eded06`, D28).
 - **G · Lärarens uppföljning per lärstig.** (Konkretiserar 1.2 och B.)
-  - Översikt per fråga för klassen: andel rätt på första försöket, olösta, vanligaste felsvar.
-  - Per elev och fråga: rätt direkt, rätt efter omförsök, rätt i repetitionen, rätt efter stödtext eller aldrig löst. Dagens lista visar felförsöken men inte utfallet.
-  - Kompakt visning av sorterings- och ordningssvar i stället för upprepad löptext.
-  - I utdelningsvyn är Senaste försöket, Försök och Senast övat tomma för lärstigar. I klassöversikten räknar Senast övat bara quizövning, så en elev som slutfört en lärstig samma dag står som "aldrig". Visa lärstigsaktivitet eller byt etikett.
-- **H · Från granskning till utdelning.** Efter Slutför i förhandsgranskningen saknas en direkt väg till publicering; vägen tillbaka är den lilla länken "Till utkastet". Publicering ger inget kvitto utöver bytt statusetikett.
+  - [x] Översikt per fråga för klassen: andel rätt på första försöket, olösta, vanligaste felsvar
+    (`94404f4`, vyn **Frågor**).
+  - [x] Per elev och fråga: rätt direkt, efter omförsök, i repetitionen, efter stödtext, olöst, öppen
+    eller ej nådd (`94404f4`, vyn **Elev x fråga**).
+  - [ ] Kompakt visning av sorterings- och ordningssvar i stället för upprepad löptext. Inte kontrollerad.
+  - [x] Utdelningsvyn visar lösta och nådda frågor, svar och senaste svarstid för en lärstig, och
+    klassöversiktens **Senast övat** räknar lärstigssvar (`38bd801`).
+- [x] **H · Från granskning till utdelning.** Den slutförda förhandsgranskningen erbjuder **Publicera och
+  dela**, och publicering från redigeraren ger ett kvitto med versionsnummer och **Dela nu** (`38bd801`).
 - **I · Granskningsstöd för innehåll.** Varningar i redigeraren och i `larstig_validate` för mönster som syns i elevflödet men inte fångas av schemat: "Tänk på" som upprepar titeln, rätt svar längst, exempel i en fråga som står ordagrant i lärtexten, begrepp som införs men aldrig används, lektionsmål utan fråga, nästa handling som hänvisar till appens egna knappar. Från läsartesten 2026-12-12 även: avslutning som talar om "sista frågan" när repetition är avstängd, "Tänk på" som nämner en uppgiftstyp som saknas i stigen (till exempel ordning), rätt svar som citerar lärtextens mening ordagrant, två svarsalternativ med nästan samma ord, och att alla frågor i ett moment har samma rätta svar.
 - **J · Från kontrakt till uppföljning.** Tre delar av förslaget om fem lager som inte fanns i roadmapen:
   - Var lärandekontraktet lagras. Tills vidare i `draftNotes`; ett eget dolt fält när granskningsvarningarna ska kunna läsa det (D28).
