@@ -42,12 +42,12 @@ Verifierat: `tests/browser/larstig.js`, `tests/browser/larstig-hotspots.js`, `te
 
 ### 3. Start efter användning och mindre vertikala mellanrum
 
-- [ ] Konkretisera [Lärstigens start efter användning](#lärstigens-start-efter-användning) för Lektion, Läxa, Extrauppgift, Utmaning och Lär dig mer. Låt typetikett och färg i första rutan samverka. Visa läxans datum när det finns i utdelningen. Placera lärmålet efter ingången, på första sidan i lektionsläget när det hjälper eleven att börja och annars på nästa sida.
+- [x] Konkretisera [Lärstigens start efter användning](#lärstigens-start-efter-användning) för Lektion, Läxa, Extrauppgift, Utmaning och Lär dig mer. Låt typetikett och färg i första rutan samverka. Visa läxans datum när det finns i utdelningen. Placera lärmålet efter ingången, på första sidan i lektionsläget när det hjälper eleven att börja och annars på nästa sida.
 - [ ] Minska utrymmet ovanför och under lärstigens namn och mellan de olika textdelarna. Behåll läsbar text, radavstånd i stycken och fungerande tryckytor. Granska den faktiska breda och smala elevvyn med både korta och långa texter.
 
 Användningen finns som `settings.use`: Lektion, Läxa, Extrauppgift, Utmaning och Lär dig mer. Den första stora rutan får användningens färg och bär ordet i liten text högst upp. Rutorna därefter är oförändrade. I liggande läge ligger **Tänk på** till höger om målen; stående behåller ordningen under varandra. Syftessidans rubrik kommer från momentets `title` och svarar på frågan varför innehållet är värt att lära sig; **Varför lära sig det här?** är modulens namn i redigeraren och står kvar som rubrik när läraren inte skriver någon egen. Fem korta exempelstigar, en per användning, ligger i `docs/larstig/examples/anvandning-*.json`. Målen heter **Lektionsmål** för en lektion och **Lärmål** för de övriga, i både elevvyn och redigeraren. En stig utan angiven användning ser ut precis som förut. Intresseväckaren har redan sin plats: syftessidan visas före målen.
 
-Kvar av punkten: **Lämnas in [datum]** i den första rutan. En utdelning har inget inlämningsdatum i dag, så fältet behöver läggas till i utdelningen innan eleven kan se det. Det är ett eget beslut.
+Inlämningsdatumet blir ingen egen funktion. En utdelning har inget datumfält, och Simon valde 2026-12-13 att skriva datumet som text i syftessidans rubrik eller i **Tänk på**. Det kräver ingen kod och håller datumet där läraren faktiskt bestämmer det.
 
 De första minskningarna följde med steg 2: mindre luft ovanför sidan, under lärstigens namn och mellan stycken i elevvyn. Modulens egen innerkant är oförändrad. Resten av punkten, och den visuella granskningen av både korta och långa texter, återstår.
 

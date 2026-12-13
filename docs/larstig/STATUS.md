@@ -49,8 +49,8 @@ Simon har provat en lärstig med en elev vid ett tillfälle. Enligt Simon gick d
   och `tests/library-bulk.test.php` (36). Skärmbilderna `larstig-start-laxa.png` och `larstig-start-lektion.png`
   granskades.
 
-  Återstår: **Lämnas in [datum]** kräver ett inlämningsdatum på utdelningen, som inte finns i dag. Resten av
-  luftminskningen i steg 3 väntar på Simons bedömning i elevvyn.
+  Inget inlämningsdatum byggs: Simon skriver datumet som text i rubriken eller i **Tänk på** (2026-12-13).
+  Resten av luftminskningen i steg 3 väntar på Simons bedömning i den riktiga elevvyn.
 
 - **Steg 2 i den prioriterade planen: stödval, återkopplingsyta och avslut (2026-12-12).**
   - Frågans stöd har ett eget val i redigeraren, **Undervisningsstöd**: **På begäran** ger frågan en egen sida
