@@ -21,12 +21,12 @@
     {
       "id": "why",
       "label": "purpose",
-      "title": "Varför det här?",
+      "title": "Kan ett papper bära en bok?",
       "blocks": [
         {
           "id": "why_text",
           "type": "text",
-          "body": "**Kan ett papper bära en bok?**\nEtt plant pappersark viker sig under en penna. Men viker du det på rätt sätt kan samma ark bära en hel bok. Klarar du det?"
+          "body": "Ett plant pappersark viker sig under en penna. Men viker du det på rätt sätt kan samma ark bära en hel bok. Klarar du det?"
         }
       ]
     },

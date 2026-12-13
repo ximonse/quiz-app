@@ -21,6 +21,13 @@ function trailUse(array $document): ?string {
     return isset(TRAIL_USES[$use]) ? $use : null;
 }
 
+// The purpose page heading is the author's answer to "why learn this?", not the question itself.
+// Older trails and new moments carry the editor's own name for the module, so they keep the question.
+function trailPurposeHeading(array $moment): string {
+    $title = trim($moment['title'] ?? '');
+    return $title === '' || $title === 'Syfte' ? 'Varför lära sig det här?' : $title;
+}
+
 // The lesson keeps its own word for the goals; the other uses are not tied to a lesson.
 function trailGoalHeading(array $document): string {
     return in_array(trailUse($document),[null,'lesson'],true) ? 'Lektionsmål' : 'Lärmål';

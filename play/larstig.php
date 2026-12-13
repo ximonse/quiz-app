@@ -237,7 +237,7 @@ $useAttr = $firstUse === null ? '' : ' data-use="'.$firstUse.'"'; ?>
 <?php if ($isPurpose): ?>
 <div class="ls-goal-card ls-purpose-card"<?= $useAttr ?>>
     <?= $useMark ?>
-    <h2 id="moment">Varför lära sig det här?</h2>
+    <h2 id="moment"><?= $escape(trailPurposeHeading($moment)) ?></h2>
     <?php if ($lessonText || $lessonImage): ?>
         <div<?= $lessonText && $lessonImage ? ' class="ls-reading"' : '' ?>>
             <?php if ($lessonText): ?><p><?= $prose($lessonText['body']) ?></p><?php endif; ?>

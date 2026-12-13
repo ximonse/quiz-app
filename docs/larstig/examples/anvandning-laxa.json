@@ -21,12 +21,12 @@
     {
       "id": "why",
       "label": "purpose",
-      "title": "Varför det här?",
+      "title": "Varför ser du fortfarande vägen när solen har gått ner?",
       "blocks": [
         {
           "id": "why_text",
           "type": "text",
-          "body": "**Varför ser du fortfarande vägen när solen har gått ner?**\nDu är på väg hem. Solen syns inte längre, men himlen lyser fortfarande över sjön. Varifrån kommer ljuset?"
+          "body": "Du är på väg hem. Solen syns inte längre, men himlen lyser fortfarande över sjön. Varifrån kommer ljuset?"
         }
       ]
     },

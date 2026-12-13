@@ -877,7 +877,7 @@
             row.className = 'shrink-0 md:shrink rounded-xl border transition-all duration-150';
             row.dataset.kind = tone();
             row.classList.add(momentPalette[tone()][1]);
-            const title = () => moment.title || 'Moment ' + (index + 1);
+            const title = () => moment.label === 'purpose' ? 'Syfte' : (moment.title || 'Moment ' + (index + 1));
             const selector = action(row, '', () => {
                 if (activeId === moment.id) return;
                 activeId = moment.id;
@@ -905,6 +905,16 @@
             kindBadge.className = 'studio-moment-badge px-2.5 py-1 rounded-full text-xs font-semibold border';
             kindBadge.dataset.kind = tone();
             kindBadge.classList.add(...momentPalette[tone()][0].split(' '));
+            if (isPurpose) {
+                const setup = add(panel, 'div');
+                setup.className = 'trail-moment-setup grid grid-cols-1 gap-3 p-5 rounded-2xl bg-sand-50/80 border border-sand-200';
+                const purposeTitle = field(setup, 'Rubrik eleven ser', moment.title === 'Syfte' ? '' : moment.title,
+                    value => { moment.title = value.trim() || 'Syfte'; });
+                purposeTitle.placeholder = 'Svara på frågan: varför lära sig det här?';
+                add(setup, 'p', 'Modulen heter Varför lära sig det här? Rubriken eleven läser ska svara på den '
+                    + 'frågan, till exempel en vardagsfråga eller ett konkret problem. Lämnar du den tom står '
+                    + 'frågan kvar som rubrik.').className = 'text-sm text-stone-600';
+            }
             if (!isPurpose) {
                 const setup = add(panel, 'div');
                 setup.className = 'trail-moment-setup grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_170px_auto] items-end gap-3 p-5 rounded-2xl bg-sand-50/80 border border-sand-200';

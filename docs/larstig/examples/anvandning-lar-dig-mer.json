@@ -21,12 +21,12 @@
     {
       "id": "why",
       "label": "purpose",
-      "title": "Varför det här?",
+      "title": "Varför är kattens pupiller streck på dagen och stora klot på natten?",
       "blocks": [
         {
           "id": "why_text",
           "type": "text",
-          "body": "**Varför är kattens pupiller streck på dagen och stora klot på natten?**\nDina egna pupiller är alltid runda. Kattens byter form under dagen. Det finns en anledning, och den har med jakt att göra."
+          "body": "Dina egna pupiller är alltid runda. Kattens byter form under dagen. Det finns en anledning, och den har med jakt att göra."
         }
       ]
     },

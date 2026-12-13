@@ -21,12 +21,12 @@
     {
       "id": "why",
       "label": "purpose",
-      "title": "Varför det här?",
+      "title": "Hur lång är din skugga jämfört med dig själv?",
       "blocks": [
         {
           "id": "why_text",
           "type": "text",
-          "body": "**Hur lång är din skugga jämfört med dig själv?**\nVid middagstid är skuggan kort. På eftermiddagen är den plötsligt längre än du. Du kan mäta skillnaden själv."
+          "body": "Vid middagstid är skuggan kort. På eftermiddagen är den plötsligt längre än du. Du kan mäta skillnaden själv."
         }
       ]
     },

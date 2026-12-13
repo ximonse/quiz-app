@@ -1210,6 +1210,7 @@
           ]
         },
         "title": {
+          "description": "Momentets rubrik. På en purpose-sida är det rubriken eleven läser, och den ska svara på frågan varför innehållet är värt att lära sig. Värdet Syfte låter frågan stå kvar som rubrik.",
           "type": "string",
           "minLength": 1,
           "maxLength": 160,

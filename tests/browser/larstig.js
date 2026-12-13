@@ -1479,8 +1479,11 @@ async function preview(page) {
     await purposePage.getByLabel('Filmens titel').fill('Lyft en sten med en bräda');
     await purposePage.getByLabel('Instruktion',{exact:true}).fill('Titta på var handen trycker på brädan.');
     await purposePage.getByRole('textbox',{name:'Filmlänk',exact:true}).fill(driveFilm);
+    // The module is named by the question; the heading the pupil reads answers it.
+    await purposePage.getByLabel(/^Rubrik eleven ser/).fill('Varför orkar du lyfta stenen med en planka?');
     await advance(purposePage, 'Spara utkast');
     const storedPurpose = JSON.parse(await purposePage.locator('#document').inputValue());
+    assert.equal(storedPurpose.moments[0].title,'Varför orkar du lyfta stenen med en planka?');
     assert.deepEqual(storedPurpose.moments[0].blocks.map(block=>block.type),['text','image','video']);
     assert.equal(storedPurpose.moments[1].blocks[0].type,'introduction');
 
@@ -1488,7 +1491,8 @@ async function preview(page) {
         route.fulfill({contentType:'text/html',body:'<p>Syntetisk film</p>'}));
     await purposePage.getByRole('link',{name:'Förhandsgranska utkast'}).click();
     const purposeCard = purposePage.locator('.ls-purpose-card');
-    await purposeCard.getByRole('heading',{name:'Varför lära sig det här?'}).waitFor();
+    await purposeCard.getByRole('heading',{name:'Varför orkar du lyfta stenen med en planka?'}).waitFor();
+    assert.equal(await purposeCard.getByRole('heading',{name:'Varför lära sig det här?'}).count(),0);
     assert.ok(await purposeCard.getByRole('img').evaluate(img=>img.complete && img.naturalWidth > 0));
     assert.match(await purposeCard.textContent(), /Med en hävarm kan du lyfta/);
     await purposePage.screenshot({path:shot('larstig-syfte-elev.png'),fullPage:true});
@@ -1650,6 +1654,13 @@ async function preview(page) {
         assert.equal(paints.has(paint),false,'use '+use+' repeats a colour');
         paints.add(paint);
     }
+    const unnamed = structuredClone(sample);
+    unnamed.title = 'Syftessida utan egen rubrik';
+    unnamed.moments.unshift({id:'why',label:'purpose',title:'Syfte',
+        blocks:[{id:'why_text',type:'text',body:'Hävarmen finns i sax, spade och gungbräda.'}]});
+    const unnamedDraft = (await call('larstig_create',{document:unnamed,request_id:'purpose-default'})).structuredContent;
+    await usePage.goto(fixture.base+'/play/larstig.php?id='+unnamedDraft.id+'&preview=1&browse=0');
+    await usePage.locator('.ls-purpose-card').getByRole('heading',{name:'Varför lära sig det här?'}).waitFor();
     assert.equal((await call('larstig_validate',{document:{...homework,settings:{...homework.settings,use:'lektion'}}})).isError,true);
     await usePage.close();
     }

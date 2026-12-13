@@ -30,6 +30,10 @@ Simon har provat en lärstig med en elev vid ett tillfälle. Enligt Simon gick d
   - Fältet finns i schemat, valideras i importen och i `larstig_validate`, och beskrivs i författarguiden och
     JSON-prompten.
 
+  - Syftessidans rubrik kommer nu från momentets `title` och ska svara på frågan varför innehållet är värt att
+    lära sig. **Varför lära sig det här?** är modulens namn i redigeraren, inte elevens rubrik. Redigeraren har
+    fältet **Rubrik eleven ser** för syftesmomentet, och ett tomt fält eller det gamla värdet `Syfte` låter frågan
+    stå kvar som rubrik, så äldre stigar är oförändrade.
   - `docs/larstig/examples/anvandning-*.json` är fem korta exempelstigar, en per användning, med syftessida,
     mål och **Tänk på**, en undervisningssida med fråga och ett avslut. Alla fem går genom `trailImport` utan
     varningar. De finns bara lokalt; de kan läggas in i appen när `settings.use` är driftsatt.

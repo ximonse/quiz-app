@@ -21,12 +21,12 @@
     {
       "id": "why",
       "label": "purpose",
-      "title": "Varför det här?",
+      "title": "Varför rinner det vatten på fönstret när ni lagar mat?",
       "blocks": [
         {
           "id": "why_text",
           "type": "text",
-          "body": "**Varför rinner det vatten på fönstret när ni lagar mat?**\nVattnet i luften syns inte. Men möter det en kall ruta blir det plötsligt droppar du kan torka bort. Samma vatten, en annan form."
+          "body": "Vattnet i luften syns inte. Men möter det en kall ruta blir det plötsligt droppar du kan torka bort. Samma vatten, en annan form."
         }
       ]
     },
