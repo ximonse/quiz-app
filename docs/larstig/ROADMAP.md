@@ -126,9 +126,10 @@ Underlag: lärstigen "Stygn, sömmar, sashiko och återbruk", genomgången som l
     `TRAIL_UNSOLVED_AFTER`, D28).
   - [x] Ett moment som passerats med en olöst fråga får en neutral markering i stegraden i stället för en
     bock (`6eded06`, `data-state="open"`).
-  - [ ] Stegradens etiketter är momentets typord, så målsidan heter **Material** och ett moment med frågor
-    heter **Läs**. Orden säger inte vad steget innehåller. Samma typord står nu också i redigerarens
-    rubrikremsa, så en ändring bör gälla båda.
+  - [x] Stegraden bär momentets egen titel i stället för typordet, så eleven ser **Så börjar du** och
+    **Fast, flytande och gas** i stället för **Material** och **Läs**. Syftessidan har ingen vanlig titel
+    — dess titel är rubriken eleven läser — och behåller därför typordet **Syfte**. Långa titlar klipps
+    vid två rader. Redigerarens rubrikremsa behåller typordet; där står titeln redan i fältet intill.
   - Repetitionen visar samma fråga med samma alternativ, så eleven kan välja det som återstår. Den riktiga
     lösningen är en annan fråga om samma aspekt och ligger i 2.0; den kräver ett eget uppdrag.
 - [x] **F · Text och fråga på samma sida.** En fråga vars `supportTextBlockId` pekar på texten strax före

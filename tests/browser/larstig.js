@@ -1502,6 +1502,9 @@ async function preview(page) {
     assert.equal(await purposeCard.getByRole('heading',{name:'Varför lära sig det här?'}).count(),0);
     assert.ok(await purposeCard.getByRole('img').evaluate(img=>img.complete && img.naturalWidth > 0));
     assert.match(await purposeCard.textContent(), /Med en hävarm kan du lyfta/);
+    // Stegraden bär momentets egen titel; syftessidan har ingen vanlig titel och behåller typordet.
+    assert.deepEqual(await purposePage.locator('.ls-step-name').allInnerTexts(),
+        ['Syfte','Förbered dig','Längre kraftarm','Avsluta']);
     await purposePage.screenshot({path:shot('larstig-syfte-elev.png'),fullPage:true});
     await purposePage.setViewportSize({width:390,height:844});
     assert.ok(await purposeCard.evaluate(card=>card.scrollWidth <= card.clientWidth));
