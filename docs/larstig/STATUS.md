@@ -18,6 +18,21 @@ Simon har provat en lärstig med en elev vid ett tillfälle. Enligt Simon gick d
 
 ## Verifiering
 
+- **Stegraden bär momentets titel (2026-12-13).**
+  - Elevens stegrad visade momentets typord, så målsidan hette **Material** och ett moment med frågor
+    **Läs**. Den visar nu momentets egen titel. Syftessidan behåller **Syfte**, eftersom dess titel är
+    rubriken eleven läser. Titlar klipps vid två rader och stegen är 88 px breda i stället för 76.
+  - Länkens `aria-label` är borttagen: den upprepade titeln som nu står synlig i steget.
+  - Vid genomgången visade det sig att D, F, G och H samt fyra av E:s fem punkter redan var klara i
+    etapperna 6.1–6.4. Roadmapen är avbockad med commit-referens för varje. Kvar i E är bara att
+    repetitionen visar samma fråga med samma alternativ, vilket hör till 2.0.
+
+  Verifierat lokalt: `node tests/browser/larstig.js` med ett nytt påstående om stegradens namn,
+  `larstig-hotspots.js`, `visual-library.js`, `npm test`, `npm run build` utan skillnad i `assets/vendor`
+  samt `tests/ai-service.test.php` (315), `tests/larstig-report.test.php` (53),
+  `tests/larstig-warnings.test.php` (15) och `tests/library-bulk.test.php` (36). Elevvyn granskades på
+  skärmbild i 1024 px liggande.
+
 - **Redigeraren klädd som den färdiga sidan (2026-12-13).**
   - Fälten som bär elevens egen text är märkta med `data-prose` och får spelarens typografi och färger:
     momentets rubrik och frågans text i Georgia, brödtext i elevens storlek och radavstånd, **Tänk på** gul

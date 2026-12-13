@@ -218,10 +218,14 @@ foreach ($document['moments'] as $step=>$entry):
     <?php endif; ?>
     <li class="ls-step" <?= $current ? 'aria-current="step"' : '' ?> data-state="<?= $open ? 'open' : ($done ? 'done' : 'pending') ?>">
         <?php if ($preview || $start <= $frontier): ?>
-        <a class="ls-step-link" href="<?= $escape($stepUrl($start)) ?>" aria-label="<?= $escape($entry['title']) ?>">
+        <a class="ls-step-link" href="<?= $escape($stepUrl($start)) ?>">
         <?php endif; ?>
         <span class="ls-step-icon" aria-hidden="true"><?= trailCustomIcon($entry['icon'] ?? [],$icon) ?? $icon($workIcons[$entry['workIcon'] ?? ''] ?? $icons[$entry['label']]) ?></span>
-        <span><?= $escape($labels[$entry['label']]) ?></span>
+        <?php // The step says what the moment is, in the teacher's own words. The purpose page has no
+        // ordinary title: its title is the heading the pupil reads, so the step keeps the type word.
+        $stepName = $entry['label'] === 'purpose' || trim($entry['title'] ?? '') === ''
+            ? $labels[$entry['label']] : $entry['title']; ?>
+        <span class="ls-step-name" title="<?= $escape($stepName) ?>"><?= $escape($stepName) ?></span>
         <?php if ($open): ?><span class="ls-step-state ls-step-state--open" aria-label="Genomfört, med olöst fråga">○</span>
         <?php elseif ($done): ?><span class="ls-step-state" aria-label="Klart">✓</span><?php endif; ?>
         <?php if ($preview || $start <= $frontier): ?></a><?php endif; ?>
