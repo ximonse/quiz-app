@@ -78,3 +78,62 @@
 #trail-editor-form [data-prose="goals"] {
     font:1.05rem/1.6 system-ui,sans-serif; background:#e2eef5; color:#203d50; border-color:#a9c6d8; min-height:4.5rem;
 }
+
+/* Alla moment ligger under varandra i ett svep. Varje modul bär sin egen ton, en tydlig
+   rubrikremsa och en skarpare skugga, så det syns direkt vilken sorts innehåll det är.
+   Sidbrytningen mellan modulerna motsvarar den eleven faktiskt möter. */
+.studio-view .trail-workspace { padding:14px; }
+#trail-editor-form .trail-module {
+    border-radius:10px; overflow:hidden; margin:0;
+    box-shadow:0 1px 2px #2b241a18, 0 10px 22px -10px #2b241a40;
+}
+#trail-editor-form .trail-module.is-active { outline:2px solid #4b7a52; outline-offset:1px; }
+#trail-editor-form .trail-module-top {
+    display:flex; align-items:center; flex-wrap:wrap; gap:10px;
+    min-height:32px; padding:0 14px 0 12px;
+}
+#trail-editor-form .trail-module-kind {
+    display:flex; align-items:center; gap:10px; min-width:0;
+    font:600 14.5px/1 system-ui,sans-serif; letter-spacing:.09em; text-transform:uppercase;
+}
+#trail-editor-form .trail-module-kind .trail-moment-icon { display:grid; place-items:center; }
+#trail-editor-form .trail-module-kind .trail-moment-icon svg { width:17px; height:17px; }
+#trail-editor-form .trail-module-number {
+    display:grid; place-items:center; min-width:20px; height:20px; padding:0 4px;
+    border-radius:5px; background:#ffffff8c; font-size:12.5px; letter-spacing:0;
+}
+#trail-editor-form .trail-module-count {
+    font:600 11.5px/1 system-ui,sans-serif; letter-spacing:.06em; text-transform:uppercase; opacity:.72;
+}
+#trail-editor-form .trail-module-top > button { margin-left:auto; padding:2px 8px; font-size:12.5px; }
+#trail-editor-form .trail-module-body { padding:8px 18px 16px; display:grid; gap:.85rem; }
+#trail-editor-form .trail-module-break {
+    display:flex; align-items:center; gap:10px; margin:14px 0 12px;
+    font:600 10.5px/1 system-ui,sans-serif; letter-spacing:.18em; text-transform:uppercase; color:#9a9183;
+}
+#trail-editor-form .trail-module-break::before,
+#trail-editor-form .trail-module-break::after { content:''; flex:1; border-top:1px dashed #cfc6b6; }
+/* Momentets egna inställningar och blocken ligger på vitt inuti den tonade modulen. */
+#trail-editor-form .trail-moment-setup { background:#fff; }
+#trail-editor-form .trail-module-body > .trail-block { box-shadow:0 1px 1px #2b241a0f; }
+/* Rubrikfältet är mindre än på elevsidan, så modulens remsa förblir det som styr blicken. */
+#trail-editor-form [data-prose="heading"] {
+    font:400 clamp(1.15rem,1.9vw,1.45rem)/1.3 Georgia,"Times New Roman",serif;
+    letter-spacing:-.015em; padding:7px 12px;
+}
+/* Textrutorna får sin höjd av innehållet; min-height gäller bara tomma fält. */
+#trail-editor-form textarea { overflow:hidden; }
+#trail-editor-form .trail-module[data-kind="intro"] { background:#f4f7ed; }
+#trail-editor-form .trail-module[data-kind="intro"] > .trail-module-top { background:#cbd9b4; color:#303e24; }
+#trail-editor-form .trail-module[data-kind="prepare"] { background:#fafaf9; }
+#trail-editor-form .trail-module[data-kind="prepare"] > .trail-module-top { background:#e7e5e4; color:#292524; }
+#trail-editor-form .trail-module[data-kind="read"] { background:#f3faff; }
+#trail-editor-form .trail-module[data-kind="read"] > .trail-module-top { background:#bae6fd; color:#0c4a6e; }
+#trail-editor-form .trail-module[data-kind="watch"] { background:#f4f5ff; }
+#trail-editor-form .trail-module[data-kind="watch"] > .trail-module-top { background:#c7d2fe; color:#312e81; }
+#trail-editor-form .trail-module[data-kind="do"] { background:#f2fdf8; }
+#trail-editor-form .trail-module[data-kind="do"] > .trail-module-top { background:#a7f3d0; color:#064e3b; }
+#trail-editor-form .trail-module[data-kind="practice"] { background:#fff8f1; }
+#trail-editor-form .trail-module[data-kind="practice"] > .trail-module-top { background:#fed7aa; color:#7c2d12; }
+#trail-editor-form .trail-module[data-kind="finish"] { background:#f1fdfa; }
+#trail-editor-form .trail-module[data-kind="finish"] > .trail-module-top { background:#99f6e4; color:#134e4a; }
