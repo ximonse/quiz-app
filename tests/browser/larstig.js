@@ -1604,21 +1604,52 @@ async function preview(page) {
     await loginTeacher(usePage,'fixture','pw');
     await usePage.goto(fixture.base+'/play/larstig.php?id='+homeworkDraft.id+'&preview=1');
     const useMark = usePage.locator('.ls-use');
+    const firstCard = usePage.locator('.ls-goal-card');
     assert.equal(await useMark.textContent(),'Läxa');
-    assert.equal(await useMark.getAttribute('data-use'),'homework');
+    // The word sits inside the first card and the card itself carries the colour.
+    assert.equal(await firstCard.getAttribute('data-use'),'homework');
+    assert.equal(await useMark.evaluate(mark => mark.closest('.ls-goal-card') !== null),true);
+    const homeworkPaint = await firstCard.evaluate(card => getComputedStyle(card).backgroundColor);
+    assert.equal(homeworkPaint,'rgb(221, 215, 239)');
     await usePage.getByRole('heading',{name:'Lärmål',level:2}).waitFor();
     assert.equal(await usePage.getByRole('heading',{name:'Lektionsmål'}).count(),0);
+    // In landscape the note sits beside the goals; in portrait it stays below them.
+    const beside = async () => {
+        const card = await usePage.locator('.ls-opening > .ls-goal-card').boundingBox();
+        const note = await usePage.locator('.ls-opening-note').boundingBox();
+        return {side: note.x >= card.x + card.width - 1, below: note.y >= card.y + card.height - 1};
+    };
+    await usePage.setViewportSize({width:1180,height:820});
+    assert.deepEqual(await beside(),{side:true,below:false});
+    await usePage.screenshot({path:shot('larstig-start-laxa-liggande.png')});
+    await usePage.setViewportSize({width:820,height:1180});
+    assert.deepEqual(await beside(),{side:false,below:true});
+    await usePage.screenshot({path:shot('larstig-start-laxa-staende.png')});
+    await usePage.setViewportSize({width:1024,height:768});
     await advance(usePage);
     assert.equal(await useMark.count(),0);
-    // A trail without a use keeps the lesson wording.
+    // A trail without a use keeps the lesson wording and the untinted card.
     const plainDraft = (await call('larstig_create',{document:{...structuredClone(sample),title:'Skymning utan angiven användning'},
         request_id:'no-use'})).structuredContent;
     await usePage.goto(fixture.base+'/play/larstig.php?id='+plainDraft.id+'&preview=1&browse=0');
     assert.equal(await usePage.locator('.ls-use').count(),0);
+    assert.equal(await usePage.locator('.ls-goal-card').getAttribute('data-use'),null);
+    assert.notEqual(await usePage.locator('.ls-goal-card').evaluate(card => getComputedStyle(card).backgroundColor),homeworkPaint);
     await usePage.getByRole('heading',{name:'Lektionsmål',level:2}).waitFor();
     await usePage.screenshot({path:shot('larstig-start-lektion.png')});
     await usePage.goto(fixture.base+'/play/larstig.php?id='+homeworkDraft.id+'&preview=1&browse=0');
     await usePage.screenshot({path:shot('larstig-start-laxa.png')});
+    // The five approved uses each paint the first card differently.
+    const paints = new Set([homeworkPaint]);
+    for (const use of ['lesson','extra','challenge','explore']) {
+        const draft = (await call('larstig_create',{document:{...structuredClone(sample),title:'Skymning som '+use,
+            settings:{...sample.settings,use}},request_id:'use-'+use})).structuredContent;
+        await usePage.goto(fixture.base+'/play/larstig.php?id='+draft.id+'&preview=1&browse=0');
+        assert.equal(await usePage.locator('.ls-goal-card').getAttribute('data-use'),use);
+        const paint = await usePage.locator('.ls-goal-card').evaluate(card => getComputedStyle(card).backgroundColor);
+        assert.equal(paints.has(paint),false,'use '+use+' repeats a colour');
+        paints.add(paint);
+    }
     assert.equal((await call('larstig_validate',{document:{...homework,settings:{...homework.settings,use:'lektion'}}})).isError,true);
     await usePage.close();
     }

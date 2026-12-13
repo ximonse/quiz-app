@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "title": "Bron som håller boken",
+  "theme": "Konstruktion",
+  "audience": "Årskurs 6",
+  "learningGoals": [
+    "Prova en konstruktion, se vad som ger efter och förbättra den med ett medvetet val."
+  ],
+  "estimatedMinutes": 20,
+  "draftNotes": [
+    "Lärandekontrakt: eleven ska kunna se att formen, inte materialets tjocklek, bär lasten. Det avgörande är att vecken fördelar kraften i stället för att trycka ner mitten.",
+    "Exempelstig för att visa den första rutans färg och text per användning. Innehållet är kort med flit."
+  ],
+  "settings": {
+    "requireCorrect": false,
+    "repeatWrongAtEnd": true,
+    "maxImmediateRetries": 2,
+    "use": "challenge"
+  },
+  "moments": [
+    {
+      "id": "why",
+      "label": "purpose",
+      "title": "Varför det här?",
+      "blocks": [
+        {
+          "id": "why_text",
+          "type": "text",
+          "body": "**Kan ett papper bära en bok?**\nEtt plant pappersark viker sig under en penna. Men viker du det på rätt sätt kan samma ark bära en hel bok. Klarar du det?"
+        }
+      ]
+    },
+    {
+      "id": "start",
+      "label": "prepare",
+      "title": "Så börjar du",
+      "blocks": [
+        {
+          "id": "start_intro",
+          "type": "introduction",
+          "body": "Utmaning. Du behöver tre A4-papper, tejp och två lika höga böcker som stöd. Du får inte tejpa fast bron i stöden."
+        }
+      ]
+    },
+    {
+      "id": "learn",
+      "label": "read",
+      "title": "Formen bär, inte tjockleken",
+      "blocks": [
+        {
+          "id": "learn_text",
+          "type": "text",
+          "body": "Ett plant papper viker sig lätt. Viker du det i ett veckmönster, som ett dragspel, får du många små kanter som står emot nedåtkraften. Ett rör av papper fungerar på samma sätt: materialet är lika tjockt, men formen gör att kraften fördelas i stället för att trycka ner mitten."
+        },
+        {
+          "id": "learn_question",
+          "type": "question",
+          "supportMode": "on_request",
+          "supportTextBlockId": "learn_text",
+          "source": {
+            "kind": "inline",
+            "quizType": "fact",
+            "item": {
+              "concept": "Vad är det som gör pappersbron starkare?",
+              "description": "Formen du viker pappret i",
+              "wrong_options": [
+                "Att pappret blir tyngre",
+                "Att tejpen bär lasten",
+                "Att pappret blir längre"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "done",
+      "label": "finish",
+      "title": "Avsluta",
+      "blocks": [
+        {
+          "id": "done_block",
+          "type": "conclusion",
+          "summary": "Du har provat en konstruktion och förbättrat den.",
+          "nextAction": "Visa din bro och berätta vilket veck som gjorde störst skillnad.",
+          "afterCompletion": "Arbetet är sparat. Du kan stänga sidan."
+        }
+      ]
+    }
+  ]
+}
