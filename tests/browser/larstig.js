@@ -1305,6 +1305,16 @@ async function preview(page) {
     await goal.fill('Följ kraften genom hävarmen.');
     assert.equal(await plan.getByLabel('Titel',{exact:true}).isVisible(),true);
     assert.equal(await plan.getByLabel('Målgrupp').isVisible(),true);
+    // Användningen styr ordet för målen i redigeraren och sparas i inställningarna.
+    const trailUse = plan.getByLabel(/^Användning/);
+    assert.equal(await trailUse.inputValue(),'');
+    await trailUse.selectOption('homework');
+    assert.equal(JSON.parse(await teacher.evaluate(() => document.getElementById('document').value)).settings.use,'homework');
+    await plan.getByLabel('Lärmål, ett per rad').waitFor();
+    await trailUse.selectOption('');
+    assert.equal(JSON.parse(await teacher.evaluate(() => document.getElementById('document').value)).settings.use,undefined);
+    await plan.getByLabel('Lektionsmål, ett per rad').waitFor();
+
     // Läraren kan ändra uppläsningsspråket, och svenska gäller för en lärstig utan val.
     const spokenLanguage = plan.getByLabel('Uppläsningsspråk');
     assert.equal(await spokenLanguage.inputValue(),'sv');
@@ -1459,7 +1469,7 @@ async function preview(page) {
         await purposePage.locator('.trail-add-menu summary').click();
         await purposePage.getByRole('button',{name,exact:true}).click();
     };
-    await addToPurpose('Sida: Syfte');
+    await addToPurpose('Sida: Varför lära sig det här?');
     await purposePage.getByLabel('Text',{exact:true}).fill(
         'Med en hävarm kan du lyfta något tungt med mindre kraft.\n\nTänk dig att du vill lyfta en sten. Med en lång bräda behöver du trycka mindre hårt än med en kort.');
     await addToPurpose('Bild');
@@ -1469,8 +1479,11 @@ async function preview(page) {
     await purposePage.getByLabel('Filmens titel').fill('Lyft en sten med en bräda');
     await purposePage.getByLabel('Instruktion',{exact:true}).fill('Titta på var handen trycker på brädan.');
     await purposePage.getByRole('textbox',{name:'Filmlänk',exact:true}).fill(driveFilm);
+    // The module is named by the question; the heading the pupil reads answers it.
+    await purposePage.getByLabel(/^Rubrik eleven ser/).fill('Varför orkar du lyfta stenen med en planka?');
     await advance(purposePage, 'Spara utkast');
     const storedPurpose = JSON.parse(await purposePage.locator('#document').inputValue());
+    assert.equal(storedPurpose.moments[0].title,'Varför orkar du lyfta stenen med en planka?');
     assert.deepEqual(storedPurpose.moments[0].blocks.map(block=>block.type),['text','image','video']);
     assert.equal(storedPurpose.moments[1].blocks[0].type,'introduction');
 
@@ -1478,7 +1491,8 @@ async function preview(page) {
         route.fulfill({contentType:'text/html',body:'<p>Syntetisk film</p>'}));
     await purposePage.getByRole('link',{name:'Förhandsgranska utkast'}).click();
     const purposeCard = purposePage.locator('.ls-purpose-card');
-    await purposeCard.getByRole('heading',{name:'Varför lära sig det här?'}).waitFor();
+    await purposeCard.getByRole('heading',{name:'Varför orkar du lyfta stenen med en planka?'}).waitFor();
+    assert.equal(await purposeCard.getByRole('heading',{name:'Varför lära sig det här?'}).count(),0);
     assert.ok(await purposeCard.getByRole('img').evaluate(img=>img.complete && img.naturalWidth > 0));
     assert.match(await purposeCard.textContent(), /Med en hävarm kan du lyfta/);
     await purposePage.screenshot({path:shot('larstig-syfte-elev.png'),fullPage:true});
@@ -1504,7 +1518,7 @@ async function preview(page) {
     await advance(purposePage);
     await purposePage.getByRole('heading',{name:'Lektionsmål'}).waitFor();
     await purposePage.getByRole('link',{name:'Till utkastet',exact:true}).click();
-    await purposePage.locator('.trail-order').getByRole('button',{name:/Syfte/}).click();
+    await purposePage.locator('.trail-order').getByRole('button',{name:/^Varför lära sig det här\?/}).click();
     purposePage.once('dialog', dialog=>dialog.accept());
     await purposePage.getByRole('button',{name:'Ta bort syftessidan'}).click();
     assert.equal(JSON.parse(await purposePage.locator('#document').inputValue()).moments[0].label,'prepare');
@@ -1584,6 +1598,71 @@ async function preview(page) {
     assert.ok(await spent.isVisible());
     assert.equal(await retryPage.getByRole('button',{name:'Försök igen'}).count(),0);
     await retryPage.close();
+
+    // The use is shown once, at the top of the first card, and it names the goals.
+    const homework = structuredClone(sample);
+    homework.title = 'Skymning som läxa';
+    homework.settings = {...sample.settings, use:'homework'};
+    const homeworkDraft = (await call('larstig_create',{document:homework,request_id:'homework-use'})).structuredContent;
+    const usePage = await browser.newPage({viewport:{width:1024,height:768}});
+    await loginTeacher(usePage,'fixture','pw');
+    await usePage.goto(fixture.base+'/play/larstig.php?id='+homeworkDraft.id+'&preview=1');
+    const useMark = usePage.locator('.ls-use');
+    const firstCard = usePage.locator('.ls-goal-card');
+    assert.equal(await useMark.textContent(),'Läxa');
+    // The word sits inside the first card and the card itself carries the colour.
+    assert.equal(await firstCard.getAttribute('data-use'),'homework');
+    assert.equal(await useMark.evaluate(mark => mark.closest('.ls-goal-card') !== null),true);
+    const homeworkPaint = await firstCard.evaluate(card => getComputedStyle(card).backgroundColor);
+    assert.equal(homeworkPaint,'rgb(221, 215, 239)');
+    await usePage.getByRole('heading',{name:'Lärmål',level:2}).waitFor();
+    assert.equal(await usePage.getByRole('heading',{name:'Lektionsmål'}).count(),0);
+    // In landscape the note sits beside the goals; in portrait it stays below them.
+    const beside = async () => {
+        const card = await usePage.locator('.ls-opening > .ls-goal-card').boundingBox();
+        const note = await usePage.locator('.ls-opening-note').boundingBox();
+        return {side: note.x >= card.x + card.width - 1, below: note.y >= card.y + card.height - 1};
+    };
+    await usePage.setViewportSize({width:1180,height:820});
+    assert.deepEqual(await beside(),{side:true,below:false});
+    await usePage.screenshot({path:shot('larstig-start-laxa-liggande.png')});
+    await usePage.setViewportSize({width:820,height:1180});
+    assert.deepEqual(await beside(),{side:false,below:true});
+    await usePage.screenshot({path:shot('larstig-start-laxa-staende.png')});
+    await usePage.setViewportSize({width:1024,height:768});
+    await advance(usePage);
+    assert.equal(await useMark.count(),0);
+    // A trail without a use keeps the lesson wording and the untinted card.
+    const plainDraft = (await call('larstig_create',{document:{...structuredClone(sample),title:'Skymning utan angiven användning'},
+        request_id:'no-use'})).structuredContent;
+    await usePage.goto(fixture.base+'/play/larstig.php?id='+plainDraft.id+'&preview=1&browse=0');
+    assert.equal(await usePage.locator('.ls-use').count(),0);
+    assert.equal(await usePage.locator('.ls-goal-card').getAttribute('data-use'),null);
+    assert.notEqual(await usePage.locator('.ls-goal-card').evaluate(card => getComputedStyle(card).backgroundColor),homeworkPaint);
+    await usePage.getByRole('heading',{name:'Lektionsmål',level:2}).waitFor();
+    await usePage.screenshot({path:shot('larstig-start-lektion.png')});
+    await usePage.goto(fixture.base+'/play/larstig.php?id='+homeworkDraft.id+'&preview=1&browse=0');
+    await usePage.screenshot({path:shot('larstig-start-laxa.png')});
+    // The five approved uses each paint the first card differently.
+    const paints = new Set([homeworkPaint]);
+    for (const use of ['lesson','extra','challenge','explore']) {
+        const draft = (await call('larstig_create',{document:{...structuredClone(sample),title:'Skymning som '+use,
+            settings:{...sample.settings,use}},request_id:'use-'+use})).structuredContent;
+        await usePage.goto(fixture.base+'/play/larstig.php?id='+draft.id+'&preview=1&browse=0');
+        assert.equal(await usePage.locator('.ls-goal-card').getAttribute('data-use'),use);
+        const paint = await usePage.locator('.ls-goal-card').evaluate(card => getComputedStyle(card).backgroundColor);
+        assert.equal(paints.has(paint),false,'use '+use+' repeats a colour');
+        paints.add(paint);
+    }
+    const unnamed = structuredClone(sample);
+    unnamed.title = 'Syftessida utan egen rubrik';
+    unnamed.moments.unshift({id:'why',label:'purpose',title:'Syfte',
+        blocks:[{id:'why_text',type:'text',body:'Hävarmen finns i sax, spade och gungbräda.'}]});
+    const unnamedDraft = (await call('larstig_create',{document:unnamed,request_id:'purpose-default'})).structuredContent;
+    await usePage.goto(fixture.base+'/play/larstig.php?id='+unnamedDraft.id+'&preview=1&browse=0');
+    await usePage.locator('.ls-purpose-card').getByRole('heading',{name:'Varför lära sig det här?'}).waitFor();
+    assert.equal((await call('larstig_validate',{document:{...homework,settings:{...homework.settings,use:'lektion'}}})).isError,true);
+    await usePage.close();
     }
 
     const worker = `

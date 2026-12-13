@@ -229,9 +229,15 @@ foreach ($document['moments'] as $step=>$entry):
 <?php $start = $end; endforeach; ?>
 </ol>
 <section class="ls-card" aria-labelledby="moment" lang="<?= $language ?>" data-speak-lang="<?= $language ?>">
+<?php $use = trailUse($document);
+// The use colours the first big card and is written out at its top. Later pages keep their own look.
+$firstUse = $use !== null && $pageStart === 0 && !$repeating && !$atEnd ? $use : null;
+$useMark = $firstUse === null ? '' : '<p class="ls-use">'.$escape(TRAIL_USES[$firstUse]).'</p>';
+$useAttr = $firstUse === null ? '' : ' data-use="'.$firstUse.'"'; ?>
 <?php if ($isPurpose): ?>
-<div class="ls-goal-card ls-purpose-card">
-    <h2 id="moment">Varför lära sig det här?</h2>
+<div class="ls-goal-card ls-purpose-card"<?= $useAttr ?>>
+    <?= $useMark ?>
+    <h2 id="moment"><?= $escape(trailPurposeHeading($moment)) ?></h2>
     <?php if ($lessonText || $lessonImage): ?>
         <div<?= $lessonText && $lessonImage ? ' class="ls-reading"' : '' ?>>
             <?php if ($lessonText): ?><p><?= $prose($lessonText['body']) ?></p><?php endif; ?>
@@ -300,14 +306,17 @@ foreach ($document['moments'] as $step=>$entry):
 <?php if ($isPurpose): ?>
 </div>
 <?php elseif ($block['type'] === 'introduction'): ?>
-    <div class="ls-goal-card">
-        <h2 id="moment">Lektionsmål</h2>
-        <ul class="ls-goals"><?php foreach ($document['learningGoals'] as $goal): ?><li><?= $prose($goal) ?></li><?php endforeach; ?></ul>
+    <div class="ls-opening">
+        <div class="ls-goal-card"<?= $useAttr ?>>
+            <?= $useMark ?>
+            <h2 id="moment"><?= $escape(trailGoalHeading($document)) ?></h2>
+            <ul class="ls-goals"><?php foreach ($document['learningGoals'] as $goal): ?><li><?= $prose($goal) ?></li><?php endforeach; ?></ul>
+        </div>
+        <aside class="ls-opening-note" aria-labelledby="opening-note">
+            <h3 id="opening-note">Tänk på</h3>
+            <p><?= $prose($block['body']) ?></p>
+        </aside>
     </div>
-    <aside class="ls-opening-note" aria-labelledby="opening-note">
-        <h3 id="opening-note">Tänk på</h3>
-        <p><?= $prose($block['body']) ?></p>
-    </aside>
 <?php elseif ($block['type'] === 'conclusion'): ?>
     <p><?= $prose($block['summary']) ?></p>
     <?php $actionText = $atEnd ? ($block['afterCompletion'] ?? null) : $block['nextAction']; ?>

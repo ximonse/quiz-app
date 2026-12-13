@@ -74,6 +74,11 @@
           "type": "string",
           "enum": ["sv", "en", "uk"],
           "default": "sv"
+        },
+        "use": {
+          "description": "How the teacher uses the trail. The pupil sees it on the first page. A trail without a use reads as a lesson.",
+          "type": "string",
+          "enum": ["lesson", "homework", "extra", "challenge", "explore"]
         }
       },
       "required": [],
@@ -1205,6 +1210,7 @@
           ]
         },
         "title": {
+          "description": "Momentets rubrik. På en purpose-sida är det rubriken eleven läser, och den ska svara på frågan varför innehållet är värt att lära sig. Värdet Syfte låter frågan stå kvar som rubrik.",
           "type": "string",
           "minLength": 1,
           "maxLength": 160,
