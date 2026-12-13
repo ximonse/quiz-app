@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "title": "Ljuset efter solnedgången",
+  "theme": "Dygnet och himlen",
+  "audience": "Årskurs 6",
+  "learningGoals": [
+    "Förklara varför det finns ljus kvar en stund efter att solen gått ner."
+  ],
+  "estimatedMinutes": 15,
+  "draftNotes": [
+    "Lärandekontrakt: eleven ska kunna förklara att skymningsljuset kommer från solljus på luften högt ovanför marken. Det avgörande är att ljuset sprids i luften, inte kommer från månen eller stjärnorna.",
+    "Exempelstig för att visa den första rutans färg och text per användning. Innehållet är kort med flit."
+  ],
+  "settings": {
+    "requireCorrect": false,
+    "repeatWrongAtEnd": true,
+    "maxImmediateRetries": 2,
+    "use": "homework"
+  },
+  "moments": [
+    {
+      "id": "why",
+      "label": "purpose",
+      "title": "Varför ser du fortfarande vägen när solen har gått ner?",
+      "blocks": [
+        {
+          "id": "why_text",
+          "type": "text",
+          "body": "Du är på väg hem. Solen syns inte längre, men himlen lyser fortfarande över sjön. Varifrån kommer ljuset?"
+        }
+      ]
+    },
+    {
+      "id": "start",
+      "label": "prepare",
+      "title": "Så börjar du",
+      "blocks": [
+        {
+          "id": "start_intro",
+          "type": "introduction",
+          "body": "Läxan tar ungefär en kvart. Gör den hemma innan nästa lektion. Du behöver inget material, bara ett fönster att titta ut genom."
+        }
+      ]
+    },
+    {
+      "id": "learn",
+      "label": "read",
+      "title": "Solen lyser på luften ovanför dig",
+      "blocks": [
+        {
+          "id": "learn_text",
+          "type": "text",
+          "body": "När solen har gått ner bakom horisonten lyser den fortfarande på luften högt över dig. Den luften sprider ljuset vidare ner till marken, så det blir ljust utan att du ser solen. Ju längre solen sjunker under horisonten, desto mindre luft träffas av ljuset, och desto mörkare blir det."
+        },
+        {
+          "id": "learn_question",
+          "type": "question",
+          "supportMode": "on_request",
+          "supportTextBlockId": "learn_text",
+          "source": {
+            "kind": "inline",
+            "quizType": "fact",
+            "item": {
+              "concept": "Vad lyser solen på när det är skymning?",
+              "description": "Luften högt ovanför dig",
+              "wrong_options": [
+                "Månen, som skickar ljuset vidare",
+                "Marken på andra sidan sjön",
+                "Ingenting, ljuset kommer från stjärnorna"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "done",
+      "label": "finish",
+      "title": "Avsluta",
+      "blocks": [
+        {
+          "id": "done_block",
+          "type": "conclusion",
+          "summary": "Du kan förklara varför skymningen räcker en stund.",
+          "nextAction": "Titta ut i kväll och se hur länge det räcker innan det är helt mörkt.",
+          "afterCompletion": "Arbetet är sparat. Du kan stänga sidan."
+        }
+      ]
+    }
+  ]
+}

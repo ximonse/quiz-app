@@ -86,7 +86,7 @@
     }
 
     function lines(parent, object, key, label) {
-        field(parent, label, (object[key] ?? []).join('\n'), value => {
+        return field(parent, label, (object[key] ?? []).join('\n'), value => {
             object[key] = value.split('\n').map(line => line.trim()).filter(Boolean);
         }, 'textarea');
     }
@@ -746,7 +746,15 @@
             if (title) title.textContent = draft.title;
         });
         edit(planFields, draft, 'audience', 'Målgrupp');
-        lines(planFields, draft, 'learningGoals', 'Lektionsmål, ett per rad');
+        const goalLabel = use => (!use || use === 'lesson' ? 'Lektionsmål' : 'Lärmål') + ', ett per rad';
+        const goals = lines(planFields, draft, 'learningGoals', goalLabel(draft.settings?.use));
+        field(planFields, 'Användning', draft.settings?.use ?? '', value => {
+            draft.settings = draft.settings ?? {};
+            if (value) draft.settings.use = value;
+            else delete draft.settings.use;
+            goals.closest('label').querySelector('span').textContent = goalLabel(value);
+        }, [['', 'Ingen angiven'], ['lesson', 'Lektion'], ['homework', 'Läxa'], ['extra', 'Extrauppgift'],
+            ['challenge', 'Utmaning'], ['explore', 'Lär dig mer']]);
         field(planFields, 'Uppläsningsspråk', draft.settings?.language ?? 'sv', value => {
             draft.settings = draft.settings ?? {};
             draft.settings.language = value;
@@ -818,7 +826,7 @@
 
         if (draft.moments.length < 20) {
             add(choices, 'strong', 'Nytt moment');
-            if (!purpose) action(choices, 'Sida: Syfte', () => {
+            if (!purpose) action(choices, 'Sida: Varför lära sig det här?', () => {
                 const id = newId('purpose');
                 const block = newBlock('text');
                 draft.moments.unshift({id,label:'purpose',title:'Syfte',blocks:[block]});
@@ -869,7 +877,8 @@
             row.className = 'shrink-0 md:shrink rounded-xl border transition-all duration-150';
             row.dataset.kind = tone();
             row.classList.add(momentPalette[tone()][1]);
-            const title = () => moment.title || 'Moment ' + (index + 1);
+            const title = () => moment.label === 'purpose' ? 'Varför lära sig det här?'
+                : (moment.title || 'Moment ' + (index + 1));
             const selector = action(row, '', () => {
                 if (activeId === moment.id) return;
                 activeId = moment.id;
@@ -893,10 +902,21 @@
             const headingLeft = add(heading, 'div');
             headingLeft.className = 'flex items-center gap-3';
             add(headingLeft, 'span', 'Moment ' + (index + 1) + ' av ' + draft.moments.length).className = 'px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-sand-100 text-stone-700 border border-sand-200';
-            const kindBadge = add(headingLeft, 'span', isPurpose ? 'Syfte' : momentTypes.find(([value]) => value === moment.label)?.[1] ?? 'Moment');
+            const kindBadge = add(headingLeft, 'span', isPurpose ? 'Varför lära sig det här?'
+                : momentTypes.find(([value]) => value === moment.label)?.[1] ?? 'Moment');
             kindBadge.className = 'studio-moment-badge px-2.5 py-1 rounded-full text-xs font-semibold border';
             kindBadge.dataset.kind = tone();
             kindBadge.classList.add(...momentPalette[tone()][0].split(' '));
+            if (isPurpose) {
+                const setup = add(panel, 'div');
+                setup.className = 'trail-moment-setup grid grid-cols-1 gap-3 p-5 rounded-2xl bg-sand-50/80 border border-sand-200';
+                const purposeTitle = field(setup, 'Rubrik eleven ser', moment.title === 'Syfte' ? '' : moment.title,
+                    value => { moment.title = value.trim() || 'Syfte'; });
+                purposeTitle.placeholder = 'Svara på frågan: varför lära sig det här?';
+                add(setup, 'p', 'Frågan är till dig som bygger stigen. Rubriken eleven läser ska svara på den, '
+                    + 'till exempel med en vardagsfråga eller ett konkret problem. Lämnar du fältet tomt står '
+                    + 'frågan kvar som rubrik.').className = 'text-sm text-stone-600';
+            }
             if (!isPurpose) {
                 const setup = add(panel, 'div');
                 setup.className = 'trail-moment-setup grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_170px_auto] items-end gap-3 p-5 rounded-2xl bg-sand-50/80 border border-sand-200';

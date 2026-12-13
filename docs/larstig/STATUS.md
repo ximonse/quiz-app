@@ -18,6 +18,40 @@ Simon har provat en lärstig med en elev vid ett tillfälle. Enligt Simon gick d
 
 ## Verifiering
 
+- **Steg 3, lärstigens användning (2026-12-13).**
+  - `settings.use` anger hur stigen används: `lesson`, `homework`, `extra`, `challenge` eller `explore`.
+  - Den första stora rutan får användningens färg och bär ordet i liten text högst upp: blå lektion, lila läxa,
+    grön extrauppgift, orange utmaning och turkos Lär dig mer. Ordet står alltid utskrivet, så färgen är en andra
+    signal. Rutorna på sidorna efter är oförändrade, och varje par av färg och text ligger på minst 8:1 i kontrast.
+  - I liggande läge från 900 px ligger **Tänk på** till höger om målen. Stående och smala skärmar behåller
+    ordningen under varandra, och läsordningen i koden är målen före **Tänk på** i båda fallen.
+  - Målen heter **Lektionsmål** för en lektion och **Lärmål** för de övriga uppgiftstyperna, både i elevvyn och
+    i redigerarens fält. En stig utan angiven användning ser ut och läser som förut.
+  - Fältet finns i schemat, valideras i importen och i `larstig_validate`, och beskrivs i författarguiden och
+    JSON-prompten.
+
+  - Modulen heter **Varför lära sig det här?** i redigeraren, i modullistan och i Lägg till-menyn. Namnet är
+    frågan till den som bygger stigen.
+  - Syftessidans rubrik kommer nu från momentets `title` och ska svara på frågan varför innehållet är värt att
+    lära sig. **Varför lära sig det här?** är modulens namn i redigeraren, inte elevens rubrik. Redigeraren har
+    fältet **Rubrik eleven ser** för syftesmomentet, och ett tomt fält eller det gamla värdet `Syfte` låter frågan
+    stå kvar som rubrik, så äldre stigar är oförändrade.
+  - `docs/larstig/examples/anvandning-*.json` är fem korta exempelstigar, en per användning, med syftessida,
+    mål och **Tänk på**, en undervisningssida med fråga och ett avslut. Alla fem går genom `trailImport` utan
+    varningar. De finns bara lokalt; de kan läggas in i appen när `settings.use` är driftsatt.
+
+  Verifierat lokalt med syntetiska data: `node tests/browser/larstig.js` med nya kontroller för ordet inuti
+  första kortet, kortets faktiska bakgrundsfärg, att de fem användningarna ger fem olika färger, att ordet
+  försvinner på nästa sida, att en stig utan användning är oförändrad, rubriken i båda lägena, redigerarens val,
+  ett avvisat värde och **Tänk på**-rutans läge vid 1180×820 respektive 820×1180.
+  `node tests/browser/larstig-hotspots.js`, `npm test`, `npm run build` utan skillnad i `assets/vendor` samt
+  `tests/ai-service.test.php` (315), `tests/larstig-report.test.php` (50), `tests/larstig-warnings.test.php` (15)
+  och `tests/library-bulk.test.php` (36). Skärmbilderna `larstig-start-laxa.png` och `larstig-start-lektion.png`
+  granskades.
+
+  Inget inlämningsdatum byggs: Simon skriver datumet som text i rubriken eller i **Tänk på** (2026-12-13).
+  Resten av luftminskningen i steg 3 väntar på Simons bedömning i den riktiga elevvyn.
+
 - **Steg 2 i den prioriterade planen: stödval, återkopplingsyta och avslut (2026-12-12).**
   - Frågans stöd har ett eget val i redigeraren, **Undervisningsstöd**: **På begäran** ger frågan en egen sida
     med **Visa stödtext** även när den följer direkt efter lärtexten, **Synlig vid frågan** visar texten intill
