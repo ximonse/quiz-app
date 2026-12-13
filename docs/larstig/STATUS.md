@@ -30,6 +30,8 @@ Simon har provat en lärstig med en elev vid ett tillfälle. Enligt Simon gick d
   - Fältet finns i schemat, valideras i importen och i `larstig_validate`, och beskrivs i författarguiden och
     JSON-prompten.
 
+  - Modulen heter **Varför lära sig det här?** i redigeraren, i modullistan och i Lägg till-menyn. Namnet är
+    frågan till den som bygger stigen.
   - Syftessidans rubrik kommer nu från momentets `title` och ska svara på frågan varför innehållet är värt att
     lära sig. **Varför lära sig det här?** är modulens namn i redigeraren, inte elevens rubrik. Redigeraren har
     fältet **Rubrik eleven ser** för syftesmomentet, och ett tomt fält eller det gamla värdet `Syfte` låter frågan

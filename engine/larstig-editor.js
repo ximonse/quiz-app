@@ -826,7 +826,7 @@
 
         if (draft.moments.length < 20) {
             add(choices, 'strong', 'Nytt moment');
-            if (!purpose) action(choices, 'Sida: Syfte', () => {
+            if (!purpose) action(choices, 'Sida: Varför lära sig det här?', () => {
                 const id = newId('purpose');
                 const block = newBlock('text');
                 draft.moments.unshift({id,label:'purpose',title:'Syfte',blocks:[block]});
@@ -877,7 +877,8 @@
             row.className = 'shrink-0 md:shrink rounded-xl border transition-all duration-150';
             row.dataset.kind = tone();
             row.classList.add(momentPalette[tone()][1]);
-            const title = () => moment.label === 'purpose' ? 'Syfte' : (moment.title || 'Moment ' + (index + 1));
+            const title = () => moment.label === 'purpose' ? 'Varför lära sig det här?'
+                : (moment.title || 'Moment ' + (index + 1));
             const selector = action(row, '', () => {
                 if (activeId === moment.id) return;
                 activeId = moment.id;
@@ -901,7 +902,8 @@
             const headingLeft = add(heading, 'div');
             headingLeft.className = 'flex items-center gap-3';
             add(headingLeft, 'span', 'Moment ' + (index + 1) + ' av ' + draft.moments.length).className = 'px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-sand-100 text-stone-700 border border-sand-200';
-            const kindBadge = add(headingLeft, 'span', isPurpose ? 'Syfte' : momentTypes.find(([value]) => value === moment.label)?.[1] ?? 'Moment');
+            const kindBadge = add(headingLeft, 'span', isPurpose ? 'Varför lära sig det här?'
+                : momentTypes.find(([value]) => value === moment.label)?.[1] ?? 'Moment');
             kindBadge.className = 'studio-moment-badge px-2.5 py-1 rounded-full text-xs font-semibold border';
             kindBadge.dataset.kind = tone();
             kindBadge.classList.add(...momentPalette[tone()][0].split(' '));
@@ -911,8 +913,8 @@
                 const purposeTitle = field(setup, 'Rubrik eleven ser', moment.title === 'Syfte' ? '' : moment.title,
                     value => { moment.title = value.trim() || 'Syfte'; });
                 purposeTitle.placeholder = 'Svara på frågan: varför lära sig det här?';
-                add(setup, 'p', 'Modulen heter Varför lära sig det här? Rubriken eleven läser ska svara på den '
-                    + 'frågan, till exempel en vardagsfråga eller ett konkret problem. Lämnar du den tom står '
+                add(setup, 'p', 'Frågan är till dig som bygger stigen. Rubriken eleven läser ska svara på den, '
+                    + 'till exempel med en vardagsfråga eller ett konkret problem. Lämnar du fältet tomt står '
                     + 'frågan kvar som rubrik.').className = 'text-sm text-stone-600';
             }
             if (!isPurpose) {

@@ -1469,7 +1469,7 @@ async function preview(page) {
         await purposePage.locator('.trail-add-menu summary').click();
         await purposePage.getByRole('button',{name,exact:true}).click();
     };
-    await addToPurpose('Sida: Syfte');
+    await addToPurpose('Sida: Varför lära sig det här?');
     await purposePage.getByLabel('Text',{exact:true}).fill(
         'Med en hävarm kan du lyfta något tungt med mindre kraft.\n\nTänk dig att du vill lyfta en sten. Med en lång bräda behöver du trycka mindre hårt än med en kort.');
     await addToPurpose('Bild');
@@ -1518,7 +1518,7 @@ async function preview(page) {
     await advance(purposePage);
     await purposePage.getByRole('heading',{name:'Lektionsmål'}).waitFor();
     await purposePage.getByRole('link',{name:'Till utkastet',exact:true}).click();
-    await purposePage.locator('.trail-order').getByRole('button',{name:/Syfte/}).click();
+    await purposePage.locator('.trail-order').getByRole('button',{name:/^Varför lära sig det här\?/}).click();
     purposePage.once('dialog', dialog=>dialog.accept());
     await purposePage.getByRole('button',{name:'Ta bort syftessidan'}).click();
     assert.equal(JSON.parse(await purposePage.locator('#document').inputValue()).moments[0].label,'prepare');
