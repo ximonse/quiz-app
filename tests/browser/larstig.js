@@ -1305,6 +1305,16 @@ async function preview(page) {
     await goal.fill('Följ kraften genom hävarmen.');
     assert.equal(await plan.getByLabel('Titel',{exact:true}).isVisible(),true);
     assert.equal(await plan.getByLabel('Målgrupp').isVisible(),true);
+    // Användningen styr ordet för målen i redigeraren och sparas i inställningarna.
+    const trailUse = plan.getByLabel(/^Användning/);
+    assert.equal(await trailUse.inputValue(),'');
+    await trailUse.selectOption('homework');
+    assert.equal(JSON.parse(await teacher.evaluate(() => document.getElementById('document').value)).settings.use,'homework');
+    await plan.getByLabel('Lärmål, ett per rad').waitFor();
+    await trailUse.selectOption('');
+    assert.equal(JSON.parse(await teacher.evaluate(() => document.getElementById('document').value)).settings.use,undefined);
+    await plan.getByLabel('Lektionsmål, ett per rad').waitFor();
+
     // Läraren kan ändra uppläsningsspråket, och svenska gäller för en lärstig utan val.
     const spokenLanguage = plan.getByLabel('Uppläsningsspråk');
     assert.equal(await spokenLanguage.inputValue(),'sv');
@@ -1584,6 +1594,33 @@ async function preview(page) {
     assert.ok(await spent.isVisible());
     assert.equal(await retryPage.getByRole('button',{name:'Försök igen'}).count(),0);
     await retryPage.close();
+
+    // The use is shown once, at the top of the first card, and it names the goals.
+    const homework = structuredClone(sample);
+    homework.title = 'Skymning som läxa';
+    homework.settings = {...sample.settings, use:'homework'};
+    const homeworkDraft = (await call('larstig_create',{document:homework,request_id:'homework-use'})).structuredContent;
+    const usePage = await browser.newPage({viewport:{width:1024,height:768}});
+    await loginTeacher(usePage,'fixture','pw');
+    await usePage.goto(fixture.base+'/play/larstig.php?id='+homeworkDraft.id+'&preview=1');
+    const useMark = usePage.locator('.ls-use');
+    assert.equal(await useMark.textContent(),'Läxa');
+    assert.equal(await useMark.getAttribute('data-use'),'homework');
+    await usePage.getByRole('heading',{name:'Lärmål',level:2}).waitFor();
+    assert.equal(await usePage.getByRole('heading',{name:'Lektionsmål'}).count(),0);
+    await advance(usePage);
+    assert.equal(await useMark.count(),0);
+    // A trail without a use keeps the lesson wording.
+    const plainDraft = (await call('larstig_create',{document:{...structuredClone(sample),title:'Skymning utan angiven användning'},
+        request_id:'no-use'})).structuredContent;
+    await usePage.goto(fixture.base+'/play/larstig.php?id='+plainDraft.id+'&preview=1&browse=0');
+    assert.equal(await usePage.locator('.ls-use').count(),0);
+    await usePage.getByRole('heading',{name:'Lektionsmål',level:2}).waitFor();
+    await usePage.screenshot({path:shot('larstig-start-lektion.png')});
+    await usePage.goto(fixture.base+'/play/larstig.php?id='+homeworkDraft.id+'&preview=1&browse=0');
+    await usePage.screenshot({path:shot('larstig-start-laxa.png')});
+    assert.equal((await call('larstig_validate',{document:{...homework,settings:{...homework.settings,use:'lektion'}}})).isError,true);
+    await usePage.close();
     }
 
     const worker = `

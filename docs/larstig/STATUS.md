@@ -18,6 +18,26 @@ Simon har provat en lärstig med en elev vid ett tillfälle. Enligt Simon gick d
 
 ## Verifiering
 
+- **Steg 3, lärstigens användning (2026-12-13).**
+  - `settings.use` anger hur stigen används: `lesson`, `homework`, `extra`, `challenge` eller `explore`.
+  - Eleven ser ordet i en liten färgad markering högst upp på den första sidan, och bara där. Färgen följer
+    den godkända riktningen: blå lektion, lila läxa, grön extrauppgift, orange utmaning och turkos Lär dig mer.
+    Ordet står alltid utskrivet, så färgen är en andra signal.
+  - Målen heter **Lektionsmål** för en lektion och **Lärmål** för de övriga uppgiftstyperna, både i elevvyn och
+    i redigerarens fält. En stig utan angiven användning ser ut och läser som förut.
+  - Fältet finns i schemat, valideras i importen och i `larstig_validate`, och beskrivs i författarguiden och
+    JSON-prompten.
+
+  Verifierat lokalt med syntetiska data: `node tests/browser/larstig.js` med nya kontroller för markeringen på
+  första sidan, att den försvinner på nästa sida, rubriken i båda lägena, redigerarens val och ett avvisat värde.
+  `node tests/browser/larstig-hotspots.js`, `npm test`, `npm run build` utan skillnad i `assets/vendor` samt
+  `tests/ai-service.test.php` (315), `tests/larstig-report.test.php` (50), `tests/larstig-warnings.test.php` (15)
+  och `tests/library-bulk.test.php` (36). Skärmbilderna `larstig-start-laxa.png` och `larstig-start-lektion.png`
+  granskades.
+
+  Återstår: **Lämnas in [datum]** kräver ett inlämningsdatum på utdelningen, som inte finns i dag. Resten av
+  luftminskningen i steg 3 väntar på Simons bedömning i elevvyn.
+
 - **Steg 2 i den prioriterade planen: stödval, återkopplingsyta och avslut (2026-12-12).**
   - Frågans stöd har ett eget val i redigeraren, **Undervisningsstöd**: **På begäran** ger frågan en egen sida
     med **Visa stödtext** även när den följer direkt efter lärtexten, **Synlig vid frågan** visar texten intill

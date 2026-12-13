@@ -13,6 +13,19 @@ function trailLanguage(array $document): string {
     return in_array($language,TRAIL_LANGUAGES,true) ? $language : 'sv';
 }
 
+// How the teacher uses the trail. A trail without a use reads as a lesson.
+const TRAIL_USES = ['lesson'=>'Lektion','homework'=>'Läxa','extra'=>'Extrauppgift','challenge'=>'Utmaning','explore'=>'Lär dig mer'];
+
+function trailUse(array $document): ?string {
+    $use = $document['settings']['use'] ?? null;
+    return isset(TRAIL_USES[$use]) ? $use : null;
+}
+
+// The lesson keeps its own word for the goals; the other uses are not tied to a lesson.
+function trailGoalHeading(array $document): string {
+    return in_array(trailUse($document),[null,'lesson'],true) ? 'Lektionsmål' : 'Lärmål';
+}
+
 function trailDb(bool $readOnly = false): PDO {
     $directory = getenv('LARSTIG_DATA_DIR');
     $dir = $directory ? realpath($directory) : false;

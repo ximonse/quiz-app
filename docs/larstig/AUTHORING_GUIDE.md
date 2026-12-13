@@ -17,6 +17,8 @@
 
 ## Syftessidan
 
+Ange stigens användning under **Användning**: Lektion, Läxa, Extrauppgift, Utmaning eller Lär dig mer. Eleven ser ordet högst upp på den första sidan, med en egen färg som andra signal. En stig utan angiven användning läses som en lektion och ser ut som förut. Lektionen behåller rubriken **Lektionsmål**; de övriga använder **Lärmål**, eftersom de inte hör till en lektion.
+
 Välj **Lägg till → Sida: Syfte** för att lägga en intresseväckare och gärna ett vardagsnära syfte före det precisa lärmålet. Eleven ser **Varför lära sig det här?** på en egen sida före **Lektionsmål**. I JSON är sidan ett första moment med `label: "purpose"`. Den rymmer minst ett block och högst ett av varje typ `text`, `image` och `video`. Sidan visar text, bild och film på samma sida i den ordningen. Eleven kan gå vidare med **Nästa**. Den obligatoriska introduktionens `body` visas som **Tänk på**. Använd den för material, förberedelser, arbetsordning eller annan praktisk instruktion som hjälper eleven att börja.
 
 ## Film från Google Drive

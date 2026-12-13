@@ -74,6 +74,11 @@
           "type": "string",
           "enum": ["sv", "en", "uk"],
           "default": "sv"
+        },
+        "use": {
+          "description": "How the teacher uses the trail. The pupil sees it on the first page. A trail without a use reads as a lesson.",
+          "type": "string",
+          "enum": ["lesson", "homework", "extra", "challenge", "explore"]
         }
       },
       "required": [],

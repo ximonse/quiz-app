@@ -229,6 +229,10 @@ foreach ($document['moments'] as $step=>$entry):
 <?php $start = $end; endforeach; ?>
 </ol>
 <section class="ls-card" aria-labelledby="moment" lang="<?= $language ?>" data-speak-lang="<?= $language ?>">
+<?php $use = trailUse($document); ?>
+<?php if ($use !== null && $pageStart === 0 && !$repeating && !$atEnd): ?>
+<p class="ls-use" data-use="<?= $use ?>"><?= $escape(TRAIL_USES[$use]) ?></p>
+<?php endif; ?>
 <?php if ($isPurpose): ?>
 <div class="ls-goal-card ls-purpose-card">
     <h2 id="moment">Varför lära sig det här?</h2>
@@ -301,7 +305,7 @@ foreach ($document['moments'] as $step=>$entry):
 </div>
 <?php elseif ($block['type'] === 'introduction'): ?>
     <div class="ls-goal-card">
-        <h2 id="moment">Lektionsmål</h2>
+        <h2 id="moment"><?= $escape(trailGoalHeading($document)) ?></h2>
         <ul class="ls-goals"><?php foreach ($document['learningGoals'] as $goal): ?><li><?= $prose($goal) ?></li><?php endforeach; ?></ul>
     </div>
     <aside class="ls-opening-note" aria-labelledby="opening-note">

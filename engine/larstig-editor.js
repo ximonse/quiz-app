@@ -86,7 +86,7 @@
     }
 
     function lines(parent, object, key, label) {
-        field(parent, label, (object[key] ?? []).join('\n'), value => {
+        return field(parent, label, (object[key] ?? []).join('\n'), value => {
             object[key] = value.split('\n').map(line => line.trim()).filter(Boolean);
         }, 'textarea');
     }
@@ -746,7 +746,15 @@
             if (title) title.textContent = draft.title;
         });
         edit(planFields, draft, 'audience', 'Målgrupp');
-        lines(planFields, draft, 'learningGoals', 'Lektionsmål, ett per rad');
+        const goalLabel = use => (!use || use === 'lesson' ? 'Lektionsmål' : 'Lärmål') + ', ett per rad';
+        const goals = lines(planFields, draft, 'learningGoals', goalLabel(draft.settings?.use));
+        field(planFields, 'Användning', draft.settings?.use ?? '', value => {
+            draft.settings = draft.settings ?? {};
+            if (value) draft.settings.use = value;
+            else delete draft.settings.use;
+            goals.closest('label').querySelector('span').textContent = goalLabel(value);
+        }, [['', 'Ingen angiven'], ['lesson', 'Lektion'], ['homework', 'Läxa'], ['extra', 'Extrauppgift'],
+            ['challenge', 'Utmaning'], ['explore', 'Lär dig mer']]);
         field(planFields, 'Uppläsningsspråk', draft.settings?.language ?? 'sv', value => {
             draft.settings = draft.settings ?? {};
             draft.settings.language = value;
