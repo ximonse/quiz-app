@@ -53,3 +53,28 @@
 
 .studio-view .trail-add-menu > summary { min-height:36px; border-radius:12px; }
 .studio-view .trail-add-menu[open] .chevron { transform:rotate(180deg); }
+
+/* Fälten som bär elevens egen text får spelarens typografi och färger, så ytan läser som
+   den färdiga sidan. Etiketter, knappar och mellanrum stannar i arbetsvyns kompakta form.
+   Scopat på formulärets id, eftersom studiots egen fältregel annars väger tyngre. */
+#trail-editor-form [data-prose] { color:#25343e; line-height:1.6; }
+#trail-editor-form [data-prose="heading"] {
+    font:400 clamp(1.45rem,2.8vw,2rem)/1.25 Georgia,"Times New Roman",serif; letter-spacing:-.02em; padding-block:6px;
+}
+/* Syftesrubriken är en hel mening och får hela bredden; hjälptexten hamnar under. */
+#trail-editor-form .trail-purpose-setup { display:grid; grid-template-columns:minmax(0,1fr); gap:.5rem; }
+#trail-editor-form [data-prose="heading"]:is(textarea) { resize:vertical; }
+#trail-editor-form [data-prose="prompt"] {
+    font:400 1.15rem/1.45 Georgia,"Times New Roman",serif; min-height:3.6rem;
+}
+#trail-editor-form :is([data-prose="body"],[data-prose="note"],[data-prose="list"]) {
+    font:1rem/1.6 system-ui,sans-serif; min-height:5.5rem;
+}
+#trail-editor-form [data-prose="strong"] { font-weight:600; }
+#trail-editor-form [data-prose="feedback"] { font:1rem/1.6 system-ui,sans-serif; min-height:3.4rem; }
+#trail-editor-form [data-prose="caption"] { font-size:.92rem; color:#52636f; min-height:3rem; }
+/* Tänk på är gul för eleven, och målen ligger på målkortets ton. */
+#trail-editor-form [data-prose="note"] { background:#fff1aa; color:#493b22; border-color:#d9c477; }
+#trail-editor-form [data-prose="goals"] {
+    font:1.05rem/1.6 system-ui,sans-serif; background:#e2eef5; color:#203d50; border-color:#a9c6d8; min-height:4.5rem;
+}

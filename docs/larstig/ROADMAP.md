@@ -51,6 +51,19 @@ Inlämningsdatumet blir ingen egen funktion. En utdelning har inget datumfält, 
 
 De första minskningarna följde med steg 2: mindre luft ovanför sidan, under lärstigens namn och mellan stycken i elevvyn. Modulens egen innerkant är oförändrad. Resten av punkten, och den visuella granskningen av både korta och långa texter, återstår.
 
+### 3b. Redigeraren klädd som den färdiga sidan
+
+- [x] Ge fälten som bär elevens egen text spelarens typografi och färger, så att läraren slipper gå mellan
+  granskning och redigering för att hitta rätt fält. Etiketter, knappar och mellanrum stannar i arbetsvyns
+  kompakta form.
+- [ ] Överväg att visa alla moment under varandra i ett svep i stället för ett i taget. Modullistan blir då en
+  hoppmeny och dragordningen måste fortsätta fungera. Beställt som nästa steg om det klädda läget håller.
+
+Beställt av Simon 2026-12-13. Värdet är att slippa växla mellan förhandsgranskning och redigerare för att
+hitta rätt fält. Fälten förblir vanliga textfält med råtexten, asterisker och allt, så ingen formatering
+behöver översättas fram och tillbaka. Förhandsgranskningen behövs fortfarande för interaktionen: svar,
+omförsök, repetition, film, uppläsning och kvittot vid **Slutför**.
+
 ### 4. Ämne, elevtaggar och bibliotek
 
 - [ ] Visa ämnet i **Mina uppgifter** och ge läraren möjlighet att välja vilka taggar eleven ska se och kunna söka på. Håll lärarens egna sorteringstaggar privata.

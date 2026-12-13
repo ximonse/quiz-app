@@ -18,6 +18,23 @@ Simon har provat en lärstig med en elev vid ett tillfälle. Enligt Simon gick d
 
 ## Verifiering
 
+- **Redigeraren klädd som den färdiga sidan (2026-12-13).**
+  - Fälten som bär elevens egen text är märkta med `data-prose` och får spelarens typografi och färger:
+    momentets rubrik och frågans text i Georgia, brödtext i elevens storlek och radavstånd, **Tänk på** gul
+    och målen på målkortets ton. Etiketter, knappar och mellanrum är oförändrade.
+  - Syftesmomentets rubrikfält är nu en textruta över hela bredden, eftersom rubriken är en hel mening och
+    inte fick plats på en rad i elevens typsnittsstorlek. Radbrytningar normaliseras till mellanslag.
+  - Reglerna ligger i `assets/studio-moment-layout.css` och är scopade på `#trail-editor-form`. Studiots egen
+    fältregel väger tyngre än en klasselektor, så id:t behövs för att de ska slå igenom.
+
+  Verifierat lokalt: `node tests/browser/larstig.js`, `node tests/browser/larstig-hotspots.js`,
+  `node tests/browser/visual-library.js`, `npm test`, `npm run build` utan skillnad i `assets/vendor` samt
+  `tests/ai-service.test.php` (315), `tests/larstig-report.test.php` (53), `tests/larstig-warnings.test.php` (15)
+  och `tests/library-bulk.test.php` (36). Tre skärmbilder av redigeraren granskades: syftesmomentet,
+  introduktionen och en undervisningssida med fråga.
+
+  Återstår: Simons omdöme om ytan, och beslutet om alla moment ska visas i ett svep.
+
 - **Steg 3, lärstigens användning (2026-12-13).**
   - `settings.use` anger hur stigen används: `lesson`, `homework`, `extra`, `challenge` eller `explore`.
   - Den första stora rutan får användningens färg och bär ordet i liten text högst upp: blå lektion, lila läxa,

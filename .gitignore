@@ -27,3 +27,4 @@
 
 # Lokal MCP-konfig med API-nycklar - ska aldrig in i git
 .mcp.json
+.codex/

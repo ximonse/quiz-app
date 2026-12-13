@@ -441,14 +441,14 @@
         const {quizType, item} = block.source;
         if (!item) return;
         if (quizType === 'fact') {
-            edit(parent, item, 'concept', 'Fråga', 'textarea');
+            edit(parent, item, 'concept', 'Fråga', 'textarea').dataset.prose = 'prompt';
             edit(parent, item, 'description', 'Rätt svar');
         } else if (quizType === 'glossary') {
-            edit(parent, item, 'sentence', 'Mening', 'textarea');
+            edit(parent, item, 'sentence', 'Mening', 'textarea').dataset.prose = 'prompt';
             edit(parent, item, 'word', 'Ord');
             edit(parent, item, 'translation', 'Rätt svar');
         } else {
-            edit(parent, item, 'question', 'Fråga', 'textarea');
+            edit(parent, item, 'question', 'Fråga', 'textarea').dataset.prose = 'prompt';
         }
         if (quizType === 'fact' || quizType === 'glossary') {
             lines(parent, item, 'wrong_options', 'Felaktiga alternativ, ett per rad');
@@ -496,8 +496,8 @@
                 });
             });
         }
-        edit(parent, block, 'correctFeedback', 'Återkoppling vid rätt svar', 'textarea', true);
-        edit(parent, block, 'incorrectFeedback', 'Återkoppling vid felsvar', 'textarea', true);
+        edit(parent, block, 'correctFeedback', 'Återkoppling vid rätt svar', 'textarea', true).dataset.prose = 'feedback';
+        edit(parent, block, 'incorrectFeedback', 'Återkoppling vid felsvar', 'textarea', true).dataset.prose = 'feedback';
     }
 
     const hints = {"introduction":"Sätter sammanhang och väcker nyfikenhet inför momentet.","text":"Förklarar begrepp och samband på elevens nivå.","image":"Visuellt stöd med beskrivande alternativtext för tillgänglighet.","video":"Kort videoklipp med tydlig tittinstruktion till eleven.","practical":"Aktivitet där eleven skapar, testar eller undersöker.","checklist":"Steg-för-steg-stöd som hjälper eleven hålla struktur.","question":"Kontrollfråga för att befästa förståelsen.","conclusion":"Sammanfattar lärandet och visar vägen vidare."};
@@ -581,14 +581,17 @@
             });
             return panel;
         }
-        if (block.type === 'text' || block.type === 'introduction') edit(panel, block, 'body', 'Text', 'textarea');
+        if (block.type === 'text' || block.type === 'introduction')
+            edit(panel, block, 'body', 'Text', 'textarea').dataset.prose = block.type === 'introduction' ? 'note' : 'body';
         if (block.type === 'conclusion') {
-            edit(panel, block, 'summary', 'Sammanfattning', 'textarea');
-            edit(panel, block, 'nextAction', 'Före Slutför');
-            edit(panel, block, 'afterCompletion', 'Praktisk påminnelse när eleven är klar', 'textarea', true);
+            edit(panel, block, 'summary', 'Sammanfattning', 'textarea').dataset.prose = 'body';
+            edit(panel, block, 'nextAction', 'Före Slutför').dataset.prose = 'strong';
+            edit(panel, block, 'afterCompletion', 'Praktisk påminnelse när eleven är klar', 'textarea', true)
+                .dataset.prose = 'strong';
         }
-        if (block.type === 'video' || block.type === 'practical') edit(panel, block, 'instruction', 'Instruktion', 'textarea');
-        if (block.type === 'practical') lines(panel, block, 'criteria', 'Kriterier, ett per rad');
+        if (block.type === 'video' || block.type === 'practical')
+            edit(panel, block, 'instruction', 'Instruktion', 'textarea').dataset.prose = 'body';
+        if (block.type === 'practical') lines(panel, block, 'criteria', 'Kriterier, ett per rad').dataset.prose = 'list';
         if (block.type === 'video') {
             edit(panel, block, 'title', 'Filmens titel');
             edit(panel, block, 'description', 'Beskrivning', 'textarea', true);
@@ -613,7 +616,7 @@
             }
             if (block.resource.image) picture(panel, block.resource.image);
             edit(panel, block, 'alt', 'Alternativtext');
-            edit(panel, block, 'caption', 'Bildtext', 'textarea', true);
+            edit(panel, block, 'caption', 'Bildtext', 'textarea', true).dataset.prose = 'caption';
         }
         if (block.resource?.kind === 'placeholder') edit(panel, block.resource, 'note', 'Text för platshållaren');
         return panel;
@@ -748,6 +751,7 @@
         edit(planFields, draft, 'audience', 'Målgrupp');
         const goalLabel = use => (!use || use === 'lesson' ? 'Lektionsmål' : 'Lärmål') + ', ett per rad';
         const goals = lines(planFields, draft, 'learningGoals', goalLabel(draft.settings?.use));
+        goals.dataset.prose = 'goals';
         field(planFields, 'Användning', draft.settings?.use ?? '', value => {
             draft.settings = draft.settings ?? {};
             if (value) draft.settings.use = value;
@@ -909,9 +913,11 @@
             kindBadge.classList.add(...momentPalette[tone()][0].split(' '));
             if (isPurpose) {
                 const setup = add(panel, 'div');
-                setup.className = 'trail-moment-setup grid grid-cols-1 gap-3 p-5 rounded-2xl bg-sand-50/80 border border-sand-200';
+                setup.className = 'trail-moment-setup trail-purpose-setup p-5 rounded-2xl bg-sand-50/80 border border-sand-200';
                 const purposeTitle = field(setup, 'Rubrik eleven ser', moment.title === 'Syfte' ? '' : moment.title,
-                    value => { moment.title = value.trim() || 'Syfte'; });
+                    value => { moment.title = value.replace(/\s+/g, ' ').trim() || 'Syfte'; }, 'textarea');
+                purposeTitle.rows = 2;
+                purposeTitle.dataset.prose = 'heading';
                 purposeTitle.placeholder = 'Svara på frågan: varför lära sig det här?';
                 add(setup, 'p', 'Frågan är till dig som bygger stigen. Rubriken eleven läser ska svara på den, '
                     + 'till exempel med en vardagsfråga eller ett konkret problem. Lämnar du fältet tomt står '
@@ -920,7 +926,9 @@
             if (!isPurpose) {
                 const setup = add(panel, 'div');
                 setup.className = 'trail-moment-setup grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_170px_auto] items-end gap-3 p-5 rounded-2xl bg-sand-50/80 border border-sand-200';
-                edit(setup, moment, 'title', 'Momentets titel').addEventListener('input', () => {
+                const momentTitle = edit(setup, moment, 'title', 'Momentets titel');
+                momentTitle.dataset.prose = 'heading';
+                momentTitle.addEventListener('input', () => {
                     label.firstChild.textContent = title();
                     grip?.setAttribute('aria-label', 'Flytta ' + title());
                 });
