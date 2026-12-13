@@ -41,10 +41,10 @@ $option=fn(string $q,string $label)=>array_search($label,trailOptions($fact($q,'
 
 // [pupil => [state, [block => [[correct, phase, support, label], ...]]]]
 $patterns=[
-    'p1'=>[['finished'=>true],['q1'=>[[1]],'q2'=>[[1]],'q3'=>[[1]]]],
+    'p1'=>[['finished'=>true],['q1'=>[[1,'work',1]],'q2'=>[[1]],'q3'=>[[1]]]],
     'p2'=>[['finished'=>true],['q1'=>[[0],[1]],'q2'=>[[0],[1,'work',1]],'q3'=>[[0],[0],[0]]]],
     'p3'=>[['finished'=>true],['q1'=>[[1]],'q2'=>[[0],[1,'review']],'q3'=>[[0,'work',0,'Fel B']]]],
-    'p4'=>[['results'=>['q1'=>'correct']],['q1'=>[[1]],'q2'=>[[0]]]],
+    'p4'=>[['results'=>['q1'=>'correct']],['q1'=>[[1,'work',1]],'q2'=>[[0,'work',1]]]],
     'outsider'=>[['finished'=>true],['q1'=>[[0],[0],[0]]]],
 ];
 foreach ($patterns as $student=>[$state,$blocks]) {
@@ -73,6 +73,8 @@ foreach ($expect as $id=>$numbers) {
     check($q['reached']===$numbers['reached'] && $q['later']===$numbers['later'],"Reached or solved-later is wrong for $id.");
     foreach ($numbers['counts'] as $code=>$count) check($q['counts'][$code]===$count,"Outcome $code is wrong for $id.");
 }
+check($byId['q1']['directWithSupport']===['p1'=>true,'p4'=>true] && $byId['q2']['directWithSupport']===[],
+    'Only correct first attempts with recorded support should be marked.');
 check($byId['q2']['outcomes']===['p1'=>'direct','p2'=>'support','p3'=>'review','p4'=>'open','p5'=>'none'],
     'Each pupil should get the outcome of their own answers.');
 check($byId['q3']['wrong']===['Fel A'=>['answers'=>3,'pupils'=>1],'Fel B'=>['answers'=>1,'pupils'=>1]],
@@ -91,6 +93,10 @@ check(trailQuestionReport($db,$trail,'teacher-a',[])['questions']===[],'No pupil
 $html=trailReportQuestionsHtml($report,$students).trailReportMatrixHtml($report,$students);
 check(str_contains($html,'Olöst: Röd Ek') && str_contains($html,'Efter stödtext: Röd Ek'),'The question view should name unsolved and support pupils.');
 check(str_contains($html,'1 rätt direkt, 1 i repetitionen, 1 efter stödtext'),'The correct answer line should list how it was solved.');
+check(str_contains($html,'3 av 4<br><span class="workflow-muted">2 med stödtext</span>'),
+    'Supported first attempts should be a subset of direct answers in the question view.');
+check(substr_count($html,'title="rätt direkt med stödtext"')===2 && substr_count($html,'title="rätt direkt"')===3,
+    'The matrix should distinguish both kinds of correct first attempt.');
 check(!str_contains($html,'outsider'),'The view must not mention a non-recipient.');
 // The Data key gets the same numbers as counts only: no pupil IDs or names.
 require_once $fixture.'/ai/analytics-tools.php';

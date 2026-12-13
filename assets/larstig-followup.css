@@ -15,6 +15,7 @@
 .trail-report-matrix td, .trail-report-matrix th { text-align: center; padding: 4px 6px; }
 .trail-report-matrix th[scope="row"], .trail-report-matrix th:first-child { text-align: left; font-weight: 400; }
 .trail-report-matrix .o { font-weight: 700; }
+.trail-support-mark { font-weight: 600; }
 .o-direct { color: #1d5b4e; } .o-retry { color: #2f6db0; } .o-review { color: #7a4fa3; } .o-support { color: #8a6d1f; }
 .o-unresolved { color: #b4532a; } .o-open { color: #57534e; } .o-none { color: #a8a29e; }
 .trail-report-legend { font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 12px; margin: 6px 0 0; }

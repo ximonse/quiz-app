@@ -9,6 +9,8 @@ const TRAIL_OUTCOMES = [
     'support'=>['S','efter stödtext'], 'unresolved'=>['✕','olöst'], 'open'=>['…','pågår'], 'none'=>['–','inte nådd'],
 ];
 
+const TRAIL_DIRECT_WITH_SUPPORT = ['✓S', 'rätt direkt med stödtext'];
+
 // One pupil's answers to one question → outcome code. The first correct answer decides
 // how it was solved; repetition outranks stödtext, which outranks a plain retry.
 // Without a correct answer it is unsolved only once the pupil has moved on.
@@ -56,11 +58,14 @@ function trailQuestionReport(PDO $db, string $trail, string $teacher, array $stu
 
     $questions = [];
     foreach ($order as $id => ['block'=>$block, 'moment'=>$moment]) {
-        $outcomes = []; $wrong = [];
+        $outcomes = []; $directWithSupport = []; $wrong = [];
         foreach ($students as $sid => $name) {
             $mine = $answers[$id][$sid] ?? [];
             $done = $settled[$sid] ?? [];
             $outcomes[$sid] = trailOutcome($mine, $done === true || in_array($id, $done, true));
+            if ($outcomes[$sid] === 'direct' && (int)$mine[0]['support']) {
+                $directWithSupport[$sid] = true;
+            }
             $seen = $versions[$sid][$id] ?? $block;
             foreach ($mine as $attempt) {
                 if ((int)$attempt['correct']) continue;
@@ -74,6 +79,7 @@ function trailQuestionReport(PDO $db, string $trail, string $teacher, array $stu
         $questions[] = [
             'id'=>$id, 'prompt'=>trailQuestionProjection($block)['prompt'], 'moment'=>$moment,
             'correct'=>trailResultAnswerHtml($block, null), 'outcomes'=>$outcomes, 'counts'=>$counts,
+            'directWithSupport'=>$directWithSupport,
             'reached'=>count($students) - $counts['none'],
             'later'=>$counts['retry'] + $counts['review'] + $counts['support'],
             'wrong'=>array_map(static fn($entry) => ['answers'=>$entry['answers'], 'pupils'=>count($entry['pupils'])], $wrong),
@@ -124,12 +130,15 @@ function trailReportQuestionsHtml(array $report, array $students): string {
         if ($names) $html .= '<p class="trail-report-chips">'.implode('', $names).'</p>';
         $share = $q['reached'] ? (int)round(100 * $c['direct'] / $q['reached']) : 0;
         $top = array_key_first($q['wrong']);
+        $withSupport = count($q['directWithSupport']);
         $html .= '</details></td><td class="trail-report-share"><span class="trail-report-bar'.($share < 70 ? ' low' : '').'" aria-hidden="true"><i style="width:'.$share.'%"></i></span>'.
-            ($q['reached'] ? $c['direct'].' av '.$q['reached'] : '–').'</td><td>'.$q['later'].'</td><td>'.$c['unresolved'].'</td><td>'.
+            ($q['reached'] ? $c['direct'].' av '.$q['reached'] : '–').
+            ($withSupport ? '<br><span class="workflow-muted">'.$withSupport.' med stödtext</span>' : '').
+            '</td><td>'.$q['later'].'</td><td>'.$c['unresolved'].'</td><td>'.
             ($top === null ? '–' : $top.' ('.$q['wrong'][$top]['pupils'].')').'</td></tr>';
     }
     if (!$report['questions']) $html .= '<tr><td colspan="5">Lärstigen har inga frågor.</td></tr>';
-    return $html.'</tbody></table></div><p class="trail-report-legend">Rätt direkt = rätt på första försöket. Löst senare = efter omförsök, i repetitionen eller efter stödtext. Olöst = eleven gick vidare utan rätt svar.</p>';
+    return $html.'</tbody></table></div><p class="trail-report-legend">Rätt direkt = rätt på första försöket, även med stödtext. Löst senare = efter omförsök, i repetitionen eller efter stödtext. Olöst = eleven gick vidare utan rätt svar.</p>';
 }
 
 function trailReportMatrixHtml(array $report, array $students): string {
@@ -141,12 +150,20 @@ function trailReportMatrixHtml(array $report, array $students): string {
     foreach ($students as $sid => $name) {
         $html .= '<tr><th scope="row">'.classroomEscape($name).'</th>';
         foreach ($report['questions'] as $q) {
-            [$mark, $label] = TRAIL_OUTCOMES[$q['outcomes'][$sid]];
-            $html .= '<td class="o o-'.$q['outcomes'][$sid].'" title="'.$label.'"><span aria-hidden="true">'.$mark.'</span><span class="trail-report-hidden">'.$label.'</span></td>';
+            $withSupport = isset($q['directWithSupport'][$sid]);
+            [$mark, $label] = $withSupport ?
+                TRAIL_DIRECT_WITH_SUPPORT : TRAIL_OUTCOMES[$q['outcomes'][$sid]];
+            $html .= '<td class="o o-'.$q['outcomes'][$sid].'" title="'.$label.'"><span aria-hidden="true"'.($withSupport ? ' class="trail-support-mark"' : '').'>'.$mark.'</span><span class="trail-report-hidden">'.$label.'</span></td>';
         }
         $html .= '</tr>';
     }
     $html .= '</tbody></table></div><p class="trail-report-legend">';
-    foreach (TRAIL_OUTCOMES as $code => [$mark, $label]) $html .= '<span><b class="o-'.$code.'">'.$mark.'</b> '.$label.'</span>';
+    foreach (TRAIL_OUTCOMES as $code => [$mark, $label]) {
+        $html .= '<span><b class="o-'.$code.'">'.$mark.'</b> '.$label.'</span>';
+        if ($code === 'direct') {
+            [$supportMark, $supportLabel] = TRAIL_DIRECT_WITH_SUPPORT;
+            $html .= '<span><b class="o-direct trail-support-mark">'.$supportMark.'</b> '.$supportLabel.'</span>';
+        }
+    }
     return $html.'</p><ol class="trail-report-key">'.implode('', array_map(static fn($q) => '<li>'.classroomEscape($q['prompt']).'</li>', $report['questions'])).'</ol>';
 }

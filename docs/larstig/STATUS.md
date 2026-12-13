@@ -52,6 +52,7 @@ Simon har provat en lärstig med en elev vid ett tillfälle. Enligt Simon gick d
   Inget inlämningsdatum byggs: Simon skriver datumet som text i rubriken eller i **Tänk på** (2026-12-13).
   Resten av luftminskningen i steg 3 väntar på Simons bedömning i den riktiga elevvyn.
 
+- **Stödtext vid rätt förstaförsök (2026-12-12).** Under Uppföljning → Frågor visas hur många av de rätta förstaförsöken som gjordes med registrerat textstöd, inklusive text på samma sida. Elevmatrisen markerar dessa förstaförsök med ✓S. Stapel, sortering och befintliga Data-utfall använder fortsatt alla rätta förstaförsök. Uppgiften bygger på redan sparade försök. Verifierat med 53 rapportkontroller i PHP och med en syntetisk elev som svarade rätt med lärtext synlig i Chromium. Frågevyn och matrisen kontrollerades i webbläsaren. Fysisk iPad och driftdata återstår.
 - **Steg 2 i den prioriterade planen: stödval, återkopplingsyta och avslut (2026-12-12).**
   - Frågans stöd har ett eget val i redigeraren, **Undervisningsstöd**: **På begäran** ger frågan en egen sida
     med **Visa stödtext** även när den följer direkt efter lärtexten, **Synlig vid frågan** visar texten intill
