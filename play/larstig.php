@@ -405,9 +405,7 @@ $useAttr = $firstUse === null ? '' : ' data-use="'.$firstUse.'"'; ?>
     <noscript><button name="action" value="checklist">Spara material</button></noscript>
 <?php endif; ?>
 <?php if ($isQuestion): ?>
-<?php // Svarsrutan ligger till höger om frågan på en bredare skärm, oavsett frågetyp.
-      // Sorterings- och ordningsbrädet behöver mer bredd än ett flerval. ?>
-<div class="ls-question-layout ls-choice-layout<?= $usesBoard || $isHotspot ? ' ls-wide-layout' : '' ?>">
+<div class="ls-question-layout<?= !$manual && !$isPicture ? ' ls-choice-layout' : '' ?>">
 <div class="ls-question-content">
 <?php if ($support !== null): ?>
 <button type="button" class="ls-button ls-support-open" aria-haspopup="dialog" aria-controls="trail-support">Visa stödtext</button>
