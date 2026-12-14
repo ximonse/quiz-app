@@ -43,13 +43,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'bulk'
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['action'] ?? '', ['unpublish','archive','restore'], true)) {
     requireValidCsrf();
     $quizId = is_string($_POST['quiz_id'] ?? null) ? $_POST['quiz_id'] : '';
+    $trailId = is_string($_POST['trail_id'] ?? null) ? $_POST['trail_id'] : '';
     try {
+        // Lärstigen tas tillbaka från samma rad som quizet. Avpublicering stoppar
+        // nya starter; en elev som har börjat behåller sin påbörjade version.
+        if ($trailId !== '' && $_POST['action'] === 'unpublish') {
+            trailHide(trailDb(), $teacherId, $trailId, false);
+            $_SESSION['dashboard_message'] = 'Lärstigen är avpublicerad. Eleverna når den inte längre, men en elev som har börjat behåller sin påbörjade version.';
+            $view = array_filter(array_intersect_key($_GET, array_flip(['q','sort','tag','kind','status'])), 'is_string');
+            header('Location: dashboard.php'.($view ? '?'.http_build_query($view) : ''), true, 303); exit;
+        }
         $_SESSION['dashboard_message'] = match ($_POST['action']) {
             'unpublish' => aiUnpublishQuiz($quizId, $teacherId) ? 'Quizet är avpublicerat. Eleverna når det inte längre.' : '',
             'archive' => aiArchiveQuiz($quizId, $teacherId, true) ? 'Quizet är arkiverat och ligger under Arkiverat.' : '',
             'restore' => aiArchiveQuiz($quizId, $teacherId, false) ? 'Quizet är återställt.' : '',
         };
     } catch (QuizAiError $e) { $_SESSION['dashboard_error'] = $e->getMessage(); }
+    catch (PDOException) { $_SESSION['dashboard_error'] = 'Lärstigen kunde inte ändras. Försök igen.'; }
     $view = array_filter(array_intersect_key($_GET, array_flip(['q','sort','tag','kind','status'])), 'is_string');
     header('Location: dashboard.php'.($view ? '?'.http_build_query($view) : ''), true, 303); exit;
 }
@@ -439,6 +449,9 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
                                     <?php if ($trail['published']): ?>
                                     <a href="<?= $e('../student/?trail='.rawurlencode($trail['id'])) ?>">Elevlänk</a>
                                     <button type="button" data-trail-copy="<?= $e('../student/?trail='.rawurlencode($trail['id'])) ?>">Kopiera elevlänk</button>
+                                    <form method="POST" data-confirm="Avpublicera ”<?= $e($document['title'] ?? '') ?>”? Eleverna når den inte längre, men en elev som har börjat behåller sin påbörjade version."><?= csrfField() ?><input type="hidden" name="trail_id" value="<?= $e($trail['id']) ?>">
+                                        <button type="submit" name="action" value="unpublish" class="block w-full text-left text-sm px-2 py-1 rounded hover:bg-gray-100">Avpublicera</button>
+                                    </form>
                                     <?php endif; ?>
                                     <?php endif; ?>
                                     <?php teacherTrailDeleteForm($link,$trail,$document['title'],'block w-full text-left text-sm px-2 py-1 rounded hover:bg-red-100',true); ?>

@@ -177,6 +177,14 @@ const trailDraft = {
         assert.equal(await page.locator(`[data-content="trail:${trailId}"]`).getAttribute('data-state'), 'published',
             'An unreviewed trail was refused in the editor.');
 
+        // Avpublicering direkt från raden i Innehåll, utan omvägen via Klasser.
+        await page.locator('#share-dialog [data-close-dialog]').first().click();
+        await trailRow.locator('[data-more] summary').click();
+        await submit(page, 'Avpublicera', trailRow);
+        assert.match(await page.locator('.bg-green-100').textContent(), /Lärstigen är avpublicerad/);
+        assert.equal(await page.locator(`[data-content="trail:${trailId}"]`).getAttribute('data-state'), 'draft',
+            'Unpublishing from the library row left the trail published.');
+
         // En andra lärstig, publicerad oprövad i en bulkåtgärd i stället.
         await page.goto(fixture.base + '/admin/larstig.php?new=1');
         if (!await raw.evaluate(details => details.open)) await raw.locator('summary').click();
