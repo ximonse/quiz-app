@@ -1,13 +1,6 @@
 // Innehållets språk; gränssnittet runt omkring är svenskt.
 const trailSpeakLang = document.querySelector('.ls-card')?.dataset.speakLang || 'sv';
 const readingSelector = 'h1, h2, h3, p, li, figcaption, .ls-media img[alt], .sort-field-head img[alt], .ls-support-open, .ls-support-close, #trail-materials label, #trail-choice button, .ls-feedback strong, .order-labels span';
-// The answer box is read right after the answer, so it has to be on screen.
-// block:'nearest' leaves it alone when it already is.
-function showFeedback(element) {
-    if (!element) return;
-    element.scrollIntoView({block: 'nearest'});
-    element.focus({preventScroll: true});
-}
 function markReadableText() {
     document.querySelectorAll(readingSelector).forEach(element => {
         if (element.closest('.ls-step') || (element.matches('li') && element.querySelector('label'))) return;
@@ -117,7 +110,7 @@ card.addEventListener('submit', async event => {
             question?.focus({preventScroll: true});
         }
         if (submitter.value === 'answer' && replacement.querySelector('#trail-hotspots')) {
-            showFeedback(replacement.querySelector('#trail-feedback'));
+            replacement.querySelector('#trail-feedback')?.focus({preventScroll: true});
         }
     } catch {
         form.querySelector('[role="alert"]')?.remove();
@@ -268,6 +261,6 @@ function initTrailForm(trailForm) {
                 }, h('h3', {className: 'ls-question-prompt'}, prompt))
             ));
         }
-        showFeedback(document.getElementById('trail-feedback'));
+        document.getElementById('trail-feedback')?.focus({preventScroll: true});
     }
 }

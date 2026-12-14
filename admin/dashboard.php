@@ -118,8 +118,11 @@ foreach ($classroom['assignments'] ?? [] as $assignmentId => $a) {
 }
 // Delningsrutan förkryssar de utdelningar som är igång och visar de avslutade
 // som urkryssade, så ett urkryssat kryss betyder att utdelningen ska avslutas.
-$shareState = static function (array $rows, bool $ended): string {
-    return json_encode(array_keys(array_filter($rows, static fn($row)=>$row['ended'] === $ended)));
+// Bara mottagare som har en ruta räknas: en utdelning till en elev som har
+// slutat syns inte i listan och ska inte avslutas av ett sparat formulär.
+$shareState = static function (array $rows, bool $ended) use ($targets): string {
+    $keys = array_keys(array_filter($rows, static fn($row)=>$row['ended'] === $ended));
+    return json_encode(array_values(array_intersect($keys, array_keys($targets))));
 };
 $trailConfigured = (bool)getenv('LARSTIG_DATA_DIR');
 $trails = [];

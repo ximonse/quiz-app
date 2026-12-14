@@ -86,11 +86,23 @@ async function pupil(browser,code,url) {
         assert.equal(quizAssignment.content_id,'visual_draft');
         const quizFollowup=await quiz.getByRole('link',{name:'Följ upp Elev Alex Lind'}).getAttribute('href');
         assert.equal(quizFollowup,'followup.php?assignment='+quizAssignment.id);
+        // Rutan öppnar med den som redan har quizet förkryssad: utan ändring
+        // finns inget att göra, ett urkryssat kryss avslutar utdelningen och
+        // samma kryss igen återupptar den utan att lägga en dubblett.
         await quiz.getByRole('button',{name:'Dela igen',exact:true}).click();
-        const alreadyAssigned=quizShare.getByRole('checkbox',{name:/Alex Lind.*Redan utdelad/});
-        await alreadyAssigned.check();
-        await submit(page,'Dela igen',quizShare);
+        const alreadyAssigned=quizShare.getByRole('checkbox',{name:/Alex Lind.*Utdelad/});
+        assert.equal(await alreadyAssigned.isChecked(),true);
+        assert.equal(await quizShare.getByRole('button',{name:'Dela',exact:true}).isDisabled(),true);
+        await alreadyAssigned.uncheck();
+        await submit(page,'Avsluta',quizShare);
         assert.deepEqual(Object.keys(readClassroom().assignments),[quizAssignment.id]);
+        assert.ok(readClassroom().assignments[quizAssignment.id].ended,'Unticking did not end the assignment.');
+        await quiz.getByRole('button',{name:'Dela igen',exact:true}).click();
+        await quizShare.getByRole('searchbox').fill('Alex');
+        await quizShare.getByRole('checkbox',{name:/Alex Lind.*Avslutad/}).check();
+        await submit(page,'Dela',quizShare);
+        assert.deepEqual(Object.keys(readClassroom().assignments),[quizAssignment.id]);
+        assert.ok(!readClassroom().assignments[quizAssignment.id].ended,'Ticking it again left the assignment ended.');
 
         await page.goto(fixture.base+'/admin/larstig.php?new=1');
         const raw=page.locator('#trail-json');
@@ -155,6 +167,8 @@ async function pupil(browser,code,url) {
         await submit(page,'Slutför');
         await page.getByRole('link',{name:'Till utkastet',exact:true}).click();
         await submit(page,'Publicera och välj mottagare');
+        // Delningen sker på stigens egen sida; läraren kastas inte till Innehåll.
+        assert.match(page.url(),/admin\/larstig\.php/);
         const share=page.getByRole('dialog',{name:'Vattnets väg'});
         await share.waitFor();
         await share.getByRole('button',{name:'Enskilda elever'}).click();
@@ -176,6 +190,7 @@ async function pupil(browser,code,url) {
         assert.equal(records[0].target_id,'p1');
         assert.equal(records[0].content_id,id);
 
+        await page.goto(fixture.base+'/admin/dashboard.php?kind=trail');
         await row.getByRole('button',{name:'Statistik',exact:true}).click();
         const stats=page.getByRole('dialog',{name:'Statistik – Vattnets väg'});
         const progress=await stats.getByRole('link',{name:'Följ upp Elev Alex Lind'}).getAttribute('href');
@@ -225,12 +240,13 @@ async function pupil(browser,code,url) {
         await page.setViewportSize({width:390,height:844});
         await row.getByRole('button',{name:'Dela igen',exact:true}).click();
         await page.getByRole('dialog',{name:'Vattnets väg'}).getByRole('button',{name:'Enskilda elever'}).click();
-        await controls.getByRole('checkbox',{name:/Alex Lind/}).check();
+        // Alex har den redan och är förkryssad; rutan räknar nytt och pågående var för sig.
+        assert.equal(await controls.getByRole('checkbox',{name:/Alex Lind/}).isChecked(),true);
         await controls.getByRole('button',{name:'Klasser'}).click();
         await controls.getByRole('checkbox',{name:/6A/}).check();
-        assert.equal(await controls.locator('#share-count').textContent(),'2 valda');
+        assert.equal(await controls.locator('#share-count').textContent(),'1 ny · 1 igång');
         assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),true);
-        await submit(page,'Dela igen',controls);
+        await submit(page,'Dela',controls);
         assert.equal(Object.keys(readClassroom().assignments).length,3);
         await alex.reload();
         assert.equal(await alex.getByRole('heading',{name:'Vattnets väg'}).count(),1);

@@ -176,7 +176,10 @@ async function preview(page) {
     const quizShare = teacher.getByRole('dialog',{name:'Rikena'});
     await quizShare.getByRole('searchbox',{name:'Sök mottagare'}).fill('Mattestöd');
     assert.equal(await quizShare.locator('.library-targets label:visible').count(),1);
-    assert.equal(await quizShare.locator('.library-targets label:visible').getByText('Redan utdelad').isVisible(),true);
+    // Den som redan har innehållet är förkryssad och märkt, så ett urkryssat
+    // kryss betyder att utdelningen avslutas.
+    assert.equal(await quizShare.locator('.library-targets label:visible').getByText('Utdelad').isVisible(),true);
+    assert.equal(await quizShare.locator('input[name="targets[]"][value="groups:practice"]').isChecked(),true);
     await quizShare.getByRole('button',{name:'Avbryt',exact:true}).click();
     assert.equal(await shareButton.evaluate(el => document.activeElement === el),true);
     const tags = sortCard.locator('.workflow-item-tag');
@@ -354,27 +357,59 @@ async function preview(page) {
     const receipt = teacher.locator('.trail-receipt');
     await receipt.getByRole('heading',{name:'Publicerad: version 1'}).waitFor();
     assert.equal(await receipt.getByRole('link',{name:'Dela nu'}).count(),1);
+    // Utdelningen sker i samma ruta som i Innehåll: klass, grupp eller enskild
+    // elev, och läraren blir kvar på stigen.
     const assignPanel = teacher.getByRole('region',{name:'Dela ut lärstigen'});
-    const classChoice = assignPanel.getByLabel('Klass');
-    assert.equal(await classChoice.getByRole('option',{name:'Testklass · 0 elever'}).isDisabled(), true);
-    assert.equal(await classChoice.locator('option[value="foreign"]').count(), 0);
-    const csrf = await assignPanel.locator('input[name="csrf_token"]').inputValue();
-    const assign = (class_id, token = csrf) => teacher.request.post(teacher.url(), {
-        form:{action:'assign',class_id,csrf_token:token}, maxRedirects:0
+    const shareDialog = teacher.locator('#share-dialog');
+    const csrf = await shareDialog.locator('input[name="csrf_token"]').inputValue();
+    const assign = (target, token = csrf, extra = {}) => teacher.request.post(teacher.url(), {
+        form:{action:'assign','targets[]':target,csrf_token:token,...extra}, maxRedirects:0
     });
-    assert.equal((await assign('foreign')).status(), 422);
-    assert.equal((await assign('empty')).status(), 422);
-    assert.equal((await assign('class','invalid')).status(), 403);
-    await classChoice.selectOption({label:'Testklass · 1 elev'});
-    const submit = assignPanel.getByRole('button',{name:'Dela ut',exact:true});
-    await Promise.all([teacher.waitForNavigation(),submit.click()]);
-    await assignPanel.getByRole('status').getByText('Utdelad till Testklass · 1 elev.',{exact:false}).waitFor();
+    assert.equal((await assign('classes:foreign')).status(), 422);
+    assert.equal((await assign('classes:empty')).status(), 422);
+    assert.equal((await assign('classes:class','invalid')).status(), 403);
+    await assignPanel.getByRole('button',{name:'Dela ut',exact:true}).click();
+    await shareDialog.waitFor({state:'visible'});
+    assert.equal(await shareDialog.locator('input[name="targets[]"][value="groups:practice"]').count(), 1,
+        'A trail could not be handed to a group.');
+    assert.equal(await shareDialog.locator('input[name="targets[]"][value="students:one"]').count(), 1);
+    assert.equal(await shareDialog.locator('input[name="targets[]"][value="classes:foreign"]').count(), 0);
+    assert.equal(await shareDialog.locator('input[name="targets[]"][value="students:other"]').count(), 0);
+    await teacher.screenshot({path:shot('larstig-share-dialog.png')});
+    await shareDialog.locator('input[name="targets[]"][value="classes:class"]').check();
+    await Promise.all([teacher.waitForNavigation(),
+        shareDialog.getByRole('button',{name:'Dela',exact:true}).click()]);
+    await assignPanel.getByRole('status').getByText('Utdelad till Testklass.',{exact:false}).waitFor();
     await teacher.screenshot({path:shot('larstig-assign-to-class.png')});
     const followup = await assignPanel.getByRole('link',{name:'Följ upp utdelningen'}).getAttribute('href');
-    assert.equal((await assign('class')).status(), 303);
+    assert.equal((await assign('classes:class')).status(), 303);
     const assignments = Object.values(JSON.parse(fs.readFileSync(classroomFile)).assignments).filter(a=>a.kind==='trail');
     assert.equal(assignments.length,1);
     assert.equal(assignments[0].target_id,'class');
+
+    // Samma ruta tar tillbaka utdelningen: den som är igång är förkryssad, och
+    // ett urkryssat kryss avslutar den utan att röra resultaten.
+    await assignPanel.getByRole('button',{name:'Dela ut',exact:true}).click();
+    await shareDialog.waitFor({state:'visible'});
+    assert.equal(await shareDialog.locator('input[name="targets[]"][value="classes:class"]').isChecked(), true,
+        'A trail that is already out opened with the recipient unticked.');
+    await shareDialog.locator('input[name="targets[]"][value="classes:class"]').uncheck();
+    await Promise.all([teacher.waitForNavigation(),
+        shareDialog.getByRole('button',{name:'Avsluta',exact:true}).click()]);
+    await assignPanel.getByRole('status').getByText('Avslutad för Testklass.',{exact:false}).waitFor();
+    const afterEnd = Object.values(JSON.parse(fs.readFileSync(classroomFile)).assignments)
+        .filter(a=>a.kind==='trail');
+    assert.equal(afterEnd.length,1,'Ending the assignment deleted it.');
+    assert.ok(afterEnd[0].ended,'Unticking the recipient did not end the assignment.');
+    // Och tillbaka igen, så provet lämnar stigen utdelad som förut.
+    await assignPanel.getByRole('button',{name:'Dela ut',exact:true}).click();
+    await shareDialog.waitFor({state:'visible'});
+    assert.equal(await shareDialog.locator('input[name="targets[]"][value="classes:class"]').isChecked(), false);
+    await shareDialog.locator('input[name="targets[]"][value="classes:class"]').check();
+    await Promise.all([teacher.waitForNavigation(),
+        shareDialog.getByRole('button',{name:'Dela',exact:true}).click()]);
+    assert.ok(!Object.values(JSON.parse(fs.readFileSync(classroomFile)).assignments)
+        .find(a=>a.kind==='trail').ended,'Resuming the assignment left it ended.');
 
     const mixedLibrary = await browser.newPage({hasTouch:true, storageState:await teacher.context().storageState()});
     await mixedLibrary.setViewportSize({width:1024,height:768});

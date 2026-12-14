@@ -38,7 +38,11 @@
         submit.disabled = !added && !ended;
     }
     function openShare(row, button) {
-        active = new Set(JSON.parse(row.dataset.assigned || '[]'));
+        if (!recipients.length) return;
+        // Bara mottagare som har en ruta i listan. En utdelning till någon som
+        // inte går att kryssa i får inte avslutas av att rutan skickas.
+        const boxes = new Set(recipients.map(recipient => recipient.querySelector('input').value));
+        active = new Set(JSON.parse(row.dataset.assigned || '[]').filter(key => boxes.has(key)));
         const ended = new Set(JSON.parse(row.dataset.ended || '[]'));
         activeFilter = '';
         query.value = '';

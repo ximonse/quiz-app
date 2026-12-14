@@ -18,6 +18,23 @@ Simon har provat en lärstig med en elev vid ett tillfälle. Enligt Simon gick d
 
 ## Verifiering
 
+- **En ruta för att dela ut och ta tillbaka, på stigens egen sida (2026-12-14, D31).**
+  - Lärstigen delas nu ut i samma ruta som quizet, också från redigeraren: klass, grupp eller
+    enskild elev. Grupper var spärrade serversidan (`classroomAssign`) och är öppnade för lärstig.
+  - Rutan öppnar med de utdelningar som är igång förkryssade. Ett urkryssat kryss avslutar
+    utdelningen, inte raderar den. Bara mottagare som syns i listan kan avslutas.
+  - **Publicera och välj mottagare** och **Dela** i redigeraren lämnar inte längre sidan.
+    Massmarkerad publicering frågar om mottagare en gång, quiz och lärstigar var för sig.
+  - Verifierat: hela `node scripts/check.cjs` (grön), och med `-d extension=pdo_sqlite` även
+    de delar som annars hoppas över lokalt (`library-bulk`, `larstig-report`, `assignment-end`,
+    `ai-service`). Webbläsarproven `larstig.js`, `library-bulk.js`, `visual-library.js`,
+    `assignment-end.js`, `choice-question.js` och `order-player.js` uppdaterade till det nya
+    flödet och gröna. Nya kontroller: grupp och enskild elev i rutan för lärstig, förkryssad
+    mottagare, urkryssning avslutar, kryss igen återupptar utan dubblett, och att en
+    massmarkerad publicering frågar om mottagare.
+  - Återstår att kontrollera: utseendet på en fysisk iPad, och `larstig_assign` i MCP tar
+    fortfarande bara klass.
+
 - **Avpublicera en lärstig från Innehåll (2026-12-14).**
   - Quizraden hade **Avpublicera** i sin ⋯-meny, lärstigsraden inte: den fick man ta i redigeraren
     under Avancerat. Nu finns den på lärstigsraden också, med samma bekräftelsetext som quizet och

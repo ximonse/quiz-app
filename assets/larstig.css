@@ -107,7 +107,6 @@
     /* A sorting board or an image needs more width than a multiple choice. */
     .larstig .ls-wide-layout { grid-template-columns: minmax(0, 7fr) minmax(0, 3fr); }
 }
-.larstig .ls-feedback { scroll-margin-top: 12px; scroll-margin-bottom: 12px; }
 .larstig .ls-support-open { border-color: transparent; padding: 1px 8px; color: #315d82; }
 .larstig .ls-support-open:hover { background: var(--ls-subtle); }
 .larstig .ls-support {

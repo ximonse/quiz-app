@@ -90,7 +90,9 @@ try {
         } else {
             throw new QuizAiError('Okänd handling.');
         }
-        header('Location: larstig.php?'.http_build_query(['id'=>$id] + $listParams + ($shareAfterPublish ? ['share'=>'1'] : [])),true,303);
+        // Utdelningens kvitto sitter längst ned, så läraren ska landa vid det.
+        header('Location: larstig.php?'.http_build_query(['id'=>$id] + $listParams + ($shareAfterPublish ? ['share'=>'1'] : []))
+            .($action === 'assign' ? '#trail-assignment' : ''),true,303);
         exit;
     }
     if ($id === null) {
