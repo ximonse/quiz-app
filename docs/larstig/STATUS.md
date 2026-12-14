@@ -18,6 +18,18 @@ Simon har provat en lärstig med en elev vid ett tillfälle. Enligt Simon gick d
 
 ## Verifiering
 
+- **Avpublicera en lärstig från Innehåll (2026-12-14).**
+  - Quizraden hade **Avpublicera** i sin ⋯-meny, lärstigsraden inte: den fick man ta i redigeraren
+    under Avancerat. Nu finns den på lärstigsraden också, med samma bekräftelsetext som quizet och
+    med tillägget att en elev som har börjat behåller sin påbörjade version.
+  - Handlingen går till samma `unpublish` i `dashboard.php`, men på `trail_id` i stället för
+    `quiz_id`, och vidare till `trailHide()`. Arkivering och återställning för lärstig ligger kvar i
+    bulkraden och i redigeraren; bara avpubliceringen var beställd.
+
+  Verifierat lokalt: `node tests/browser/library-bulk.js`, utökad med en klickning genom radens
+  ⋯-meny och kontroll av att raden byter till Utkast, samt `npm test` och `visual-library.js`.
+  Återstår: ingen visuell granskning av menyn, och ingen granskning i riktig drift.
+
 - **Publicering utan genomgång som elev (2026-12-14).**
   - Publicera spärrades tills läraren gått igenom just den revisionen som elev, på varje
     publiceringsväg. Nu är genomgången ett råd: varje väg publicerar efter en uttrycklig
