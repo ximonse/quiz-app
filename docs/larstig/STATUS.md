@@ -33,9 +33,11 @@ Simon har provat en lärstig med en elev vid ett tillfälle. Enligt Simon gick d
 
   Verifierat lokalt: `node tests/browser/library-bulk.js` utökat med en lärstig som skapas i
   redigeraren, taggas i planeringspanelen, filtreras fram på taggen och taggas om i en bulkåtgärd;
-  `node tests/browser/visual-library.js`; `npm test`; samt `tests/library-bulk.test.php` (43) körd med
-  `pdo_sqlite` påslaget, med nya påståenden om att utkast, publicerad version och granskning står kvar
-  efter en taggändring. Återstår: ingen granskning i riktig drift.
+  `node tests/browser/visual-library.js`, `larstig.js` och `larstig-hotspots.js`; `npm test`; samt med
+  `pdo_sqlite` påslaget `tests/library-bulk.test.php` (43), med nya påståenden om att utkast, publicerad
+  version och granskning står kvar efter en taggändring, `tests/ai-service.test.php` (315) och
+  `tests/larstig-report.test.php` (53). Återstår: ingen visuell granskning av fältet och chipsen, och
+  ingen granskning i riktig drift.
 
 - **Stegraden bär momentets titel (2026-12-13).**
   - Elevens stegrad visade momentets typord, så målsidan hette **Material** och ett moment med frågor
