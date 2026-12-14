@@ -18,6 +18,28 @@ Simon har provat en lärstig med en elev vid ett tillfälle. Enligt Simon gick d
 
 ## Verifiering
 
+- **Publicering utan genomgång som elev (2026-12-14).**
+  - Publicera spärrades tills läraren gått igenom just den revisionen som elev, på varje
+    publiceringsväg. Nu är genomgången ett råd: varje väg publicerar efter en uttrycklig
+    bekräftelse (D30). Redigeraren säger att versionen inte är genomgången och byter knappen till
+    **Publicera utan genomgång** med en ruta; bibliotekets bulkruta räknar de oprövade lärstigarna;
+    `larstig_change_status` använder sitt `approved` som bekräftelse och ska nämna `review_completed`.
+  - Kvittot efter publicering säger att versionen gick ut oprövad och länkar till förhandsgranskningen,
+    så det syns i efterhand vad som hoppades över. Granskningsstödets varningar är oförändrade.
+
+  - Publicering från **Innehåll** går via radens Publicera och redigerarens **Publicera och välj
+    mottagare**, som leder tillbaka till biblioteket. Det meddelandet säger nu också när versionen
+    inte var genomgången, annars hade den vanligaste vägen tigit om det.
+
+  Verifierat lokalt: `node tests/browser/larstig.js`, vars två påståenden om spärren är utbytta mot
+  knappens nya text och mot att MCP publicerar en oprövad revision med `approved`;
+  `node tests/browser/library-bulk.js`, utökad med båda publiceringsvägarna för en oprövad lärstig —
+  radens Publicera via redigeraren och en bulkåtgärd på en andra lärstig — med kontroll av bådas kvitton;
+  `visual-library.js`, `larstig-hotspots.js`, `npm test`, samt med `pdo_sqlite` påslaget
+  `tests/library-bulk.test.php` (44), `tests/ai-service.test.php` (315) och
+  `tests/larstig-report.test.php` (53). Återstår: ingen visuell granskning av knappen, rutan och
+  kvittot, och ingen granskning i riktig drift.
+
 - **Taggar för lärstig (2026-12-14).**
   - Taggarna låg tidigare bara på quiz: bulkåtgärden svarade "lärstigar har inga taggar" och varje
     lärstigsrad i biblioteket hade tom `data-tags`. Nu bär `trails` en egen kolumn `tags`, lagd till

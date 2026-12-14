@@ -167,6 +167,30 @@ const trailDraft = {
         assert.ok(await trailRow.isVisible(), 'The tag filter hid the trail that carries the tag.');
         await page.selectOption('#tag-select', '');
 
+        // Genomgången som elev spärrar inte publiceringen (D30). Den vanliga
+        // vägen från Innehåll: radens Publicera, sedan knappen i redigeraren.
+        assert.equal(await trailRow.getAttribute('data-reviewed'), '0', 'A trail without a preview looked reviewed.');
+        await page.goto(fixture.base + '/admin/larstig.php?id=' + trailId + '&library=1&share=1');
+        await page.getByText('Du har inte gått igenom den här versionen som elev. Du kan publicera ändå.').waitFor();
+        await submit(page, 'Publicera och välj mottagare');
+        assert.match(await page.locator('.bg-green-100').textContent(), /Du gick inte igenom versionen som elev/);
+        assert.equal(await page.locator(`[data-content="trail:${trailId}"]`).getAttribute('data-state'), 'published',
+            'An unreviewed trail was refused in the editor.');
+
+        // En andra lärstig, publicerad oprövad i en bulkåtgärd i stället.
+        await page.goto(fixture.base + '/admin/larstig.php?new=1');
+        if (!await raw.evaluate(details => details.open)) await raw.locator('summary').click();
+        await page.getByLabel('Lärstig som JSON').fill(JSON.stringify({...trailDraft, title: 'Bulk lärstig två'}));
+        await submit(page, 'Spara utkast');
+        const secondId = new URL(page.url()).searchParams.get('id');
+        await page.goto(fixture.base + '/admin/dashboard.php');
+        await page.locator(`[data-content="trail:${secondId}"] input[name="picked[]"]`).check();
+        await submit(page, 'Publicera');
+        assert.match(await page.locator('.bg-green-100').textContent(),
+            /1 publicerades utan att du gått igenom versionen som elev/);
+        assert.equal(await page.locator(`[data-content="trail:${secondId}"]`).getAttribute('data-state'), 'published',
+            'An unreviewed trail was refused in bulk.');
+
         await trailRow.locator('input[name="picked[]"]').check();
         assert.ok(await page.locator('[data-bulk-tag]').isEnabled(), 'Tagging was not offered for a trail.');
         await page.locator('#library-bulk-tag-toggle').click();

@@ -335,8 +335,10 @@ async function preview(page) {
         form:{action:'assign',class_id:'class',csrf_token:draftCsrf}, maxRedirects:0
     });
     assert.equal(draftAssignment.status(),422);
-    await advance(teacher, 'Publicera granskad version');
-    await teacher.getByRole('alert').waitFor();
+    // Genomgången som elev spärrar inte publiceringen (D30): knappen erbjuder
+    // den ändå, och sidan säger vad som inte är gjort. Här går vi igenom först.
+    await teacher.getByText('Du har inte gått igenom den här versionen som elev. Du kan publicera ändå.').waitFor();
+    await teacher.getByRole('button',{name:'Publicera utan genomgång',exact:true}).waitFor();
     await preview(teacher);
     assert.deepEqual(rows(), {sessions: [], attempts: []});
     const revisionField = teacher.locator('#trail-editor-form input[name=revision]');
@@ -500,8 +502,12 @@ async function preview(page) {
     await teacher.setViewportSize(viewport);
     await teacher.getByLabel('Status',{exact:true}).selectOption('');
     await changedCard.getByRole('link',{name:'Redigera'}).click();
-    await advance(teacher, 'Publicera granskad version');
-    await teacher.getByRole('alert').getByText('Genomför förhandsgranskningen av aktuellt utkast före publicering.').waitFor();
+    // Genomgången som elev är ett råd, inte en spärr: knappen säger vad som
+    // saknas och publicerar ändå om läraren bekräftar. Här går vi igenom den.
+    await teacher.getByText('Du har inte gått igenom den här versionen som elev. Du kan publicera ändå.').waitFor();
+    await teacher.getByRole('button',{name:'Publicera utan genomgång',exact:true}).waitFor();
+    assert.equal(await teacher.getByRole('button',{name:'Publicera granskad version',exact:true}).count(), 0,
+        'The publish button claimed the version was reviewed.');
     await teacher.getByRole('link',{name:'Förhandsgranska utkast'}).click();
     const otherPreview = await teacher.context().newPage();
     await otherPreview.goto(teacher.url());
@@ -1018,15 +1024,17 @@ async function preview(page) {
     assert.equal((await call('quiz_publish',{id:created.id})).isError,true);
     const teacherCall = (name,args) => rpc(teacherKey,'tools/call',{name,arguments:args});
     const publish = {action:'publish',id:created.id,state_revision:updated.state_revision,approved:true,request_id:'publish-one'};
-    assert.equal((await teacherCall('larstig_change_status',publish)).isError,true);
+    // Nyckeln utan läraråtkomst spärrar fortfarande. Genomgången som elev gör
+    // det inte: approved är lärarens bekräftelse, också här (D30).
     assert.equal((await call('larstig_change_status',publish)).isError,true);
+    assert.equal((await teacherCall('larstig_get',{id:created.id})).structuredContent.review_completed,false);
+    const publishedByMcp = (await teacherCall('larstig_change_status',publish)).structuredContent;
+    assert.ok(publishedByMcp.student_url);
     await teacher.goto(fixture.base+'/admin/larstig.php?id='+created.id);
     await preview(teacher);
     assert.equal((await teacherCall('larstig_get',{id:created.id})).structuredContent.review_completed,true);
     assert.equal(php([...phpOptions,'-r','echo (new PDO("sqlite:".$argv[1]))->query("PRAGMA user_version")->fetchColumn();',
         path.join(dbDir,'larstig.sqlite3')]),'3','Review receipts broke rollback compatibility.');
-    const publishedByMcp = (await teacherCall('larstig_change_status',publish)).structuredContent;
-    assert.ok(publishedByMcp.student_url);
     assert.deepEqual((await teacherCall('larstig_change_status',publish)).structuredContent,publishedByMcp);
     const assignArgs = {id:created.id,class_id:'class',request_id:'trail-mcp-assign',approved:true};
     assert.equal((await teacherCall('larstig_assign',{...assignArgs,approved:false})).isError,true);

@@ -54,6 +54,7 @@ function libraryBulkRun(string $teacher, array $post): string {
     if ($action === 'tag' && !$add && !$remove) throw new DomainException('Skriv minst en tagg att lägga till eller ta bort.');
 
     $staged = false; // True when a published quiz got its tags as a pending edit.
+    $unreviewed = []; // Titles of the trails published without a completed preview.
     $done = [];      // Titles of the rows the action changed.
     $skipped = [];   // "Titel: anledning" per row the app refused.
     $titles = [];
@@ -170,10 +171,10 @@ function libraryBulkRun(string $teacher, array $post): string {
                 } else {
                     if ($row['archived']) { $skipped[] = $title.': arkiverad, återställ den först'; continue; }
                     if ($row['published'] === $row['draft_revision']) { $skipped[] = $title.': redan publicerad'; continue; }
-                    // Keeps the preview gate: a trail the teacher has not gone
-                    // through as a pupil is refused here too.
-                    trailPublish($db, $teacher, $pick['id'], $pick['revision'],
-                        ($_SESSION['trail_preview_complete'][$pick['id']] ?? null) === $pick['revision']);
+                    // Genomgången som elev spärrar inte längre: knappens ruta
+                    // säger hur många som är oprovade, och kvittot upprepar det.
+                    if (!trailReviewed($db, $pick['id'], $pick['revision'])) $unreviewed[] = $title;
+                    trailPublish($db, $teacher, $pick['id'], $pick['revision'], false, true);
                 }
                 $done[] = $title;
             } catch (QuizAiError $e) { $skipped[] = $title.': '.rtrim($e->getMessage(), '.'); }
@@ -185,6 +186,9 @@ function libraryBulkRun(string $teacher, array $post): string {
     $receipt = $done ? count($done).' '.($action === 'tag' ? 'markerade '.$verb : $verb).': '.implode(', ', $done).'.'
         : 'Inget ändrades.';
     if ($skipped) $receipt .= ' Hoppade över '.count($skipped).': '.implode('; ', $skipped).'.';
+    if ($unreviewed) {
+        $receipt .= ' '.count($unreviewed).' publicerades utan att du gått igenom versionen som elev: '.implode(', ', $unreviewed).'.';
+    }
     // Lärstigarnas taggar syns direkt; bara quizens ligger som utkast.
     if ($staged) $receipt .= ' Taggarna ligger som utkast på publicerade quiz tills du publicerar dem igen.';
     return $receipt;
