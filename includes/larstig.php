@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__.'/../ai/common.php';
 require_once __DIR__.'/../ai/validation.php';
+require_once __DIR__.'/quiz-tags.php';
 
 function trailId(): string { return bin2hex(random_bytes(16)); }
 
@@ -126,6 +127,14 @@ function trailDb(bool $readOnly = false): PDO {
             }
         });
     }
+    // Taggarna är additiva på samma sätt: en äldre version av koden kan läsa
+    // databasen vidare efter en rollback, bara utan taggarna.
+    $hasTags = static fn() => (bool)$db->query("SELECT 1 FROM pragma_table_info('trails') WHERE name='tags'")->fetchColumn();
+    if (!$hasTags()) {
+        trailTransaction($db, static function () use ($db, $hasTags) {
+            if (!$hasTags()) $db->exec("ALTER TABLE trails ADD COLUMN tags TEXT NOT NULL DEFAULT ''");
+        });
+    }
     return $db;
 }
 
@@ -142,8 +151,35 @@ function trailTransaction(PDO $db, callable $work): mixed {
 }
 
 function trailTeacherList(PDO $db, string $teacher): array {
-    return trailQuery($db, 'SELECT id,draft,published,draft_revision,archived,created_at,updated_at
+    return trailQuery($db, 'SELECT id,draft,published,draft_revision,archived,created_at,updated_at,tags
         FROM trails WHERE teacher=? ORDER BY rowid DESC', [$teacher])->fetchAll(PDO::FETCH_ASSOC);
+}
+
+// Taggarna är lärarens egen sortering på hyllan, som arkiveringen, och ligger
+// utanför lärstigsdokumentet. En ny tagg ändrar därför varken den publicerade
+// versionen, utkastets revision eller kravet på förhandsgranskning. Se D29.
+const TRAIL_TAGS_LENGTH = 500;
+const TRAIL_TAGS_LIMIT = 50;
+
+/** Distinkta etiketter för en rad ur trails, i samma form som quizens taggar. */
+function trailTags(array $trail): array {
+    return quizTagLabels((string)($trail['tags'] ?? ''));
+}
+
+/** Etiketterna som en lagrad rad, eller ett fel innan något skrivs. */
+function trailTagText(array $labels): string {
+    if (count($labels) > TRAIL_TAGS_LIMIT) throw new QuizAiError('Ange högst '.TRAIL_TAGS_LIMIT.' taggar på en lärstig.');
+    $text = implode(', ', $labels);
+    if (strlen($text) > TRAIL_TAGS_LENGTH) throw new QuizAiError('Taggarna får vara högst '.TRAIL_TAGS_LENGTH.' tecken.');
+    return $text;
+}
+
+function trailWriteTags(PDO $db, string $teacher, string $id, array $labels): string {
+    $text = trailTagText($labels);
+    $trail = trailGet($db, $id, $teacher);
+    if ($trail['archived']) throw new QuizAiError('Lärstigen är arkiverad. Återställ den först.', 409);
+    trailQuery($db, 'UPDATE trails SET tags=? WHERE id=? AND teacher=?', [$text, $id, $teacher]);
+    return $text;
 }
 
 function trailPublicationState(array $trail): string {

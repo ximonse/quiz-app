@@ -17,6 +17,14 @@ async function submit(page, name, scope = page) {
     await Promise.all([page.waitForNavigation(), scope.getByRole('button', {name, exact: true}).click()]);
 }
 
+const trailDraft = {
+    schemaVersion: 1, title: 'Bulk lärstig', audience: 'Årskurs 6', learningGoals: ['Följ en stig.'],
+    moments: [
+        {id: 'intro', label: 'prepare', title: 'Börja', blocks: [{id: 'opening', type: 'introduction', body: 'Vi börjar.'}]},
+        {id: 'finish', label: 'finish', title: 'Avsluta', blocks: [{id: 'closing', type: 'conclusion', summary: 'Klart.', nextAction: 'Berätta för en kamrat.'}]},
+    ],
+};
+
 (async () => {
     const quizFile = path.join(fixture.dir, 'data', 'quizzes.json');
     const quizzes = JSON.parse(fs.readFileSync(quizFile, 'utf8'));
@@ -132,6 +140,43 @@ async function submit(page, name, scope = page) {
         assert.ok(!left.bulk_b && !left.bulk_c, 'Bulk delete did not remove the picked quizzes.');
         assert.ok(left.bulk_a, 'Bulk delete removed a row that was not picked.');
         assert.match(await page.locator('.bg-green-100').textContent(), /2 raderade/);
+
+        // Lärstigens taggar är lärarens egen sortering på hyllan: de sparas i
+        // editorn, syns direkt i biblioteket och går att ändra i en bulkåtgärd.
+        await page.goto(fixture.base + '/admin/larstig.php?new=1');
+        const raw = page.locator('#trail-json');
+        if (!await raw.evaluate(details => details.open)) await raw.locator('summary').click();
+        await page.getByLabel('Lärstig som JSON').fill(JSON.stringify(trailDraft));
+        await submit(page, 'Spara utkast');
+        const trailId = new URL(page.url()).searchParams.get('id');
+        await page.getByRole('button', {name: 'Inställningar'}).click();
+        const tagField = page.getByLabel('Taggar för din sortering, komma mellan');
+        await tagField.fill('Vatten, ht26');
+        await submit(page, 'Spara utkast');
+        await page.getByRole('button', {name: 'Inställningar'}).click();
+        assert.equal(await tagField.inputValue(), 'Vatten, ht26', 'The trail editor lost the saved tags.');
+
+        await page.goto(fixture.base + '/admin/dashboard.php');
+        const trailRow = page.locator(`[data-content="trail:${trailId}"]`);
+        assert.equal(await trailRow.getAttribute('data-tags'), 'vatten,ht26', 'The trail row carries no tags.');
+        assert.deepEqual(await trailRow.locator('.workflow-item-tag').allTextContents(), ['#Vatten', '#ht26'],
+            'The trail row shows no tag chips.');
+        // Filtret räknar lärstigens taggar tillsammans med quizens.
+        await page.selectOption('#tag-select', 'vatten');
+        await page.waitForFunction(() => document.querySelectorAll('#quiz-list .library-record:not([hidden])').length === 1);
+        assert.ok(await trailRow.isVisible(), 'The tag filter hid the trail that carries the tag.');
+        await page.selectOption('#tag-select', '');
+
+        await trailRow.locator('input[name="picked[]"]').check();
+        assert.ok(await page.locator('[data-bulk-tag]').isEnabled(), 'Tagging was not offered for a trail.');
+        await page.locator('#library-bulk-tag-toggle').click();
+        await page.fill('#library-tag-add', 'prov');
+        await page.fill('#library-tag-remove', 'ht26');
+        await submit(page, 'Spara taggarna');
+        const trailReceipt = await page.locator('.bg-green-100').textContent();
+        assert.match(trailReceipt, /1 markerade fick nya taggar/);
+        assert.ok(!trailReceipt.includes('ligger som utkast'), 'A trail-only batch was reported as a staged quiz edit.');
+        assert.equal(await trailRow.getAttribute('data-tags'), 'vatten,prov', 'Bulk tagging did not reach the trail.');
 
         assert.deepEqual(errors, [], 'Page errors: ' + errors.join(' | '));
         console.log('PASS: library bulk selection, tagging, publishing and deleting');

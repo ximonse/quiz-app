@@ -80,7 +80,12 @@ try {
             trailRestore($db,$teacher,$id);
         } elseif ($action === 'save' && is_string($_POST['document'] ?? null)) {
             $input = $_POST['document'];
+            // Taggarna hör till hyllan, inte till dokumentet, men sparas i samma
+            // handling. De prövas före utkastet, så inget sparas halvvägs.
+            $labels = is_string($_POST['tags'] ?? null) ? array_values(quizTagLabels($_POST['tags'])) : null;
+            if ($labels !== null) trailTagText($labels);
             $id = trailSaveDraft($db,$teacher,$id,$revision,trailImport($input,$teacher));
+            if ($labels !== null) trailWriteTags($db,$teacher,$id,$labels);
         } else {
             throw new QuizAiError('Okänd handling.');
         }
@@ -122,6 +127,8 @@ if (!empty($trails)) {
     }
 }
 $showEditor = empty($row['archived']) && (http_response_code() !== 409 || ($_POST['action'] ?? null) !== 'save');
+// Lärarens egna taggar. Ett misslyckat sparande visar det läraren skrev.
+$trailTagsValue = $error !== '' && is_string($_POST['tags'] ?? null) ? $_POST['tags'] : (string)($row['tags'] ?? '');
 $document = $row ? json_decode($row['draft'],true) : null;
 $classes = [];
 $classSizes = [];
@@ -205,7 +212,7 @@ if ($row && $row['published'] && !$row['archived']) {
         <?php if (empty($trails)): ?><p>Här visas dina lärstigar när du har sparat ett utkast.</p><?php endif; ?>
         <?php if (!empty($trails)): ?>
         <div class="trail-list-controls" id="trail-list-controls" hidden>
-            <div><label for="trail-list-search">Sök</label><input id="trail-list-search" type="search" placeholder="Titel, tema eller målgrupp"></div>
+            <div><label for="trail-list-search">Sök</label><input id="trail-list-search" type="search" placeholder="Titel, tema, målgrupp eller tagg"></div>
             <div><label for="trail-list-status">Status</label><select id="trail-list-status">
                 <option value="">Alla statusar</option>
                 <option value="draft">Utkast</option>
@@ -234,7 +241,8 @@ if ($row && $row['published'] && !$row['archived']) {
         ?>
             <article class="trail-list-row" data-state="<?= $state ?>" data-created="<?= $escape((string)$trail['created_at']) ?>"
                      data-updated="<?= $escape((string)$trail['updated_at']) ?>" data-title="<?= $escape($entry['title']) ?>"
-                     data-theme="<?= $escape($entry['theme'] ?? '') ?>" data-audience="<?= $escape($entry['audience'] ?? '') ?>">
+                     data-theme="<?= $escape($entry['theme'] ?? '') ?>" data-audience="<?= $escape($entry['audience'] ?? '') ?>"
+                     data-tags="<?= $escape(implode(', ', trailTags($trail))) ?>">
                 <div>
                     <a class="trail-list-title" data-trail-detail href="<?= $escape($detailUrl) ?>"><?= $escape($entry['title']) ?></a>
                     <span class="trail-badge" data-state="<?= $state ?>"><?= $status ?></span>
@@ -249,6 +257,7 @@ if ($row && $row['published'] && !$row['archived']) {
                         <?php if ($updated): ?>
                             <span>Ändrad <time datetime="<?= $updated->format(DATE_ATOM) ?>"><?= $updated->format('Y-m-d') ?></time></span>
                         <?php endif; ?>
+                        <?php foreach (trailTags($trail) as $tag): ?><span>#<?= $escape($tag) ?></span><?php endforeach; ?>
                     </p>
                     <?php if ($recipients || $trail['published']): ?>
                         <p class="trail-state trail-list-meta">
@@ -289,6 +298,7 @@ if ($row && $row['published'] && !$row['archived']) {
     <?php if (!$row): ?><header class="studio-workbench-head flex items-center justify-between gap-3"><h1>Ny lärstig</h1><button class="studio-btn studio-btn-accent" form="trail-editor-form" name="action" value="save"><?= studioIcon('save') ?> Spara utkast</button></header><?php endif; ?>
     <form method="post" id="trail-editor-form"><?= csrfField() ?>
         <input type="hidden" name="revision" value="<?= $escape($row['draft_revision'] ?? '') ?>">
+        <input type="hidden" id="trail-tags" name="tags" value="<?= $escape($trailTagsValue) ?>">
         <div id="trail-fields" class="trail-fields studio-trail-grid grid grid-cols-1 md:grid-cols-[280px_minmax(0,1fr)] lg:grid-cols-[305px_minmax(0,1fr)]" data-images="<?= $escape(json_encode($ownedImages ?? [])) ?>" data-icons="<?= $escape(json_encode(trailIconLibrary())) ?>" hidden></div>
         <details id="trail-json" class="trail-panel trail-advanced" open>
             <summary>Redigera JSON</summary>
