@@ -130,12 +130,23 @@ $isPicture = $questionType === 'image_choice';
 $isHotspot = $questionType === 'image_hotspot';
 $hotspotUsesLessonImage = $isHotspot && $question['image']['file'] === ($lessonImage['resource']['image']['file'] ?? null);
 $manual = $usesBoard || $isHotspot || ($isPicture && $question['multiple']);
+// Tre eller fler alternativ: eleven markerar först och svarar sedan, så ett
+// klick bredvid inte räknas som svaret. Två alternativ svarar på klicket.
+$picksFirst = $isQuestion && !$manual &&
+    count($isPicture ? ($question['choices'] ?? []) : ($question['options'] ?? [])) >= 3;
+$hasSubmit = $manual || $picksFirst;
+// Ett bräde, en bild eller en utpekningsbild behöver hela bredden, så
+// svarsrutan lägger sig längs nederkanten i stället för att ta en spalt.
+$wideLayout = $usesBoard || $isHotspot || $isPicture;
 $support = $supportImage = null;
 if (!$lessonText && isset($block['supportTextBlockId'])) {
     [$supportBlock,$supportImage] = trailSupportContent($document,$block['supportTextBlockId']);
     $support = $supportBlock['body'] ?? null;
 }
 $canRetry = trailMayRetry($document,$state);
+// Rätt svar visas först när inget försök återstår, och bara här i sidan: det
+// sparas inte i elevens tillstånd och finns inte i källan under ett omtag.
+if ($isQuestion && $feedback && !$feedback['correct'] && !$canRetry) $feedback += trailSolution($block);
 $showNext = trailMayAdvance($document,$block,$state,$repeating);
 $browseNext = $preview && (!$showNext || $repeating);
 $nextLabel = match ($block['type']) {
@@ -405,7 +416,12 @@ $useAttr = $firstUse === null ? '' : ' data-use="'.$firstUse.'"'; ?>
     <noscript><button name="action" value="checklist">Spara material</button></noscript>
 <?php endif; ?>
 <?php if ($isQuestion): ?>
-<div class="ls-question-layout<?= !$manual && !$isPicture ? ' ls-choice-layout' : '' ?>">
+<div class="ls-question-layout<?= $wideLayout ? ' ls-ribbon-layout' : ' ls-choice-layout' ?>">
+<?php if (!$wideLayout): ?>
+<!-- Frågan står över båda spalterna, så svarsrutan börjar i höjd med det
+     översta svarsalternativet i stället för med frågetexten. -->
+<h3 class="ls-question-prompt ls-question-head"><?= $escape($readText) ?></h3>
+<?php endif; ?>
 <div class="ls-question-content">
 <?php if ($support !== null): ?>
 <button type="button" class="ls-button ls-support-open" aria-haspopup="dialog" aria-controls="trail-support">Visa stödtext</button>
@@ -490,7 +506,7 @@ $useAttr = $firstUse === null ? '' : ' data-use="'.$firstUse.'"'; ?>
 <?php if ($pageStart>0): ?><a class="ls-button ls-back" href="<?= $escape($url.($preview ? '&browse=' : '&review=').($pageStart-1)) ?>">Tillbaka</a><?php endif; ?>
 <?php if ($isQuestion): ?>
 <button type="submit" class="ls-button ls-button--primary" name="action" value="answer" id="trail-answer"
-    <?= $manual && !$feedback ? '' : 'hidden' ?> <?= $isHotspot ? 'disabled' : '' ?>><?= $isHotspot ? 'Svara' : 'Kontrollera svaret' ?></button>
+    <?= $hasSubmit && !$feedback ? '' : 'hidden' ?> <?= $isHotspot || $picksFirst ? 'disabled' : '' ?>><?= $usesBoard ? 'Kontrollera svaret' : 'Svara' ?></button>
 <?php endif; ?>
 <?php if ($canRetry): ?><button name="action" value="retry" class="ls-button ls-button--primary">Försök igen</button><?php endif; ?>
 <?php if ($browseNext): ?>
@@ -500,7 +516,7 @@ $useAttr = $firstUse === null ? '' : ' data-use="'.$firstUse.'"'; ?>
 </a>
 <?php endif; ?>
 <?php $retryOffered = $canRetry && $feedback && !$feedback['correct']; ?>
-<?php if ($showNext || (!$preview && !$retryOffered && !$manual)): ?>
+<?php if ($showNext || (!$preview && !$retryOffered && !$hasSubmit)): ?>
 <button name="action" value="next" class="ls-button <?= $retryOffered ? 'ls-button--secondary' : 'ls-button--primary' ?>" <?= $showNext ? '' : 'disabled' ?>><?= $showNext ? $nextLabel : 'Nästa' ?></button>
 <?php endif; ?>
 </div>

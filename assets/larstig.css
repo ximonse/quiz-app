@@ -11,6 +11,8 @@
     --ls-success-bg: #e8f1eb;
     --ls-warning: #855b2f;
     --ls-warning-bg: #f7efe4;
+    --ls-error: #8c1d18;
+    --ls-error-bg: #ffdedd;
     --ls-note-bg: #fff1aa;
     --ls-note-ink: #493b22;
     --ls-muted: #52636f;
@@ -91,14 +93,25 @@
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "question" "actions" "feedback";
 }
+.larstig .ls-choice-layout { grid-template-areas: "prompt" "question" "actions" "feedback"; }
+.larstig .ls-question-head { grid-area: prompt; }
 .larstig .ls-question-content { grid-area: question; min-inline-size: 0; }
 .larstig .ls-question-response { grid-area: feedback; min-inline-size: 0; }
 .larstig .ls-question-layout .ls-nav { grid-area: actions; margin-top: 12px; padding-top: 10px; }
+/* Ett bräde eller en bild behöver hela bredden, så svarsrutan lägger sig
+   längs nederkanten och följer med tills eleven går vidare. */
+.larstig .ls-ribbon-layout { grid-template-areas: "question" "feedback" "actions"; }
+.larstig .ls-ribbon-layout .ls-question-response { position: sticky; bottom: 0; z-index: 5; padding-bottom: 6px; }
+.larstig .ls-ribbon-layout .ls-feedback { margin: 8px 0 0; border: 1px solid var(--ls-border); box-shadow: 0 -10px 24px -10px #0f223340; }
+/* Rätt och fel på varje föremål, i samma färger som quizet använder. */
+.larstig .sort-object.correct { border-color: var(--ls-success); background: var(--ls-success-bg); color: var(--ls-success); }
+.larstig .sort-object.wrong { border-color: var(--ls-error); background: var(--ls-error-bg); color: var(--ls-error); }
+.larstig .sort-object.revealed { border-style: dashed; }
 @media (min-width: 720px) {
     .larstig .ls-choice-layout {
         grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-        grid-template-rows: max-content minmax(min-content, 1fr);
-        grid-template-areas: "question feedback" "actions feedback";
+        grid-template-rows: max-content max-content minmax(min-content, 1fr);
+        grid-template-areas: "prompt prompt" "question feedback" "actions feedback";
         column-gap: 16px;
     }
     .larstig .ls-choice-layout .ls-question-response { align-self: start; }
@@ -126,7 +139,9 @@
 .larstig .ls-support-content p:last-child { margin-bottom: 0; }
 .larstig .ls-support-content .ls-reading { margin-bottom: 0; }
 .larstig .ls-support-actions { display: flex; justify-content: flex-end; }
-.larstig .ls-feedback[data-state='retry'], .larstig #trail-choice .answer-wrong { background: var(--ls-warning-bg) !important; color: var(--ls-warning) !important; }
+.larstig .ls-feedback[data-state='retry'] { background: var(--ls-warning-bg) !important; color: var(--ls-warning) !important; }
+.larstig #trail-choice .answer-wrong { background: var(--ls-error-bg) !important; color: var(--ls-error) !important; border-color: var(--ls-error) !important; }
+.larstig #trail-choice .answer-picked { border-color: var(--ls-accent); box-shadow: 0 0 0 2px var(--ls-accent); }
 .larstig .ls-feedback[data-state='correct'], .larstig #trail-choice .answer-correct-pulse { background: var(--ls-success-bg) !important; color: var(--ls-success) !important; }
 
 .larstig .ls-media { margin: 0 0 12px; }

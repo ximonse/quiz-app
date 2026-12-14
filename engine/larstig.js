@@ -184,6 +184,25 @@ function initTrailForm(trailForm) {
                         fields.querySelector(`[data-field="${CSS.escape(field)}"]`).append(object);
                     }
                 }
+                // Grönt på det eleven fick rätt, rött på det som ligger fel.
+                // Inget flyttas: vart det felplacerade hör hemma får eleven
+                // komma på själv, ända tills inget försök återstår.
+                const statuses = question.feedback.statuses || {};
+                for (const object of root.querySelectorAll('.sort-object')) {
+                    object.classList.add(statuses[object.dataset.id] ?? 'wrong');
+                }
+                for (const id of question.feedback.rightOrder || []) {
+                    const object = root.querySelector(`[data-id="${CSS.escape(id)}"]`);
+                    object.classList.replace('wrong', 'correct');
+                    object.classList.add('revealed');
+                    line.append(object);
+                }
+                for (const [id, field] of question.feedback.rightPlacements || []) {
+                    const object = root.querySelector(`[data-id="${CSS.escape(id)}"]`);
+                    object.classList.replace('wrong', 'correct');
+                    object.classList.add('revealed');
+                    (field === null ? tray : fields.querySelector(`[data-field="${CSS.escape(field)}"]`)).append(object);
+                }
                 board.lock(true);
                 root.querySelectorAll('.sort-object').forEach(button => { button.disabled = true; });
             } else {
@@ -233,7 +252,17 @@ function initTrailForm(trailForm) {
                 button.setAttribute('aria-pressed', String(selected.has(choice.id)));
                 button.addEventListener('click', () => {
                     if (!question.multiple) {
-                        submitChoice(JSON.stringify([choice.id]));
+                        if (question.choices.length < 3) {
+                            submitChoice(JSON.stringify([choice.id]));
+                            return;
+                        }
+                        selected.clear();
+                        selected.add(choice.id);
+                        for (const other of root.querySelectorAll('button')) {
+                            other.setAttribute('aria-pressed', String(other === button));
+                        }
+                        trailForm.elements.choice.value = JSON.stringify([choice.id]);
+                        submit.disabled = false;
                         return;
                     }
                     if (selected.has(choice.id)) selected.delete(choice.id);
@@ -251,14 +280,22 @@ function initTrailForm(trailForm) {
         } else {
             const {prompt, options, feedback} = question;
             const h = React.createElement;
+            // Tre eller fler alternativ: markera först, svara sedan.
+            const submit = document.getElementById('trail-answer');
+            const picksFirst = !feedback && options.length >= 3;
             choiceRoot = ReactDOM.createRoot(document.getElementById('trail-choice'));
             ReactDOM.flushSync(() => choiceRoot.render(
                 h(ChoiceQuestion, {
                     options,
                     feedback,
                     speakOptions: label => ({'data-speak': label}),
-                    onAnswer: submitChoice
-                }, h('h3', {className: 'ls-question-prompt'}, prompt))
+                    onAnswer: submitChoice,
+                    onPick: picksFirst ? id => {
+                        trailForm.elements.choice.value = id;
+                        submit.disabled = false;
+                    } : undefined
+                    // Frågan står redan över spalterna när sidan skrivit ut den.
+                }, document.querySelector('.ls-question-head') ? null : h('h3', {className: 'ls-question-prompt'}, prompt))
             ));
         }
         document.getElementById('trail-feedback')?.focus({preventScroll: true});
