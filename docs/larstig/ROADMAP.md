@@ -70,7 +70,7 @@ omförsök, repetition, film, uppläsning och kvittot vid **Slutför**.
 ### 4. Ämne, elevtaggar och bibliotek
 
 - [ ] Visa ämnet i **Mina uppgifter** och ge läraren möjlighet att välja vilka taggar eleven ska se och kunna söka på. Håll lärarens egna sorteringstaggar privata.
-- [ ] Låt AI föreslå taggar när den författar en lärstig. Taggarna ligger i dag utanför dokumentet (D29), så MCP-författandet når dem inte; en väg dit behöver antingen ett eget skrivverktyg för taggarna eller ett dokumentfält som inte drar med sig utkastets revision och förhandsgranskningen.
+- [ ] Låt AI föreslå taggar när den författar en lärstig. Simons riktning 2026-12-14 är ett dokumentfält senare, sedan hyllkolumnen nu (D29). Öppet: hur fältet ska slippa dra med sig utkastets revision och den genomförda förhandsgranskningen. Ett eget skrivverktyg för taggarna, vid sidan av dokumentet, är ett förslag från Claude och inget Simon har tagit ställning till.
 - [ ] Bygg [Elevbibliotek för Lärstig](#elevbibliotek-för-lärstig) med en liten samling som första prov. Eleven ska kunna hitta en stig efter ämne eller tagg, se ungefärlig tidsåtgång, fortsätta en påbörjad stig och hitta sina klara stigar. Läraren ska kunna tipsa om eller dela ut samma material.
 
 ### 5. Uppföljning och nästa jämförelse
