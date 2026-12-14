@@ -2,9 +2,11 @@
 // Bulk actions for the teacher's content library: one POST carries several
 // picked rows. Ownership of every picked row is checked before the first write,
 // as in classroomAdminAction()'s reset_many. A row the app must refuse (a trail
-// with pupil work, a revision that moved, a trail without a completed preview)
-// is skipped with its reason instead of failing the whole batch, so one blocked
-// row never hides what the other rows did.
+// with pupil work, a revision that moved) is skipped with its reason instead of
+// failing the whole batch, so one blocked row never hides what the other rows
+// did. A trail whose revision has not been walked as a pupil is published all
+// the same and counted, so the receipt can say it reached the pupils untried
+// (D30).
 require_once __DIR__.'/quiz-tags.php';
 
 const LIBRARY_BULK_LIMIT = 250;

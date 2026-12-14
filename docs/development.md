@@ -59,6 +59,8 @@ För manuell visuell QA kör `python tests/classroom-http.test.py --serve`. Komm
 
 Skärmbilder finns i den ignorerade mappen `tests/browser/screenshots/`. Testerna emulerar även touch och mobila skärmstorlekar, men kör Chromium; en fysisk iPad med Safari kräver separat kontroll.
 
+Lärstigs redigerare visar alla moment samtidigt, så ett fältnamn som **Momentets titel** eller **Fråga** finns i flera moment på en gång. Peka därför alltid ut momentet i ett webbläsartest: `.trail-module.is-active` för det valda, eller `#moment-<id>` för ett bestämt. Detsamma gäller knappen **+ Lägg till**, som nu finns både i sidofältet och i varje moment; sidofältets är `.trail-sidebar .trail-add-menu > summary`.
+
 ## Lärarsessioner
 
 Lärarens sessionskaka förnyas till 30 dagar vid anrop. PHP använder `data/sessions/` om katalogen finns och är skrivbar, annars PHP:s ordinarie sessionskatalog. På webbhotellet ska den egna katalogen ligga bakom appens HTTP-spärr. Elevinloggningen har åtta timmars giltighet i appen. Elev och superadmin använder en kaka för webbläsarsessionen.
