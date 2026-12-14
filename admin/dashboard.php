@@ -86,8 +86,6 @@ foreach ($myQuizzes as $libraryQuiz) {
         $tagOptions[$key]['count']++;
     }
 }
-uasort($tagOptions, fn($a, $b) => ($b['count'] <=> $a['count']) ?: strnatcasecmp($a['label'], $b['label']));
-
 $classroom = classroomRead();
 $targets = libraryTargets($classroom,$teacherId);
 $assignedTo = [];
@@ -109,6 +107,18 @@ if ($trailConfigured) {
         $trailError = 'Lärstigarna kunde inte läsas in.';
     }
 }
+// Lärstigens taggar sitter på hyllan, inte i dokumentet, men filtret och
+// raderna är desamma som för quiz.
+$trailTags = [];
+foreach ($trails as $trail) {
+    $tags = trailTags($trail);
+    $trailTags[$trail['id']] = $tags;
+    foreach ($tags as $key => $label) {
+        $tagOptions[$key] ??= ['label' => $label, 'count' => 0];
+        $tagOptions[$key]['count']++;
+    }
+}
+uasort($tagOptions, fn($a, $b) => ($b['count'] <=> $a['count']) ?: strnatcasecmp($a['label'], $b['label']));
 $stateLabels = ['published'=>'Publicerat', 'draft'=>'Utkast', 'changed'=>'Publicerat + utkast', 'archived'=>'Arkiverat'];
 $e = 'teacherShellEscape';
 $libraryDate = static function (int $timestamp): string {
@@ -385,15 +395,21 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
                 $updated = (int)$trail['updated_at'] ?: $created;
                 $recipients = array_values($assignedTo['trail'][$trail['id']] ?? []);
                 $trailMeta = array_filter(['Lärstig',$document['theme'] ?? '',$document['audience'] ?? '',count($document['moments'] ?? []).' moment']);
+                $tags = $trailTags[$trail['id']];
             ?>
             <article class="library-record px-3.5 py-2 hover:bg-sand-50/90 transition-colors md:grid library-layout md:items-center md:gap-3" data-content="trail:<?= $e($trail['id']) ?>" data-assigned="<?= $e(json_encode(array_keys($assignedTo['trail'][$trail['id']] ?? []))) ?>" data-kind="trail" data-state="<?= $state ?>" data-status-label="<?= $e($stateLabels[$state]) ?>" data-recipients="<?= count($recipients) ?>" data-created="<?= $created ?>" data-updated="<?= $updated ?>"
                      data-title="<?= $e($document['title'] ?? '') ?>" data-type="Lärstig" data-subject="<?= $e($document['theme'] ?? '') ?>"
-                     data-tags="" data-audience="<?= $e($document['audience'] ?? '') ?>">
+                     data-tags="<?= $e(implode(',', array_keys($tags))) ?>" data-audience="<?= $e($document['audience'] ?? '') ?>">
                     <div class="flex items-center gap-2.5 min-w-0">
                         <label class="library-pick"><input type="checkbox" form="library-bulk" name="picked[]" value="trail:<?= $e($trail['id']) ?>:<?= $e($trail['draft_revision']) ?>" aria-label="Markera <?= $e($document['title'] ?? '') ?>"></label>
                         <?= $libraryIcon(true) ?>
                         <div class="min-w-0 flex-1"><div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5"><h3 class="font-display font-bold text-[13.5px] text-stone-900 leading-tight"><a href="<?= $e($link) ?>" data-library-link><?= $e($document['title'] ?? '') ?></a></h3>
-                        <p class="text-[11.5px] text-stone-500"><?= $e(implode(' · ', $trailMeta)) ?></p></div></div>
+                        <p class="text-[11.5px] text-stone-500"><?= $e(implode(' · ', $trailMeta)) ?></p></div>
+                        <?php if ($tags): ?><div class="flex flex-wrap items-center gap-x-1.5 leading-none mt-0.5">
+                            <?php foreach ($tags as $tag): ?>
+                                <span class="workflow-item-tag text-[11px] text-stone-400" title="<?= $e($tag) ?>">#<?= $e($tag) ?></span>
+                            <?php endforeach; ?>
+                        </div><?php endif; ?></div>
                     </div>
                     <div class="mt-1.5 md:mt-0 pl-9 md:pl-0 min-w-0"><?php libraryStatusBadge($state,$stateLabels[$state]); ?></div>
                     <div class="library-recipients flex flex-wrap items-center gap-1 pl-9 md:pl-0 text-[11.5px] text-stone-400"><?php $renderRecipients($recipients, (bool)$trail['published']); ?></div>
@@ -619,7 +635,7 @@ if (libraryBulkForm) {
         const hidden = selected.filter(entry => entry.row.hidden).length;
         const states = selected.map(entry => entry.row.dataset.state);
         const shelved = states.filter(state => state === 'archived').length;
-        const taggable = selected.filter(entry => entry.row.dataset.kind === 'quiz' && entry.row.dataset.state !== 'archived').length;
+        const taggable = selected.filter(entry => entry.row.dataset.state !== 'archived').length;
         libraryBulkForm.hidden = selected.length === 0;
         count.textContent = word(selected.length, 'markerad', 'markerade');
         note.hidden = hidden === 0;

@@ -769,6 +769,12 @@
             if (title) title.textContent = draft.title;
         });
         edit(planFields, draft, 'audience', 'Målgrupp');
+        // Taggarna är lärarens egen sortering i biblioteket och ligger utanför
+        // dokumentet, så de skrivs till formulärets eget fält.
+        const tagsInput = document.getElementById('trail-tags');
+        if (tagsInput) field(planFields, 'Taggar för din sortering, komma mellan', tagsInput.value, value => {
+            tagsInput.value = value;
+        });
         const goalLabel = use => (!use || use === 'lesson' ? 'Lektionsmål' : 'Lärmål') + ', ett per rad';
         const goals = lines(planFields, draft, 'learningGoals', goalLabel(draft.settings?.use));
         goals.dataset.prose = 'goals';

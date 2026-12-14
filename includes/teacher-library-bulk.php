@@ -53,6 +53,7 @@ function libraryBulkRun(string $teacher, array $post): string {
     $remove = $action === 'tag' ? libraryBulkTags($post['tag_remove'] ?? null, 'ta bort') : [];
     if ($action === 'tag' && !$add && !$remove) throw new DomainException('Skriv minst en tagg att lägga till eller ta bort.');
 
+    $staged = false; // True when a published quiz got its tags as a pending edit.
     $done = [];      // Titles of the rows the action changed.
     $skipped = [];   // "Titel: anledning" per row the app refused.
     $titles = [];
@@ -122,7 +123,7 @@ function libraryBulkRun(string $teacher, array $post): string {
             });
             foreach ($quizPicks as $pick) {
                 $title = $titles['quiz:'.$pick['id']];
-                if (($changed[$pick['id']] ?? null) === true) $done[] = $title;
+                if (($changed[$pick['id']] ?? null) === true) { $done[] = $title; $staged = true; }
                 else $skipped[] = $title.': '.($changed[$pick['id']] ?? 'kunde inte ändras');
             }
         }
@@ -142,7 +143,19 @@ function libraryBulkRun(string $teacher, array $post): string {
             $title = $titles['trail:'.$pick['id']];
             $row = $rows[$pick['id']];
             try {
-                if ($action === 'tag') { $skipped[] = $title.': lärstigar har inga taggar'; continue; }
+                if ($action === 'tag') {
+                    // Taggen sitter på hyllan, inte i dokumentet: utkastets
+                    // revision rörs inte, så den behöver inte stämma här.
+                    if ($row['archived']) { $skipped[] = $title.': arkiverad, återställ den först'; continue; }
+                    $tags = trailTags($row);
+                    $edited = $tags;
+                    foreach ($remove as $label) unset($edited[quizTagKey($label)]);
+                    foreach ($add as $label) $edited[quizTagKey($label)] ??= $label;
+                    if ($edited === $tags) { $skipped[] = $title.': taggarna fanns redan'; continue; }
+                    trailWriteTags($db, $teacher, $pick['id'], array_values($edited));
+                    $done[] = $title;
+                    continue;
+                }
                 if ($action === 'delete') { trailDelete($db, $teacher, $pick['id'], $pick['revision']); }
                 elseif ($action === 'archive') {
                     if ($row['archived']) { $skipped[] = $title.': redan arkiverad'; continue; }
@@ -172,6 +185,7 @@ function libraryBulkRun(string $teacher, array $post): string {
     $receipt = $done ? count($done).' '.($action === 'tag' ? 'markerade '.$verb : $verb).': '.implode(', ', $done).'.'
         : 'Inget ändrades.';
     if ($skipped) $receipt .= ' Hoppade över '.count($skipped).': '.implode('; ', $skipped).'.';
-    if ($done && $action === 'tag') $receipt .= ' Taggarna ligger som utkast på publicerade quiz tills du publicerar dem igen.';
+    // Lärstigarnas taggar syns direkt; bara quizens ligger som utkast.
+    if ($staged) $receipt .= ' Taggarna ligger som utkast på publicerade quiz tills du publicerar dem igen.';
     return $receipt;
 }

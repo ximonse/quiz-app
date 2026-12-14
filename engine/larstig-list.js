@@ -43,8 +43,8 @@
         const words = search.value.trim().toLocaleLowerCase('sv').split(/\s+/);
         let visible = 0;
         for (const row of rows) {
-            const {title, theme, audience, state} = row.dataset;
-            const text = [title, theme, audience].join(' ').toLocaleLowerCase('sv');
+            const {title, theme, audience, tags, state} = row.dataset;
+            const text = [title, theme, audience, tags].join(' ').toLocaleLowerCase('sv');
             const matchesStatus = !status.value || status.value === state || (status.value === 'published' && state === 'changed');
             row.hidden = !matchesStatus || !words.every(word => text.includes(word));
             if (!row.hidden) visible++;

@@ -18,6 +18,27 @@ Simon har provat en lärstig med en elev vid ett tillfälle. Enligt Simon gick d
 
 ## Verifiering
 
+- **Taggar för lärstig (2026-12-14).**
+  - Taggarna låg tidigare bara på quiz: bulkåtgärden svarade "lärstigar har inga taggar" och varje
+    lärstigsrad i biblioteket hade tom `data-tags`. Nu bär `trails` en egen kolumn `tags`, lagd till
+    additivt som `created_at`, utan höjd `user_version`, så en äldre version av koden kan läsa
+    databasen vidare efter en rollback.
+  - Valet att lägga taggen på hyllan i stället för i dokumentet är Simons (D29): en tagg ändrar
+    varken den publicerade versionen, utkastets revision eller den genomförda förhandsgranskningen.
+    Läraren sätter taggarna i planeringspanelen eller i biblioteket. Att AI ska kunna föreslå taggar
+    vid författandet ligger i [roadmapen](ROADMAP.md) etapp 4.
+  - Biblioteket räknar lärstigarnas taggar i samma taggfilter som quizens, visar samma `#tagg`-chip
+    på raden och söker på dem. Bulkknappen Taggar gäller nu båda typerna; kvittots mening om utkast
+    läggs bara till när ett quiz faktiskt taggades. Lärstigslistans egen sökning hittar taggen med.
+
+  Verifierat lokalt: `node tests/browser/library-bulk.js` utökat med en lärstig som skapas i
+  redigeraren, taggas i planeringspanelen, filtreras fram på taggen och taggas om i en bulkåtgärd;
+  `node tests/browser/visual-library.js`, `larstig.js` och `larstig-hotspots.js`; `npm test`; samt med
+  `pdo_sqlite` påslaget `tests/library-bulk.test.php` (43), med nya påståenden om att utkast, publicerad
+  version och granskning står kvar efter en taggändring, `tests/ai-service.test.php` (315) och
+  `tests/larstig-report.test.php` (53). Återstår: ingen visuell granskning av fältet och chipsen, och
+  ingen granskning i riktig drift.
+
 - **Stegraden bär momentets titel (2026-12-13).**
   - Elevens stegrad visade momentets typord, så målsidan hette **Material** och ett moment med frågor
     **Läs**. Den visar nu momentets egen titel. Syftessidan behåller **Syfte**, eftersom dess titel är

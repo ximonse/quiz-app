@@ -152,7 +152,26 @@ if (!in_array('sqlite', PDO::getAvailableDrivers(), true)) {
     check((int)$archived['archived'] === 1 && $archived['published'] !== null, 'Archiving a trail unpublished it; it should only leave the library.');
     check(str_contains($receipt, '1 arkiverade'), 'Archive receipt is wrong: '.$receipt);
     $receipt = libraryBulkRun($teacher, ['bulk'=>'tag','picked'=>[$trailPick($trailA)],'tag_add'=>'ht26']);
-    check(str_contains($receipt, 'inga taggar'), 'Trail tagging was not refused: '.$receipt);
+    check(str_contains($receipt, 'arkiverad'), 'Tagging an archived trail was not refused: '.$receipt);
+    libraryBulkRun($teacher, ['bulk'=>'restore','picked'=>[$trailPick($trailA)]]);
+
+    // Taggen är lärarens hyllmetadata: den rör varken utkastet eller det
+    // eleverna ser, så ingen ny förhandsgranskning krävs efteråt.
+    $before = trailGet($db, $trailA, $teacher);
+    trailRecordReview($db, $trailA, $teacher, $before['draft_revision']);
+    $receipt = libraryBulkRun($teacher, ['bulk'=>'tag','picked'=>[$trailPick($trailA)],'tag_add'=>'ht26, Historia']);
+    $after = trailGet($db, $trailA, $teacher);
+    check(trailTags($after) === ['ht26'=>'ht26','historia'=>'Historia'], 'Trail tags were not stored: '.$after['tags']);
+    check($after['draft'] === $before['draft'] && $after['draft_revision'] === $before['draft_revision']
+        && $after['published'] === $before['published'], 'Tagging a trail changed the draft or the published version.');
+    check(trailIsReviewed($db, $trailA, $after['draft_revision']), 'Tagging a trail undid the completed preview.');
+    check(str_contains($receipt, '1 markerade fick nya taggar') && !str_contains($receipt, 'ligger som utkast'),
+        'Trail tag receipt is wrong: '.$receipt);
+    $receipt = libraryBulkRun($teacher, ['bulk'=>'tag','picked'=>[$trailPick($trailA)],'tag_add'=>'HT26','tag_remove'=>'historia']);
+    check(trailTags(trailGet($db, $trailA, $teacher)) === ['ht26'=>'ht26'], 'Case-insensitive trail tag merge failed.');
+    $receipt = libraryBulkRun($teacher, ['bulk'=>'tag','picked'=>[$trailPick($trailA)],'tag_add'=>'ht26']);
+    check(str_contains($receipt, 'fanns redan'), 'Repeated trail tag was not reported as unchanged: '.$receipt);
+    rejects(fn() => trailWriteTags($db, $teacher, $trailA, array_map(fn($n) => 'tag'.$n, range(1, 51))), 'högst 50');
     // Release the database handle so the fixture can be removed on Windows.
     $db = null; $trailPick = null;
 }
