@@ -67,23 +67,30 @@
     share.addEventListener('change', syncShare);
     for (const tab of tabs) tab.addEventListener('click', () => {activeFilter = tab.dataset.targetFilter; syncShare();});
     for (const button of document.querySelectorAll('[data-share]')) button.addEventListener('click', () => openShare(button.closest('[data-content]'), button));
+    // Utdelningen kan gälla flera rader. Då frågar rutan en gång vilka som ska
+    // ha dem allihop. Förkryssad är bara den som redan har varenda en, så ett
+    // urkryss betyder detsamma som för en ensam rad: avsluta utdelningen.
+    function openMany(ids, button) {
+        const rows = [...document.querySelectorAll('[data-content]')];
+        const picked = ids.map(id => rows.find(row => row.dataset.content === id)).filter(Boolean);
+        if (!picked.length) return;
+        if (picked.length === 1) { openShare(picked[0], button ?? picked[0].querySelector('[data-share]')); return; }
+        const kind = picked[0].dataset.content.split(':')[0];
+        const assigned = picked.map(row => new Set(JSON.parse(row.dataset.assigned || '[]')));
+        const every = assigned.reduce((left, right) => new Set([...left].filter(key => right.has(key))));
+        // Den som har någon av raderna är inte avslutad, hur det än ser ut på de andra.
+        const some = new Set(assigned.flatMap(keys => [...keys]));
+        const ended = picked.flatMap(row => JSON.parse(row.dataset.ended || '[]')).filter(key => !some.has(key));
+        openShare({dataset: {content: picked.map(row => row.dataset.content).join(','), kind,
+            title: picked.length + ' ' + (kind === 'trail' ? 'lärstigar' : 'quiz'),
+            assigned: JSON.stringify([...every]), ended: JSON.stringify([...new Set(ended)])}}, button);
+    }
+    window.teacherShareOpen = openMany;
     const resume = new URL(location.href);
     const pending = resume.searchParams.get('share');
     if (pending) {
-        // En publicering kan ha gällt flera rader. Då frågar rutan en gång
-        // vilka som ska ha dem, utan förkryssade mottagare att avsluta.
-        const ids = pending.split(',').filter(Boolean);
-        const rows = [...document.querySelectorAll('[data-content]')];
-        const picked = ids.map(id => rows.find(row => row.dataset.content === id)).filter(Boolean);
-        if (ids.length === 1 && picked.length === 1) {
-            openShare(picked[0], picked[0].querySelector('[data-share]'));
-        } else if (picked.length) {
-            const kind = ids[0].split(':')[0];
-            const word = kind === 'trail' ? 'lärstigar' : 'quiz';
-            openShare({dataset:{content: picked.map(row => row.dataset.content).join(','), kind,
-                title: picked.length + ' ' + word, assigned: '[]', ended: '[]'}}, null);
-        }
+        openMany(pending.split(',').filter(Boolean), null);
         resume.searchParams.delete('share');
-        history.replaceState(history.state,'',resume);
+        history.replaceState(history.state, '', resume);
     }
 })();

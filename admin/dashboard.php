@@ -299,6 +299,7 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
                 <output id="library-bulk-count" aria-live="polite"></output>
                 <span class="library-bulk-buttons">
                     <button type="submit" name="bulk" value="publish" data-bulk-publish>Publicera</button>
+                    <button type="button" data-bulk-share>Dela ut</button>
                     <button type="submit" name="bulk" value="unpublish" data-bulk-unpublish>Avpublicera</button>
                     <button type="submit" name="bulk" value="archive" data-bulk-archive>Arkivera</button>
                     <button type="submit" name="bulk" value="restore" data-bulk-restore>Återställ</button>
@@ -668,6 +669,11 @@ if (libraryBulkForm) {
     const word = (n, one, many) => n + ' ' + (n === 1 ? one : many);
 
     const chosen = () => picks().filter(box => box.checked).map(box => ({box, row: box.closest('.library-record')}));
+    // Utdelning skriver inget förrän rutan skickas, så den öppnas här i sidan.
+    // Ångrar läraren sig står markeringen kvar.
+    const shareButton = libraryBulkForm.querySelector('[data-bulk-share]');
+    shareButton.addEventListener('click', () => window.teacherShareOpen?.(
+        chosen().map(entry => entry.box.value.split(':').slice(0, 2).join(':')), shareButton));
     const visibleBoxes = () => picks().filter(box => !box.closest('.library-record').hidden);
 
     window.updateLibrarySelection = function () {
@@ -686,6 +692,11 @@ if (libraryBulkForm) {
         libraryBulkForm.querySelector('[data-bulk-tag]').disabled = taggable === 0;
         libraryBulkForm.querySelector('[data-bulk-publish]').disabled = !states.some(state => state === 'draft' || state === 'changed');
         libraryBulkForm.querySelector('[data-bulk-unpublish]').disabled = !states.some(state => state === 'published' || state === 'changed');
+        // Utdelning når bara publicerat innehåll, och quiz och lärstigar
+        // delas var för sig: de har inte samma mottagare.
+        const kinds = new Set(selected.map(entry => entry.box.value.split(':')[0]));
+        shareButton.disabled = selected.length === 0 || kinds.size > 1 ||
+            !states.every(state => state === 'published' || state === 'changed');
         const boxes = visibleBoxes();
         pickAll.checked = boxes.length > 0 && boxes.every(box => box.checked);
         pickAll.indeterminate = !pickAll.checked && boxes.some(box => box.checked);
