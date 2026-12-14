@@ -44,7 +44,10 @@ function libraryBulkTags(mixed $value, string $field): array {
  * written when a picked row belongs to someone else: that is tampering or a
  * stale page, not an everyday refusal.
  */
-function libraryBulkRun(string $teacher, array $post): string {
+/** $published fylls med "kind:id" för det som faktiskt publicerades, så sidan
+ *  kan fråga vilka som ska få det direkt efteråt. */
+function libraryBulkRun(string $teacher, array $post, ?array &$published = null): string {
+    $published = [];
     $action = (string)($post['bulk'] ?? '');
     if (!in_array($action, ['delete','archive','restore','unpublish','publish','tag'], true)) throw new DomainException('Okänd åtgärd.');
     $picks = libraryBulkPicks($post);
@@ -98,7 +101,7 @@ function libraryBulkRun(string $teacher, array $post): string {
             foreach ($quizPicks as $pick) {
                 $title = $titles['quiz:'.$pick['id']];
                 if (aiReviewState($stored[$pick['id']]) === 'published') { $skipped[] = $title.': redan publicerat'; continue; }
-                try { aiPublishQuiz($pick['id'], $teacher, $pick['revision']); $done[] = $title; }
+                try { aiPublishQuiz($pick['id'], $teacher, $pick['revision']); $done[] = $title; $published[] = 'quiz:'.$pick['id']; }
                 catch (QuizAiError $e) { $skipped[] = $title.': '.rtrim($e->getMessage(), '.'); }
             }
         } else {
@@ -177,6 +180,7 @@ function libraryBulkRun(string $teacher, array $post): string {
                     // säger hur många som är oprovade, och kvittot upprepar det.
                     if (!trailReviewed($db, $pick['id'], $pick['revision'])) $unreviewed[] = $title;
                     trailPublish($db, $teacher, $pick['id'], $pick['revision'], false, true);
+                    $published[] = 'trail:'.$pick['id'];
                 }
                 $done[] = $title;
             } catch (QuizAiError $e) { $skipped[] = $title.': '.rtrim($e->getMessage(), '.'); }

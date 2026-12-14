@@ -147,6 +147,7 @@ body.teacher-workflow{background:#f3f5f8;color:#1f2937;font:16px/1.45 system-ui,
 #quiz-list .workflow-item-tag{
   max-width:min(16rem,100%);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
   background:#ddedff;color:#193e72;
+  border-radius:999px;padding:0 7px;font-size:10.5px;line-height:1.65;font-weight:600;
 }
 #quiz-list .workflow-item-tag[data-tone="1"]{background:#fce0e8;color:#7e2344}
 #quiz-list .workflow-item-tag[data-tone="2"]{background:#d7f0df;color:#1c5b39}
@@ -238,6 +239,7 @@ body.teacher-content-design {
 .teacher-content-design #quiz-list .workflow-item-tag {
   max-width:min(16rem,100%);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
   background:#ddedff;color:#193e72;
+  border-radius:999px;padding:0 7px;font-size:10.5px;line-height:1.65;font-weight:600;
 }
 .teacher-content-design #quiz-list .workflow-item-tag[data-tone="1"]{background:#fce0e8;color:#7e2344}
 .teacher-content-design #quiz-list .workflow-item-tag[data-tone="2"]{background:#d7f0df;color:#1c5b39}

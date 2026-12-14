@@ -12,7 +12,7 @@ $teacher = getCurrentTeacherID();
 $id = is_string($_GET['id'] ?? null) ? $_GET['id'] : null;
 $listParams = array_filter(array_intersect_key($_GET, array_flip(['q', 'status', 'sort', 'library', 'kind', 'tag'])), 'is_string');
 $fromLibrary = ($listParams['library'] ?? '') === '1';
-$shareAfterPublish = $fromLibrary && ($_GET['share'] ?? '') === '1';
+$shareAfterPublish = ($_GET['share'] ?? '') === '1';
 $backParams = $listParams;
 unset($backParams['library']);
 $listQuery = $backParams ? '?'.http_build_query($backParams) : '';
@@ -64,19 +64,16 @@ try {
             // A receipt instead of only a changed status label (H).
             $version = trailVersionNumber($db,$id);
             $_SESSION['trail_published'][$id] = ['version'=>$version,'reviewed'=>$reviewed];
+            // Efter publicering öppnas delningsrutan på stigens egen sida.
+            // Läraren ska inte kastas tillbaka till innehållslistan.
             if ($shareAfterPublish) {
-                $_SESSION['dashboard_message'] = 'Publicerad: version '.$version.'.'
-                    .($reviewed ? '' : ' Du gick inte igenom versionen som elev.').' Välj vilka som ska få lärstigen.';
-                header('Location: dashboard.php?'.http_build_query(['share'=>'trail:'.$id,'kind'=>'trail'] + $backParams),true,303);
+                header('Location: larstig.php?'.http_build_query(['id'=>$id,'share'=>'trail:'.$id] + $listParams).'#trail-assignment',true,303);
                 exit;
             }
         } elseif ($action === 'assign' && $id !== null) {
-            $classId = is_string($_POST['class_id'] ?? null) ? $_POST['class_id'] : '';
-            $_SESSION['trail_assignment'][$id] = classroomUpdate(static function (&$data) use ($teacher,$classId,$id) {
-                $receipt = classroomAssign($data,$teacher,'classes',$classId,'trail',$id,'teacher');
-                if ($receipt['recipients'] === 0) throw new DomainException('Välj en klass med elever.');
-                return $receipt;
-            });
+            // Samma utdelning som i Innehåll, men läraren blir kvar på stigen.
+            $_SESSION['trail_assignment'][$id] = libraryAssign($teacher,
+                ['content'=>'trail:'.$id] + $_POST);
         } elseif (in_array($action,['unpublish','archive'],true) && $id !== null) {
             if ($action === 'archive') trailArchive($db,$teacher,$id,true);
             else trailHide($db,$teacher,$id,false);
@@ -122,11 +119,13 @@ function trailAdminDate(int $timestamp): DateTimeImmutable {
 $assignedTo = [];
 if (!empty($trails)) {
     $classroom = classroomRead();
+    // Klass, grupp och enskild elev, samma mottagartyper som utdelningen.
     foreach ($classroom['assignments'] ?? [] as $assignmentId => $assignment) {
-        if ($assignment['teacher_id'] !== $teacher || $assignment['kind'] !== 'trail' || $assignment['target_type'] !== 'classes') continue;
-        $class = $classroom['classes'][$assignment['target_id']] ?? null;
-        if (($class['teacher_id'] ?? null) === $teacher) {
-            $assignedTo[$assignment['content_id']][$assignmentId] = $class['name'];
+        if ($assignment['teacher_id'] !== $teacher || $assignment['kind'] !== 'trail' ||
+            !in_array($assignment['target_type'],['classes','groups','students'],true)) continue;
+        $target = $classroom[$assignment['target_type']][$assignment['target_id']] ?? null;
+        if (($target['teacher_id'] ?? null) === $teacher) {
+            $assignedTo[$assignment['content_id']][$assignmentId] = $target['name'];
         }
     }
 }
@@ -134,19 +133,28 @@ $showEditor = empty($row['archived']) && (http_response_code() !== 409 || ($_POS
 // Lärarens egna taggar. Ett misslyckat sparande visar det läraren skrev.
 $trailTagsValue = $error !== '' && is_string($_POST['tags'] ?? null) ? $_POST['tags'] : (string)($row['tags'] ?? '');
 $document = $row ? json_decode($row['draft'],true) : null;
-$classes = [];
-$classSizes = [];
+// Utdelningen på stigens egen sida använder samma mottagarlista och samma ruta
+// som Innehåll: klass, grupp eller enskild elev.
+$shareTargets = [];
+$shareActive = [];
+$shareEnded = [];
 if ($row && $row['published'] && !$row['archived']) {
     $classroom = classroomRead();
-    $classes = array_filter($classroom['classes'] ?? [], static fn($class) => $class['teacher_id'] === $teacher);
-    uasort($classes, static fn($a,$b) => strnatcasecmp($a['name'],$b['name']));
-    foreach ($classroom['students'] ?? [] as $student) {
-        if (!empty($student['active']) && $student['teacher_id'] === $teacher && isset($classes[$student['class_id']])) {
-            $classId = $student['class_id'];
-            $classSizes[$classId] = ($classSizes[$classId] ?? 0) + 1;
-        }
+    $shareTargets = libraryTargets($classroom, $teacher);
+    foreach ($classroom['assignments'] ?? [] as $assignment) {
+        if ($assignment['teacher_id'] !== $teacher || $assignment['kind'] !== 'trail' ||
+            $assignment['content_id'] !== $id) continue;
+        $key = $assignment['target_type'].':'.$assignment['target_id'];
+        if (!isset($shareTargets[$key])) continue;
+        if (empty($assignment['ended'])) $shareActive[] = $key; else $shareEnded[] = $key;
     }
 }
+$shareData = $row && $row['published'] && !$row['archived'] && $shareTargets
+    ? ' data-content="trail:'.teacherShellEscape($id).'" data-kind="trail"'
+        .' data-title="'.teacherShellEscape($document['title'] ?? '').'"'
+        .' data-assigned="'.teacherShellEscape(json_encode(array_values($shareActive))).'"'
+        .' data-ended="'.teacherShellEscape(json_encode(array_values($shareEnded))).'"'
+    : '';
 ?>
 <!doctype html>
 <html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -165,14 +173,13 @@ if ($row && $row['published'] && !$row['archived']) {
 <div class="trail-teacher">
 <?php if ($row || $creatingDraft): ?><div class="studio-trail-workbench bg-white rounded-2xl border border-sand-200 shadow-sm overflow-visible"><?php endif; ?>
 <?php if ($row): ?>
-    <header class="studio-trail-head px-4 sm:px-6 py-4 border-b border-sand-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 bg-sand-50/60 rounded-t-2xl">
+    <header class="studio-trail-head px-4 sm:px-6 py-4 border-b border-sand-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 bg-sand-50/60 rounded-t-2xl"<?= $shareData ?>>
         <div class="flex items-start sm:items-center gap-3 min-w-0">
             <a class="studio-btn studio-btn-back" href="<?= $escape($backUrl) ?>"><?= studioIcon('back') ?> <?= $fromLibrary ? 'Innehåll' : 'Alla lärstigar' ?></a>
             <div class="hidden sm:block h-6 w-px bg-sand-200" aria-hidden="true"></div>
             <div class="min-w-0">
                 <div class="flex items-center gap-2.5 flex-wrap">
                     <h1 id="trail-title" class="text-lg sm:text-xl font-bold text-stone-900 truncate" title="<?= $escape($document['title']) ?>"><?= $escape($document['title']) ?></h1>
-                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-pine-50 text-pine-700 border border-pine-100">Lärstig</span>
                 </div>
             <?php [$state, $status] = trailAdminStatus($row, 'Utkast · Sparat'); ?>
             <p class="mt-1.5 flex flex-wrap items-center gap-2 text-xs"><span class="studio-mini" data-state="<?= $state ?>"><?= $status ?></span></p>
@@ -182,8 +189,10 @@ if ($row && $row['published'] && !$row['archived']) {
             <?php if ($showEditor && !$row['archived']): ?>
             <button type="button" class="studio-btn" id="trail-settings" aria-controls="trail-plan" aria-expanded="false"><?= studioIcon('settings') ?> Inställningar</button>
             <button class="studio-btn" form="trail-editor-form" name="action" value="save"><?= studioIcon('save') ?> Spara utkast</button>
-            <?php if ($row['published']): ?>
-            <a class="studio-btn studio-btn-muted" href="dashboard.php?<?= $escape(http_build_query(['kind'=>'trail','share'=>'trail:'.$id])) ?>"><?= studioIcon('publish') ?> Dela</a>
+            <?php if ($row['published'] && $shareTargets): ?>
+            <button type="button" class="studio-btn studio-btn-muted" data-share><?= studioIcon('publish') ?> Dela</button>
+            <?php elseif ($row['published']): ?>
+            <a class="studio-btn studio-btn-muted" href="#trail-assignment"><?= studioIcon('publish') ?> Dela</a>
             <?php else: ?>
             <a class="studio-btn studio-btn-muted" href="#trail-publication"><?= studioIcon('publish') ?> Publicera &amp; dela</a>
             <?php endif; ?>
@@ -208,7 +217,7 @@ if ($row && $row['published'] && !$row['archived']) {
         <?php if (is_array($publishReceipt) && !$publishReceipt['reviewed']): ?>
         <p>Du publicerade utan att ha gått igenom den här versionen som elev. <a href="../play/larstig.php?id=<?= $escape($id) ?>&amp;preview=1">Förhandsgranska den nu</a> om du vill kontrollera den i efterhand.</p>
         <?php endif; ?>
-        <p class="trail-receipt-actions"><a class="trail-button trail-primary" href="dashboard.php?<?= $escape(http_build_query(['kind'=>'trail','share'=>'trail:'.$id])) ?>">Dela nu</a>
+        <p class="trail-receipt-actions"><a class="trail-button trail-primary" href="#trail-assignment">Dela nu</a>
             <a class="trail-button" href="../play/larstig.php?id=<?= $escape($id) ?>">Elevlänk</a></p>
     </div>
     <?php endif; ?>
@@ -316,24 +325,24 @@ if ($row && $row['published'] && !$row['archived']) {
 <?php elseif ($row || $creatingDraft): ?><pre><?= $escape($input) ?></pre><?php endif; ?>
 <?php if ($row || $creatingDraft): ?></div><?php endif; ?>
     <?php if (!empty($row['published']) && !$row['archived']): ?>
-    <section id="trail-assignment" class="trail-panel trail-assignment" aria-labelledby="trail-assignment-heading">
+    <section id="trail-assignment" class="trail-panel trail-assignment" aria-labelledby="trail-assignment-heading"<?= $shareData ?>>
         <h2 id="trail-assignment-heading">Dela ut lärstigen</h2>
         <?php if ($assignmentReceipt): ?>
-            <p role="status">Utdelad till <?= $escape($assignmentReceipt['target_name']) ?> · <?= (int)$assignmentReceipt['recipients'] ?> <?= $assignmentReceipt['recipients']===1 ? 'elev' : 'elever' ?>.
-            <a href="followup.php?assignment=<?= $escape(rawurlencode($assignmentReceipt['assignment']['id'])) ?>">Följ upp utdelningen</a></p>
+            <?php $shared = array_filter($assignmentReceipt, static fn($entry)=>empty($entry['ended']));
+                  $stopped = array_filter($assignmentReceipt, static fn($entry)=>!empty($entry['ended'])); ?>
+            <p role="status">
+                <?php if ($shared): ?>Utdelad till <?= $escape(implode(', ',array_unique(array_column($shared,'name')))) ?>.<?php endif; ?>
+                <?php if ($stopped): ?>Avslutad för <?= $escape(implode(', ',array_unique(array_column($stopped,'name')))) ?>. Eleverna hittar den under Tidigare.<?php endif; ?>
+                <?php if (count($shared) === 1): $entry = reset($shared); ?>
+                <a href="followup.php?assignment=<?= $escape(rawurlencode($entry['id'])) ?>">Följ upp utdelningen</a>
+                <?php elseif ($shared): ?>
+                <a href="followup.php">Utdelat och resultat</a>
+                <?php endif; ?>
+            </p>
         <?php endif; ?>
-        <?php if ($classSizes): ?>
-        <form method="post" class="trail-management">
-            <?= csrfField() ?>
-            <label for="trail-class">Klass</label>
-            <select id="trail-class" name="class_id" required>
-                <option value="">Välj klass</option>
-                <?php foreach ($classes as $classId=>$class): $size=$classSizes[$classId] ?? 0; ?>
-                <option value="<?= $escape($classId) ?>"<?= $size===0 ? ' disabled' : '' ?>><?= $escape($class['name']) ?> · <?= $size ?> <?= $size===1 ? 'elev' : 'elever' ?></option>
-                <?php endforeach; ?>
-            </select>
-            <button type="submit" class="trail-button trail-primary" name="action" value="assign">Dela ut</button>
-        </form>
+        <?php if ($shareTargets): ?>
+        <p>Klass, grupp eller enskild elev. De som redan har lärstigen är förkryssade; kryssa ur för att avsluta utdelningen.</p>
+        <button type="button" class="trail-button trail-primary" data-share>Dela ut</button>
         <?php else: ?><p>Lägg till elever i en klass under <a href="classes.php">Klasser</a> för att kunna dela ut.</p><?php endif; ?>
     </section>
     <?php endif; ?>
@@ -374,6 +383,9 @@ if ($row && $row['published'] && !$row['archived']) {
 </div>
 <?php endif; ?>
 </main>
+<?php if ($shareTargets): libraryShareDialog($shareTargets); ?>
+<script src="../engine/teacher-share-dialog.js?v=<?= filemtime(__DIR__.'/../engine/teacher-share-dialog.js') ?>" defer></script>
+<?php endif; ?>
 <script src="../engine/larstig-hotspots.js?v=<?= filemtime(__DIR__.'/../engine/larstig-hotspots.js') ?>" defer></script>
 <?php if (!empty($trails)): ?><script src="../engine/larstig-list.js?v=<?= filemtime(__DIR__.'/../engine/larstig-list.js') ?>" defer></script><?php endif; ?>
 <script src="../engine/larstig-icons.js?v=<?= filemtime(__DIR__.'/../engine/larstig-icons.js') ?>" defer></script>

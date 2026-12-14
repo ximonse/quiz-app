@@ -19,36 +19,71 @@ function teacherTrailDeleteForm(string $url, array $trail, string $title, string
 }
 
 function libraryAssign(string $teacher, array $post): array {
-    $parts=explode(':',is_string($post['content'] ?? null) ? $post['content'] : '',2);
+    // En rad, eller flera av samma slag efter en massmarkerad publicering.
+    $entries=array_values(array_filter(explode(',',is_string($post['content'] ?? null) ? $post['content'] : '')));
+    $kind=null;
+    $contentIds=[];
+    foreach ($entries as $entry) {
+        $pair=explode(':',$entry,2);
+        if (count($pair)!==2 || ($kind!==null && $pair[0]!==$kind)) { $contentIds=[]; break; }
+        $kind=$pair[0];
+        $contentIds[]=$pair[1];
+    }
+    $contentIds=array_values(array_unique($contentIds));
     $targets=$post['targets'] ?? (isset($post['target']) ? [$post['target']] : []);
-    if (count($parts)!==2 || !in_array($parts[0],['quiz','trail'],true) || !is_array($targets) ||
-        !$targets || count($targets)>250 || array_filter($targets,static fn($value)=>!is_string($value))) {
+    // De utdelningar som var igång när rutan öppnades. En mottagare som fanns
+    // där men inte bland kryssen ska avslutas, så samma ruta både delar ut och
+    // tar tillbaka.
+    $wasActive=array_filter(explode(',',is_string($post['active'] ?? null) ? $post['active'] : ''));
+    if (!$contentIds || count($contentIds)>250 || !in_array($kind,['quiz','trail'],true) ||
+        !is_array($targets) || count($targets)>250 || count($wasActive)>250 ||
+        array_filter($targets,static fn($value)=>!is_string($value))) {
         throw new DomainException('Välj innehåll och minst en mottagare.');
     }
-    [$kind,$contentId]=$parts;
-    $fromDialog=isset($post['targets']);
-    return classroomUpdate(static function (&$data) use ($targets,$kind,$contentId,$teacher,$fromDialog) {
+    $fromDialog=isset($post['targets']) || isset($post['active']);
+    $ending=array_values(array_unique(array_diff($wasActive,$targets)));
+    if (!$targets && !$ending) throw new DomainException('Välj innehåll och minst en mottagare.');
+    $picked=array_values(array_unique($targets));
+    return classroomUpdate(static function (&$data) use ($picked,$ending,$kind,$contentIds,$teacher,$fromDialog) {
         $names=[];
-        foreach (array_unique($targets) as $selection) {
+        $split=static function (string $selection): array {
             $recipient=explode(':',$selection,2);
             if (count($recipient)!==2) throw new DomainException('Välj en giltig mottagare.');
-            [$type,$id]=$recipient;
-            if ($fromDialog && $kind==='quiz' && in_array($type,['classes','groups','students'],true)) {
-                $existing=array_filter($data['assignments'] ?? [],static fn($assignment)=>
-                    $assignment['teacher_id']===$teacher && $assignment['kind']===$kind &&
-                    $assignment['content_id']===$contentId && $assignment['target_type']===$type && $assignment['target_id']===$id);
-                if ($existing) {
-                    if (!classroomContent(reset($existing))) throw new DomainException('Innehållet måste vara publicerat.');
-                    $target=classroomOwned($data,$type,$id,$teacher);
-                    if ($type==='students' && empty($target['active'])) throw new DomainException('Välj en aktiv elev.');
-                    // Samma mottagare igen: återuppta en avslutad utdelning.
-                    unset($data['assignments'][array_key_first($existing)]['ended']);
-                    $names[]=['name'=>$target['name'],'id'=>reset($existing)['id']];
-                    continue;
+            return $recipient;
+        };
+        foreach ($contentIds as $contentId) {
+            foreach ($picked as $selection) {
+                [$type,$id]=$split($selection);
+                if ($fromDialog && $kind==='quiz' && in_array($type,['classes','groups','students'],true)) {
+                    $existing=array_filter($data['assignments'] ?? [],static fn($assignment)=>
+                        $assignment['teacher_id']===$teacher && $assignment['kind']===$kind &&
+                        $assignment['content_id']===$contentId && $assignment['target_type']===$type && $assignment['target_id']===$id);
+                    if ($existing) {
+                        if (!classroomContent(reset($existing))) throw new DomainException('Innehållet måste vara publicerat.');
+                        $target=classroomOwned($data,$type,$id,$teacher);
+                        if ($type==='students' && empty($target['active'])) throw new DomainException('Välj en aktiv elev.');
+                        // Samma mottagare igen: återuppta en avslutad utdelning.
+                        unset($data['assignments'][array_key_first($existing)]['ended']);
+                        $names[]=['name'=>$target['name'],'id'=>reset($existing)['id'],'ended'=>false];
+                        continue;
+                    }
+                }
+                $receipt=classroomAssign($data,$teacher,$type,$id,$kind,$contentId,'teacher');
+                $names[]=['name'=>$receipt['target_name'],'id'=>$receipt['assignment']['id'],'ended'=>false];
+            }
+            foreach ($ending as $selection) {
+                [$type,$id]=$split($selection);
+                foreach ($data['assignments'] ?? [] as $aid=>$assignment) {
+                    if ($assignment['teacher_id']!==$teacher || $assignment['kind']!==$kind ||
+                        $assignment['content_id']!==$contentId || $assignment['target_type']!==$type ||
+                        $assignment['target_id']!==$id || !empty($assignment['ended'])) continue;
+                    // Avslutad, inte raderad: resultat och historik ligger kvar
+                    // och eleven hittar uppgiften under Tidigare.
+                    $data['assignments'][$aid]['ended']=gmdate('c');
+                    $names[]=['name'=>$data[$type][$id]['name'] ?? '','id'=>$aid,'ended'=>true];
+                    break;
                 }
             }
-            $receipt=classroomAssign($data,$teacher,$type,$id,$kind,$contentId,'teacher');
-            $names[]=['name'=>$receipt['target_name'],'id'=>$receipt['assignment']['id']];
         }
         return $names;
     });
@@ -95,7 +130,7 @@ function libraryStatusBadge(string $state,string $label): void {
     echo '<span data-state="'.teacherShellEscape($state).'" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border '.$badge.'"><span class="w-1.5 h-1.5 rounded-full '.$dot.'" aria-hidden="true"></span>'.teacherShellEscape($label).'</span>';
 }
 
-function libraryDialogs(array $targets): void {
+function libraryShareDialog(array $targets): void {
     $e='teacherShellEscape';
 ?>
 <dialog id="share-dialog" class="studio-library-dialog library-dialog" aria-labelledby="share-title" data-assign-panel>
@@ -104,6 +139,8 @@ function libraryDialogs(array $targets): void {
         <?= csrfField() ?>
         <input type="hidden" name="action" value="assign">
         <input type="hidden" name="content" id="share-content">
+        <!-- Vilka som var igång när rutan öppnades. Servern avslutar de som kryssats ur. -->
+        <input type="hidden" name="active" id="share-active">
         <label for="share-query">Sök mottagare</label>
         <input type="search" id="share-query" class="w-full px-2.5 py-1.5 rounded-lg border border-sand-300" placeholder="Sök på namn" autocomplete="off">
         <div class="share-tabs" role="group" aria-label="Mottagartyp">
@@ -117,7 +154,7 @@ function libraryDialogs(array $targets): void {
                 <label class="share-recipient" data-target-type="<?= $e($target['type']) ?>" data-target-search="<?= $e($target['name'].' '.$target['detail']) ?>">
                     <input type="checkbox" name="targets[]" value="<?= $e($id) ?>">
                     <span><?= $e($target['name']) ?> <small><?= $e($target['detail']) ?></small></span>
-                    <small class="library-already repeat-label" hidden>Redan utdelad</small>
+                    <small class="library-already repeat-label" hidden></small>
                 </label>
             <?php endforeach; ?>
         </div>
@@ -129,6 +166,13 @@ function libraryDialogs(array $targets): void {
         </div>
     </form>
 </dialog>
+<?php
+}
+
+function libraryDialogs(array $targets): void {
+    $e='teacherShellEscape';
+    libraryShareDialog($targets);
+?>
 <dialog id="trail-stats-dialog" class="studio-library-dialog library-dialog" aria-labelledby="trail-stats-title">
     <div class="px-4 py-3 border-b border-sand-200 bg-sand-50/70 rounded-t-xl flex items-center justify-between gap-2.5"><h2 id="trail-stats-title"></h2><button type="button" data-close-dialog aria-label="Stäng">×</button></div>
     <div class="p-4 space-y-3 text-xs sm:text-[13px] text-stone-700 max-h-[70vh] overflow-y-auto" id="trail-stats-recipients"></div>

@@ -41,8 +41,10 @@ function classroomRemovePupil(array &$data, string $id): void {
 // skrivs på uppgiften så läraren ser vad en AI delat ut. Material (PDF) går
 // inte via den här vägen — uppladdningen hanteras bara i appen.
 function classroomAssign(array &$data, string $teacher, string $targetType, string $targetId, string $kind, string $contentId, string $source): array {
-    $targetTypes=$kind==='trail' ? ['classes','students'] : ['classes','groups'];
-    if ($kind==='quiz' && $source==='teacher') $targetTypes[]='students';
+    // Class, group or a single pupil for both kinds; a quiz reaches a single
+    // pupil only from the teacher's own hand.
+    $targetTypes=['classes','groups'];
+    if ($kind==='trail' || ($kind==='quiz' && $source==='teacher')) $targetTypes[]='students';
     if (!in_array($targetType,$targetTypes,true)) throw new DomainException('Välj en giltig mottagare.');
     if (!in_array($kind,['quiz','cards','deck','trail'],true)) {
         throw new DomainException('Välj innehåll.');

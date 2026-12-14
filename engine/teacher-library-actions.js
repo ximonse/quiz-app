@@ -1,68 +1,14 @@
+// Statistics and QR dialogs for the teacher's content library.
+// The share dialog lives in teacher-share-dialog.js, which both this page and
+// the trail editor load.
 (() => {
-    const share = document.getElementById('share-dialog');
-    const query = document.getElementById('share-query');
-    const recipients = [...share.querySelectorAll('[data-target-type]')];
-    const tabs = [...share.querySelectorAll('[data-target-filter]')];
-    let allowed;
-    let activeFilter = '';
-    function syncShare() {
-        const value = query.value.trim().toLocaleLowerCase('sv');
-        let matches = 0;
-        let selected = 0;
-        for (const row of recipients) {
-            const type = row.dataset.targetType;
-            row.hidden = !allowed.includes(type) || (activeFilter && activeFilter !== type) ||
-                !row.dataset.targetSearch.toLocaleLowerCase('sv').includes(value);
-            if (!row.hidden) matches++;
-            const check = row.querySelector('input');
-            check.disabled = !allowed.includes(type);
-            if (check.checked && !check.disabled) selected++;
-        }
-        for (const tab of tabs) {
-            const type = tab.dataset.targetFilter;
-            tab.hidden = Boolean(type && !allowed.includes(type));
-            tab.setAttribute('aria-pressed', String(type === activeFilter));
-        }
-        document.getElementById('share-empty').hidden = matches > 0;
-        document.getElementById('share-count').textContent = selected ? selected + ' valda' : '';
-        document.getElementById('share-submit').disabled = selected === 0;
-    }
-    function openShare(row, button) {
-        const previous = new Set(JSON.parse(row.dataset.assigned));
-        allowed = row.dataset.kind === 'trail' ? ['classes','students'] : ['classes','groups','students'];
-        activeFilter = '';
-        query.value = '';
-        for (const recipient of recipients) {
-            const check = recipient.querySelector('input');
-            check.checked = false;
-            recipient.querySelector('.library-already').hidden = !previous.has(check.value);
-        }
-        document.getElementById('share-title').textContent = row.dataset.title;
-        document.getElementById('share-content').value = row.dataset.content;
-        document.getElementById('share-submit').textContent = previous.size ? 'Dela igen' : 'Dela';
-        syncShare();
-        open(share, button);
-        query.focus();
-    }
     function open(dialog, button) {
         if (button) dialog.addEventListener('close', () => button.focus(), {once:true});
         dialog.showModal();
     }
-    for (const dialog of document.querySelectorAll('.library-dialog')) {
+    for (const dialog of document.querySelectorAll('.library-dialog:not(#share-dialog)')) {
         dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
         dialog.querySelectorAll('[data-close-dialog]').forEach(button => button.addEventListener('click', () => dialog.close()));
-    }
-    query.addEventListener('input', syncShare);
-    share.addEventListener('change', syncShare);
-    for (const tab of tabs) tab.addEventListener('click', () => {activeFilter = tab.dataset.targetFilter; syncShare();});
-    for (const button of document.querySelectorAll('[data-share]')) button.addEventListener('click', () => openShare(button.closest('[data-content]'), button));
-    const resume = new URL(location.href);
-    const pending = resume.searchParams.get('share');
-    if (pending) {
-        const row = [...document.querySelectorAll('[data-content]')].find(item => item.dataset.content === pending);
-        if (row?.querySelector('[data-share]')) openShare(row, row.querySelector('[data-share]'));
-        resume.searchParams.delete('share');
-        history.replaceState(history.state,'',resume);
     }
 
     const stats = document.getElementById('trail-stats-dialog');
