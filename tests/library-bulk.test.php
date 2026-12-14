@@ -131,13 +131,15 @@ if (!in_array('sqlite', PDO::getAvailableDrivers(), true)) {
         return 'trail:'.$id.':'.trailGet($db, $id, $teacher)['draft_revision'];
     };
 
-    // Publication keeps the preview gate, also in bulk.
-    $receipt = libraryBulkRun($teacher, ['bulk'=>'publish','picked'=>[$trailPick($trailA)]]);
-    check(trailGet($db, $trailA, $teacher)['published'] === null, 'A trail was published without a completed preview.');
-    check(str_contains($receipt, 'förhandsgranskningen'), 'The preview gate was not reported: '.$receipt);
+    // Genomgången som elev spärrar inte publiceringen, men kvittot säger ifrån.
+    $receipt = libraryBulkRun($teacher, ['bulk'=>'publish','picked'=>[$trailPick($trailB)]]);
+    check(trailGet($db, $trailB, $teacher)['published'] !== null, 'An unreviewed trail was refused in bulk: '.$receipt);
+    check(str_contains($receipt, 'utan att du gått igenom versionen som elev'),
+        'Publishing an unreviewed trail was not reported: '.$receipt);
     $_SESSION['trail_preview_complete'][$trailA] = trailGet($db, $trailA, $teacher)['draft_revision'];
     $receipt = libraryBulkRun($teacher, ['bulk'=>'publish','picked'=>[$trailPick($trailA)]]);
     check(trailGet($db, $trailA, $teacher)['published'] !== null, 'A reviewed trail was not published: '.$receipt);
+    check(!str_contains($receipt, 'utan att du gått igenom'), 'A reviewed trail was reported as untried: '.$receipt);
 
     // A trail a pupil has started is archived, never deleted.
     $version = trailGet($db, $trailA, $teacher)['draft_revision'];

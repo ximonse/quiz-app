@@ -102,7 +102,8 @@ $trails = [];
 $trailError = '';
 if ($trailConfigured) {
     try {
-        $trails = trailTeacherList(trailDb(), $teacherId);
+        $trailDb = trailDb();
+        $trails = trailTeacherList($trailDb, $teacherId);
     } catch (QuizAiError | PDOException) {
         $trailError = 'Lärstigarna kunde inte läsas in.';
     }
@@ -396,10 +397,14 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
                 $recipients = array_values($assignedTo['trail'][$trail['id']] ?? []);
                 $trailMeta = array_filter(['Lärstig',$document['theme'] ?? '',$document['audience'] ?? '',count($document['moments'] ?? []).' moment']);
                 $tags = $trailTags[$trail['id']];
+                // Säger om utkastet är genomgånget som elev, så bulkrutan kan
+                // säga vad som publiceras oprovat.
+                $reviewed = trailReviewed($trailDb, $trail['id'], $trail['draft_revision']);
             ?>
             <article class="library-record px-3.5 py-2 hover:bg-sand-50/90 transition-colors md:grid library-layout md:items-center md:gap-3" data-content="trail:<?= $e($trail['id']) ?>" data-assigned="<?= $e(json_encode(array_keys($assignedTo['trail'][$trail['id']] ?? []))) ?>" data-kind="trail" data-state="<?= $state ?>" data-status-label="<?= $e($stateLabels[$state]) ?>" data-recipients="<?= count($recipients) ?>" data-created="<?= $created ?>" data-updated="<?= $updated ?>"
                      data-title="<?= $e($document['title'] ?? '') ?>" data-type="Lärstig" data-subject="<?= $e($document['theme'] ?? '') ?>"
-                     data-tags="<?= $e(implode(',', array_keys($tags))) ?>" data-audience="<?= $e($document['audience'] ?? '') ?>">
+                     data-tags="<?= $e(implode(',', array_keys($tags))) ?>" data-audience="<?= $e($document['audience'] ?? '') ?>"
+                     data-reviewed="<?= $reviewed ? '1' : '0' ?>">
                     <div class="flex items-center gap-2.5 min-w-0">
                         <label class="library-pick"><input type="checkbox" form="library-bulk" name="picked[]" value="trail:<?= $e($trail['id']) ?>:<?= $e($trail['draft_revision']) ?>" aria-label="Markera <?= $e($document['title'] ?? '') ?>"></label>
                         <?= $libraryIcon(true) ?>
@@ -704,8 +709,9 @@ if (libraryBulkForm) {
             // "Publicerat + utkast" att de väntande ändringarna går live.
             const pending = selected.filter(entry => entry.row.dataset.state === 'changed').length;
             const staged = pending ? '\n\n' + word(pending, 'rad har', 'rader har') + ' väntande ändringar som går ut till eleverna direkt.' : '';
-            if (!confirm('Publicera ' + word(selected.length, 'markerad rad', 'markerade rader') + ' utan att öppna granskningssidan?\n\n' + titles + more + staged +
-                '\n\nEn lärstig som du inte har gått igenom som elev publiceras inte.' + extra)) event.preventDefault();
+            const untried = selected.filter(entry => entry.row.dataset.kind === 'trail' && entry.row.dataset.reviewed === '0').length;
+            const unseen = untried ? '\n\n' + word(untried, 'lärstig är', 'lärstigar är') + ' inte genomgången som elev och publiceras ändå.' : '';
+            if (!confirm('Publicera ' + word(selected.length, 'markerad rad', 'markerade rader') + ' utan att öppna granskningssidan?\n\n' + titles + more + staged + unseen + extra)) event.preventDefault();
         }
     });
 

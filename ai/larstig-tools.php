@@ -25,7 +25,7 @@ function trailAiTools(bool $write, bool $teacherScope = false): array {
     ];
     if ($teacherScope) {
         $approved = ['type'=>'boolean','const'=>true,'description'=>'The user explicitly confirmed the named action on this target.'];
-        $definitions['larstig_change_status'] = ['Publish, unpublish, archive or restore the named learning trail after explicit confirmation. Publishing requires the teacher to complete the current learner preview in the app. Read larstig_get for state_revision and preview_url. Unpublishing stops new starts; pupils who have begun keep their session. Archiving only removes the trail from the library view and leaves pupil access untouched.',
+        $definitions['larstig_change_status'] = ['Publish, unpublish, archive or restore the named learning trail after explicit confirmation. Publishing no longer requires the teacher to complete the current learner preview, but say in the confirmation when review_completed is false, so the teacher knows the version reaches pupils untried. Read larstig_get for state_revision and preview_url. Unpublishing stops new starts; pupils who have begun keep their session. Archiving only removes the trail from the library view and leaves pupil access untouched.',
             ['action'=>['type'=>'string','enum'=>['publish','unpublish','archive','restore']],
              'id'=>$id,'state_revision'=>$text,'request_id'=>$text,'approved'=>$approved],
             ['action','id','state_revision','request_id','approved'],false];
@@ -176,7 +176,9 @@ function trailAiChangeStatus(string $teacher, string $id, array $args): array {
         }
         if (!hash_equals(trailAiStateRevision($row),$expected)) throw new QuizAiError('Read the current trail state and confirm again.',409);
         match ($action) {
-            'publish'=>trailPublishLocked($db,$row,$row['draft_revision']),
+            // approved är redan lärarens uttryckliga bekräftelse, så genomgången
+            // som elev spärrar inte heller här. Se D30.
+            'publish'=>trailPublishLocked($db,$row,$row['draft_revision'],false,true),
             'unpublish'=>trailHide($db,$teacher,$id,false),
             'archive'=>trailArchive($db,$teacher,$id,true),
             'restore'=>trailRestore($db,$teacher,$id),

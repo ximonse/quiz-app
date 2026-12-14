@@ -289,6 +289,11 @@ function trailRecordReview(PDO $db, string $id, string $teacher, string $revisio
         ON CONFLICT(trail) DO UPDATE SET revision=excluded.revision', [$id,$teacher,$revision]);
 }
 
+/** Har läraren gått igenom just den här revisionen som elev? */
+function trailReviewed(PDO $db, string $id, string $revision): bool {
+    return ($_SESSION['trail_preview_complete'][$id] ?? null) === $revision || trailIsReviewed($db,$id,$revision);
+}
+
 function trailIsReviewed(PDO $db, string $id, string $revision): bool {
     if (!trailRow($db,"SELECT 1 FROM sqlite_master WHERE type='table' AND name='trail_reviews'",[])) return false;
     return trailRow($db,'SELECT 1 FROM trail_reviews WHERE trail=? AND revision=?',[$id,$revision]) !== null;
@@ -299,18 +304,23 @@ function trailVersionNumber(PDO $db, string $id): int {
     return (int)trailRow($db,'SELECT COUNT(*) AS n FROM trail_versions WHERE trail=?',[$id])['n'];
 }
 
-function trailPublish(PDO $db, string $teacher, string $id, string $revision, bool $sessionReviewed = false): void {
-    trailTransaction($db, static function () use ($db,$teacher,$id,$revision,$sessionReviewed) {
-        trailPublishLocked($db,trailGet($db,$id,$teacher),$revision,$sessionReviewed);
+// Genomgången som elev är ett råd, inte en spärr: läraren kan alltid publicera
+// genom att bekräfta att versionen inte är provad. Varje publiceringsväg måste
+// därför säga uttryckligen att läraren bekräftat det. Se D30.
+function trailPublish(PDO $db, string $teacher, string $id, string $revision,
+    bool $sessionReviewed = false, bool $confirmedUnreviewed = false): void {
+    trailTransaction($db, static function () use ($db,$teacher,$id,$revision,$sessionReviewed,$confirmedUnreviewed) {
+        trailPublishLocked($db,trailGet($db,$id,$teacher),$revision,$sessionReviewed,$confirmedUnreviewed);
     });
 }
 
-function trailPublishLocked(PDO $db, array $row, string $revision, bool $sessionReviewed = false): void {
+function trailPublishLocked(PDO $db, array $row, string $revision,
+    bool $sessionReviewed = false, bool $confirmedUnreviewed = false): void {
     if ($row['archived']) throw new QuizAiError('Lärstigen är arkiverad.',409);
     if (!hash_equals($row['draft_revision'],$revision)) {
         throw new QuizAiError('Utkastet har ändrats. Ladda om och granska igen.',409);
     }
-    if (!$sessionReviewed && !trailIsReviewed($db,$row['id'],$revision)) {
+    if (!$sessionReviewed && !$confirmedUnreviewed && !trailIsReviewed($db,$row['id'],$revision)) {
         throw new QuizAiError('Genomför förhandsgranskningen av aktuellt utkast före publicering.',409);
     }
     $document = json_decode($row['draft'],true,flags:JSON_THROW_ON_ERROR);

@@ -57,12 +57,16 @@ try {
             header('Location: '.$backUrl,true,303);
             exit;
         } elseif ($action === 'publish' && $id !== null) {
-            trailPublish($db,$teacher,$id,$revision,($_SESSION['trail_preview_complete'][$id] ?? null) === $revision);
+            // Läraren bekräftar i knappen att versionen inte är provad; kvittot
+            // säger efteråt vilket av de två som gällde.
+            $reviewed = trailReviewed($db,$id,$revision);
+            trailPublish($db,$teacher,$id,$revision,$reviewed,true);
             // A receipt instead of only a changed status label (H).
             $version = trailVersionNumber($db,$id);
-            $_SESSION['trail_published'][$id] = $version;
+            $_SESSION['trail_published'][$id] = ['version'=>$version,'reviewed'=>$reviewed];
             if ($shareAfterPublish) {
-                $_SESSION['dashboard_message'] = 'Publicerad: version '.$version.'. Välj vilka som ska få lärstigen.';
+                $_SESSION['dashboard_message'] = 'Publicerad: version '.$version.'.'
+                    .($reviewed ? '' : ' Du gick inte igenom versionen som elev.').' Välj vilka som ska få lärstigen.';
                 header('Location: dashboard.php?'.http_build_query(['share'=>'trail:'.$id,'kind'=>'trail'] + $backParams),true,303);
                 exit;
             }
@@ -199,8 +203,11 @@ if ($row && $row['published'] && !$row['archived']) {
     <?php endif; ?>
     <?php if ($publishReceipt && $row['published']): ?>
     <div class="trail-receipt" role="status">
-        <h2>Publicerad: version <?= (int)$publishReceipt ?></h2>
+        <h2>Publicerad: version <?= (int)($publishReceipt['version'] ?? $publishReceipt) ?></h2>
         <p>Eleverna ser den här versionen när den delas ut. Elever som redan har börjat fortsätter på sin version.</p>
+        <?php if (is_array($publishReceipt) && !$publishReceipt['reviewed']): ?>
+        <p>Du publicerade utan att ha gått igenom den här versionen som elev. <a href="../play/larstig.php?id=<?= $escape($id) ?>&amp;preview=1">Förhandsgranska den nu</a> om du vill kontrollera den i efterhand.</p>
+        <?php endif; ?>
         <p class="trail-receipt-actions"><a class="trail-button trail-primary" href="dashboard.php?<?= $escape(http_build_query(['kind'=>'trail','share'=>'trail:'.$id])) ?>">Dela nu</a>
             <a class="trail-button" href="../play/larstig.php?id=<?= $escape($id) ?>">Elevlänk</a></p>
     </div>
@@ -332,14 +339,18 @@ if ($row && $row['published'] && !$row['archived']) {
     <?php endif; ?>
 <?php if ($row && !$row['archived']): ?>
     <div class="trail-management" id="trail-publication">
-        <?php if ($shareAfterPublish && !$row['published'] && ($_SESSION['trail_preview_complete'][$id] ?? null) !== $row['draft_revision']): ?>
-        <p>Slutför förhandsgranskningen som elev före publicering.</p>
+        <?php $reviewedDraft = trailReviewed($db,$id,$row['draft_revision']); ?>
+        <?php if (!$reviewedDraft && $row['draft_revision'] !== $row['published']): ?>
+        <p>Du har inte gått igenom den här versionen som elev. Du kan publicera ändå.</p>
         <?php endif; ?>
         <?php if ($row['published']): ?><a href="../play/larstig.php?id=<?= $escape($id) ?>">Elevlänk</a><?php endif; ?>
         <?php if ($row['draft_revision'] !== $row['published']): ?>
             <form method="post"><?= csrfField() ?>
                 <input type="hidden" name="revision" value="<?= $escape($row['draft_revision']) ?>">
-                <button class="trail-button" name="action" value="publish"><?= $shareAfterPublish ? 'Publicera och välj mottagare' : 'Publicera granskad version' ?></button>
+                <button class="trail-button" name="action" value="publish"<?= $reviewedDraft ? '' : ' onclick="return confirm(\'Publicera utan att ha gått igenom versionen som elev? Eleverna får den här versionen när den delas ut.\')"' ?>><?php
+                    if ($shareAfterPublish) echo 'Publicera och välj mottagare';
+                    else echo $reviewedDraft ? 'Publicera granskad version' : 'Publicera utan genomgång';
+                ?></button>
             </form>
         <?php endif; ?>
         <details class="trail-advanced"><summary>Avancerat</summary>
