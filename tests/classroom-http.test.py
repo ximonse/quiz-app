@@ -299,6 +299,23 @@ return false;
     check('/q/aabbccdd.html?' in req(pupil,'/student/open.php?assignment='+legacy_a)[2], 'Ended assignment could not be opened')
     admin({'action':'assignments_resume','assignment_ids[]':[legacy_a]})
     check(link in req(pupil,'/student/')[1].partition('Tidigare uppgifter')[0], 'Resumed assignment did not come back')
+    # Samma atgard fran uppfoljningen, pa den oppnade utdelningen. Vyn skriver
+    # bara de tva atgarderna den sjalv erbjuder: resten av classroomAdminAction
+    # nas inte harifran, och en POST utan giltig token avvisas.
+    followup='/admin/followup.php?assignment='+legacy_a
+    def follow(action):
+        return req(teacher, followup, form={'csrf_token': teacher_csrf,'action':action})
+    check(follow('assignments_end')[0]==200 and state()['assignments'][legacy_a].get('ended'),
+          'Uppfoljningen avslutade inte utdelningen')
+    check('Avslutad' in req(teacher, followup)[1], 'Uppfoljningen visade inte att utdelningen ar avslutad')
+    check(follow('assignments_resume')[0]==200 and not state()['assignments'][legacy_a].get('ended'),
+          'Uppfoljningen aterupptog inte utdelningen')
+    groups_before=len(state().get('groups', {}))
+    check('vyn' in req(teacher, followup, form={'csrf_token':teacher_csrf,'action':'group_delete','group_id':'g_fixture'})[1],
+          'Uppfoljningen avvisade inte en frammande atgard')
+    check(len(state().get('groups', {}))==groups_before, 'En frammande atgard pa uppfoljningen andrade grupperna')
+    check(req(teacher, followup, form={'action':'assignments_end'})[0]==403 and not state()['assignments'][legacy_a].get('ended'),
+          'Uppfoljningen avvisade inte en POST utan token')
     # Ett arkiverat quiz ligger ocksa under Tidigare: lararens hylla, inte elevens atkomst.
     archive=lambda action: req(teacher,'/admin/dashboard.php',form={'csrf_token':teacher_csrf,'action':action,'quiz_id':'aabbccdd'})
     archive('archive')

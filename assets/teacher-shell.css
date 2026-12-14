@@ -91,6 +91,8 @@ body.teacher-workflow{background:#f3f5f8;color:#1f2937;font:16px/1.45 system-ui,
   display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;margin-bottom:8px;
 }
 .teacher-workflow .workflow-heading h2{margin:0;font-size:20px;font-weight:600;letter-spacing:-.015em}
+.teacher-workflow .workflow-heading-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}
+.teacher-workflow .workflow-heading-actions form{margin:0}
 .teacher-workflow #quiz-count{margin-left:4px;font-weight:500;font-size:14px}
 .teacher-workflow .workflow-toolbar,.teacher-workflow .workflow-assign-controls{
   display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-bottom:8px;

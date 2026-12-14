@@ -100,6 +100,21 @@ function startFixture() {
     check(await shelf.locator('.past-list li').first().isVisible(),'Tidigare uppgifter did not open');
     await pupil.screenshot({path:shot('assignment-end-pupil-mixed.png'),fullPage:true});
 
+    // Samma åtgärd från Uppföljning, på den öppnade utdelningen.
+    const current=Object.entries(state().assignments).find(([,a])=>!a.ended)[0];
+    await teacher.goto(base+'/admin/followup.php?assignment='+encodeURIComponent(current));
+    const endOne=teacher.getByRole('button',{name:'Avsluta utdelningen',exact:true});
+    check(await endOne.isVisible(),'Uppföljningen erbjöd inget avslut');
+    await teacher.screenshot({path:shot('assignment-end-followup.png'),fullPage:true});
+    await Promise.all([teacher.waitForNavigation(), endOne.click()]);
+    check(/Avsluta utdelningen\? Eleverna hittar den under Tidigare/.test(lastDialog),'The follow-up view did not warn before ending: '+lastDialog);
+    check(/utdelning är avslutad/.test(await teacher.locator('.notice').first().innerText()),'No receipt in the follow-up view');
+    check(state().assignments[current].ended,'The follow-up view did not end the assignment');
+    check((await teacher.locator('.workflow-heading').first().innerText()).includes('Avslutad'),'The follow-up heading did not say Avslutad');
+    // Och tillbaka igen, från samma plats.
+    await Promise.all([teacher.waitForNavigation(), teacher.getByRole('button',{name:'Återuppta utdelningen',exact:true}).click()]);
+    check(!state().assignments[current].ended,'The follow-up view did not resume the assignment');
+
     console.log(`PASS: ${checks} assignment end checks`);
   } catch(e) { console.error('FAIL:',e.stack||e.message); process.exitCode=1; }
   finally {
