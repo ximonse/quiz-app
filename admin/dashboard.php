@@ -30,10 +30,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'assig
 // Several picked rows in one action. Redirects, so a reload never repeats it.
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'bulk') {
     requireValidCsrf();
-    try { $_SESSION['dashboard_message'] = libraryBulkRun($teacherId, $_POST); }
+    $published = [];
+    try { $_SESSION['dashboard_message'] = libraryBulkRun($teacherId, $_POST, $published); }
     catch (DomainException | QuizAiError $e) { $_SESSION['dashboard_error'] = $e->getMessage(); }
     catch (RuntimeException | PDOException $e) { $_SESSION['dashboard_error'] = 'Åtgärden kunde inte genomföras. Försök igen.'; }
     $view = array_filter(array_intersect_key($_GET, array_flip(['q','sort','tag','kind','status'])), 'is_string');
+    // Publicerat innehåll ska delas ut, precis som när en ensam rad publiceras.
+    // Quiz och lärstigar delas var för sig: de har inte samma mottagare.
+    $publishedKinds = array_unique(array_map(static fn($entry)=>explode(':',$entry,2)[0], $published));
+    if (count($publishedKinds) === 1) $view['share'] = implode(',', $published);
+    elseif (count($publishedKinds) > 1) {
+        $_SESSION['dashboard_message'] .= ' Dela ut quizen och lärstigarna var för sig.';
+    }
     header('Location: dashboard.php'.($view ? '?'.http_build_query($view) : ''), true, 303); exit;
 }
 
@@ -105,8 +113,17 @@ foreach ($classroom['assignments'] ?? [] as $assignmentId => $a) {
     if (($target['teacher_id'] ?? null) !== $teacherId) continue;
     $assignedTo[$a['kind']][$a['content_id']][$a['target_type'].':'.$a['target_id']] = [
         'id'=>$assignmentId, 'name'=>$target['name'], 'type'=>['groups'=>'Grupp','classes'=>'Klass','students'=>'Elev'][$a['target_type']] ?? '',
+        'ended'=>!empty($a['ended']),
     ];
 }
+// Delningsrutan förkryssar de utdelningar som är igång och visar de avslutade
+// som urkryssade, så ett urkryssat kryss betyder att utdelningen ska avslutas.
+// Bara mottagare som har en ruta räknas: en utdelning till en elev som har
+// slutat syns inte i listan och ska inte avslutas av ett sparat formulär.
+$shareState = static function (array $rows, bool $ended) use ($targets): string {
+    $keys = array_keys(array_filter($rows, static fn($row)=>$row['ended'] === $ended));
+    return json_encode(array_values(array_intersect($keys, array_keys($targets))));
+};
 $trailConfigured = (bool)getenv('LARSTIG_DATA_DIR');
 $trails = [];
 $trailError = '';
@@ -329,7 +346,7 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
                 $editUrl = quizTypeRoute($type)['editor'].'?id='.urlencode($quiz['id']);
                 $playUrl = '../play/index.php?id=' . urlencode($quiz['id']);
             ?>
-            <article class="library-record px-3.5 py-2 hover:bg-sand-50/90 transition-colors md:grid library-layout md:items-center md:gap-3" data-content="quiz:<?= $e($quiz['id']) ?>" data-assigned="<?= $e(json_encode(array_keys($assignedTo['quiz'][$quiz['id']] ?? []))) ?>"
+            <article class="library-record px-3.5 py-2 hover:bg-sand-50/90 transition-colors md:grid library-layout md:items-center md:gap-3" data-content="quiz:<?= $e($quiz['id']) ?>" data-assigned="<?= $e($shareState($assignedTo['quiz'][$quiz['id']] ?? [], false)) ?>" data-ended="<?= $e($shareState($assignedTo['quiz'][$quiz['id']] ?? [], true)) ?>"
                  data-kind="quiz" data-state="<?= $state ?>" data-status-label="<?= $e($stateLabels[$state]) ?>" data-recipients="<?= count($reachedNames) ?>" data-created="<?= $created ?>" data-updated="<?= $updated ?>"
                  data-title="<?= htmlspecialchars($quiz['title']) ?>"
                  data-type="<?= $e($type) ?>"
@@ -343,7 +360,7 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
                             <p class="text-[11.5px] text-stone-500"><?= $e($typeBadge) ?><?= $subject ? ' · '.$subject : '' ?><?= !empty($quiz['grade']) ? ' · '.$e($quiz['grade']) : '' ?> · <?= $itemCount ?> <?= $itemCount === 1 ? ($type === 'glossary' ? 'glosa' : 'fråga') : $itemWord ?></p>
                             </div><div class="flex flex-wrap items-center gap-x-1.5 leading-none mt-0.5">
                             <?php foreach ($tags as $key => $tag): ?>
-                                <span class="workflow-item-tag text-[11px] text-stone-400" title="<?= $e($tag) ?>">#<?= $e($tag) ?></span>
+                                <span class="workflow-item-tag" title="<?= $e($tag) ?>">#<?= $e($tag) ?></span>
                             <?php endforeach; ?>
                         </div></div>
                     </div>
@@ -411,7 +428,7 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
                 // säga vad som publiceras oprovat.
                 $reviewed = trailReviewed($trailDb, $trail['id'], $trail['draft_revision']);
             ?>
-            <article class="library-record px-3.5 py-2 hover:bg-sand-50/90 transition-colors md:grid library-layout md:items-center md:gap-3" data-content="trail:<?= $e($trail['id']) ?>" data-assigned="<?= $e(json_encode(array_keys($assignedTo['trail'][$trail['id']] ?? []))) ?>" data-kind="trail" data-state="<?= $state ?>" data-status-label="<?= $e($stateLabels[$state]) ?>" data-recipients="<?= count($recipients) ?>" data-created="<?= $created ?>" data-updated="<?= $updated ?>"
+            <article class="library-record px-3.5 py-2 hover:bg-sand-50/90 transition-colors md:grid library-layout md:items-center md:gap-3" data-content="trail:<?= $e($trail['id']) ?>" data-assigned="<?= $e($shareState($assignedTo['trail'][$trail['id']] ?? [], false)) ?>" data-ended="<?= $e($shareState($assignedTo['trail'][$trail['id']] ?? [], true)) ?>" data-kind="trail" data-state="<?= $state ?>" data-status-label="<?= $e($stateLabels[$state]) ?>" data-recipients="<?= count($recipients) ?>" data-created="<?= $created ?>" data-updated="<?= $updated ?>"
                      data-title="<?= $e($document['title'] ?? '') ?>" data-type="Lärstig" data-subject="<?= $e($document['theme'] ?? '') ?>"
                      data-tags="<?= $e(implode(',', array_keys($tags))) ?>" data-audience="<?= $e($document['audience'] ?? '') ?>"
                      data-reviewed="<?= $reviewed ? '1' : '0' ?>">
@@ -422,7 +439,7 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
                         <p class="text-[11.5px] text-stone-500"><?= $e(implode(' · ', $trailMeta)) ?></p></div>
                         <?php if ($tags): ?><div class="flex flex-wrap items-center gap-x-1.5 leading-none mt-0.5">
                             <?php foreach ($tags as $tag): ?>
-                                <span class="workflow-item-tag text-[11px] text-stone-400" title="<?= $e($tag) ?>">#<?= $e($tag) ?></span>
+                                <span class="workflow-item-tag" title="<?= $e($tag) ?>">#<?= $e($tag) ?></span>
                             <?php endforeach; ?>
                         </div><?php endif; ?></div>
                     </div>
@@ -465,10 +482,15 @@ usort($myQuizzes, fn($a, $b) => strcmp($b['created'] ?? '', $a['created'] ?? '')
         <div class="px-3.5 py-2 border-t border-sand-200 bg-sand-50/70 rounded-b-xl flex items-center justify-between gap-3 text-xs text-stone-600"><div>Visar <span id="quiz-count" aria-live="polite"><?= count($myQuizzes) + count($trails) ?></span> av <?= count($myQuizzes) + count($trails) ?> objekt</div>
             <button type="button" id="library-reset" class="px-2.5 py-1 rounded-md text-[11.5px] font-semibold text-pine-700 bg-pine-50 border border-pine-200 hover:bg-pine-100" hidden>Rensa filter</button></div>
         <p id="library-feedback" class="px-3.5 text-xs text-pine-700 empty:hidden" role="status"><?php if ($assignmentReceipt): ?>
-            <?= $e('Utdelad till '.implode(', ',array_column($assignmentReceipt,'name')).'.') ?>
-            <?php foreach ($assignmentReceipt as $entry): ?>
+            <?php $shared = array_filter($assignmentReceipt, static fn($entry)=>empty($entry['ended']));
+                  $stopped = array_filter($assignmentReceipt, static fn($entry)=>!empty($entry['ended'])); ?>
+            <?php if ($shared): ?><?= $e('Utdelad till '.implode(', ',array_unique(array_column($shared,'name'))).'.') ?><?php endif; ?>
+            <?php if ($stopped): ?><?= $e('Avslutad för '.implode(', ',array_unique(array_column($stopped,'name'))).'. Eleverna hittar den under Tidigare.') ?><?php endif; ?>
+            <?php if (count($shared) === 1): $entry = reset($shared); ?>
                 <a href="followup.php?assignment=<?= rawurlencode($entry['id']) ?>">Följ upp utdelningen</a>
-            <?php endforeach; ?>
+            <?php elseif ($shared): ?>
+                <a href="followup.php">Utdelat och resultat</a>
+            <?php endif; ?>
         <?php endif; ?></p>
         <?php endif; ?>
     </section>
@@ -747,6 +769,7 @@ function toggleInfoModal() {
     document.getElementById('info-modal').classList.toggle('hidden');
 }
 </script>
+<script src="../engine/teacher-share-dialog.js?v=<?= filemtime(__DIR__.'/../engine/teacher-share-dialog.js') ?>" defer></script>
 <script src="../engine/teacher-library-actions.js?v=<?= filemtime(__DIR__.'/../engine/teacher-library-actions.js') ?>" defer></script>
 </body>
 </html>

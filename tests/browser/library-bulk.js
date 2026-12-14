@@ -12,6 +12,12 @@ const php = (args, options = {}) => execFileSync('php', args, {encoding: 'utf8',
 const phpOptions = php(['-r', 'echo in_array("sqlite",PDO::getAvailableDrivers(),true) ? "yes" : "no";']) === 'yes' ? [] :
     ['-d', 'extension_dir=' + path.join(path.dirname(php(['-r', 'echo PHP_BINARY;'])), 'ext'), '-d', 'extension=pdo_sqlite'];
 const fixture = startFixture({phpOptions, env: {LARSTIG_DATA_DIR: dbDir}});
+// En klass med en elev, så publiceringens fråga om mottagare har något att visa.
+fs.writeFileSync(path.join(fixture.dir, 'data/classroom.json'), JSON.stringify({
+    classes: {bulkclass: {id: 'bulkclass', name: 'Bulkklassen', teacher_id: 't1'}},
+    students: {bulkpupil: {id: 'bulkpupil', name: 'Bulkeleven', teacher_id: 't1', class_id: 'bulkclass', active: true, version: 1}},
+    groups: {}, assignments: {},
+}));
 
 async function submit(page, name, scope = page) {
     await Promise.all([page.waitForNavigation(), scope.getByRole('button', {name, exact: true}).click()]);
@@ -49,6 +55,7 @@ const trailDraft = {
         await submit(page, 'Logga in som lärare');
 
         const bar = page.locator('#library-bulk');
+        const shareDialog = page.locator('#share-dialog');
         const count = page.locator('#library-bulk-count');
         assert.ok(await bar.isHidden(), 'The action bar showed up before anything was picked.');
 
@@ -98,6 +105,13 @@ const trailDraft = {
         // Publishing several drafts at once, then deleting one of them.
         for (const id of ['bulk_a', 'bulk_c']) await page.locator(`[data-content="quiz:${id}"] input[name="picked[]"]`).check();
         await submit(page, 'Publicera');
+        // Publicerat innehåll ska delas ut, så rutan frågar en gång vilka som
+        // ska ha de nypublicerade raderna.
+        await shareDialog.waitFor({state: 'visible'});
+        assert.equal(await page.locator('#share-title').textContent(), '2 quiz',
+            'Bulk publish did not ask who gets the published rows.');
+        await page.locator('#share-dialog [data-close-dialog]').first().click();
+        await shareDialog.waitFor({state: 'hidden'});
         const published = readQuizzes();
         assert.equal(published.bulk_a.publication, 'published', 'Bulk publish left the quiz unpublished.');
         assert.equal(published.bulk_c.publication, 'published', 'Bulk publish skipped a picked draft.');
@@ -173,12 +187,15 @@ const trailDraft = {
         await page.goto(fixture.base + '/admin/larstig.php?id=' + trailId + '&library=1&share=1');
         await page.getByText('Du har inte gått igenom den här versionen som elev. Du kan publicera ändå.').waitFor();
         await submit(page, 'Publicera och välj mottagare');
-        assert.match(await page.locator('.bg-green-100').textContent(), /Du gick inte igenom versionen som elev/);
+        // Läraren blir kvar på stigen, i stället för att kastas tillbaka till
+        // innehållslistan. Utan klasser finns ingen mottagare att välja här.
+        assert.match(await page.locator('.trail-receipt').textContent(),
+            /utan att ha gått igenom den här versionen som elev/);
+        await page.goto(fixture.base + '/admin/dashboard.php');
         assert.equal(await page.locator(`[data-content="trail:${trailId}"]`).getAttribute('data-state'), 'published',
             'An unreviewed trail was refused in the editor.');
 
         // Avpublicering direkt från raden i Innehåll, utan omvägen via Klasser.
-        await page.locator('#share-dialog [data-close-dialog]').first().click();
         await trailRow.locator('[data-more] summary').click();
         await submit(page, 'Avpublicera', trailRow);
         assert.match(await page.locator('.bg-green-100').textContent(), /Lärstigen är avpublicerad/);
@@ -194,6 +211,11 @@ const trailDraft = {
         await page.goto(fixture.base + '/admin/dashboard.php');
         await page.locator(`[data-content="trail:${secondId}"] input[name="picked[]"]`).check();
         await submit(page, 'Publicera');
+        await shareDialog.waitFor({state: 'visible'});
+        assert.equal(await page.locator('#share-title').textContent(), 'Bulk lärstig två',
+            'Bulk publish of a single trail did not ask who gets it.');
+        await page.locator('#share-dialog [data-close-dialog]').first().click();
+        await shareDialog.waitFor({state: 'hidden'});
         assert.match(await page.locator('.bg-green-100').textContent(),
             /1 publicerades utan att du gått igenom versionen som elev/);
         assert.equal(await page.locator(`[data-content="trail:${secondId}"]`).getAttribute('data-state'), 'published',
