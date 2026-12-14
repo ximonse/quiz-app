@@ -511,11 +511,11 @@ $useAttr = $firstUse === null ? '' : ' data-use="'.$firstUse.'"'; ?>
 <?php elseif ($preview): ?>
 <?php if ($trail['published'] === $version): ?>
 <p role="status"><strong>Granskningen är registrerad.</strong> Den här versionen är redan publicerad.</p>
-<div class="ls-nav"><a class="ls-button ls-button--primary" href="../admin/dashboard.php?<?= $escape(http_build_query(['kind'=>'trail','share'=>'trail:'.$id])) ?>">Dela</a>
+<div class="ls-nav"><a class="ls-button ls-button--primary" href="../admin/larstig.php?<?= $escape(http_build_query(['id'=>$id,'share'=>'trail:'.$id])) ?>#trail-assignment">Dela</a>
 <a class="ls-button ls-button--secondary" href="../admin/larstig.php?id=<?= $escape($id) ?>">Tillbaka till utkastet</a></div>
 <?php else: ?>
 <p role="status"><strong>Granskningen är registrerad.</strong> Lärstigen är inte publicerad än.</p>
-<!-- From review straight to sharing (H): publish this reviewed revision, then the existing share dialog opens. -->
+<!-- From review straight to sharing (H): publish this reviewed revision, then the share dialog opens on the trail's own page (D31). -->
 <form method="post" action="../admin/larstig.php?<?= $escape(http_build_query(['id'=>$id,'library'=>'1','share'=>'1'])) ?>" class="ls-nav">
 <?= csrfField() ?><input type="hidden" name="revision" value="<?= $escape($version) ?>">
 <button class="ls-button ls-button--primary" name="action" value="publish">Publicera och dela</button>

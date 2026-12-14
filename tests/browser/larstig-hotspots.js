@@ -225,7 +225,8 @@ let browser;
     const id = new URL(teacher.url()).searchParams.get('id');
     await teacher.getByText('Lärstigen är inte publicerad än.',{exact:false}).waitFor();
     await click(teacher,'Publicera och dela');
-    await teacher.getByText('Publicerad: version 1. Välj vilka som ska få lärstigen.').waitFor();
+    // Publiceringen landar på stigens egen sida med kvittot och rutan (D31).
+    await teacher.getByRole('heading',{name:'Publicerad: version 1'}).waitFor();
     await teacher.locator('#share-dialog').waitFor();
     assert.equal(await teacher.locator('#share-content').inputValue(),'trail:'+id);
 
