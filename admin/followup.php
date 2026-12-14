@@ -2,8 +2,11 @@
 // admin/followup.php — Uppföljning: en klass eller grupp i taget, en rad per
 // elev. Svarar på frågorna man ställer sig mellan lektionerna: vem är efter,
 // vem har repetition att göra, och vad sitter lösast just nu.
-// Läsvy; all redigering ligger kvar i classes.php.
+// Nästan en läsvy: enda skrivningen är att avsluta eller återuppta den öppnade
+// utdelningen, samma åtgärd som i klassvyn. Resten av redigeringen ligger kvar
+// i classes.php.
 require_once __DIR__.'/../config.php';
+require_once __DIR__.'/../includes/classroom-admin.php';
 require_once __DIR__.'/../includes/classroom-practice.php';
 require_once __DIR__.'/../includes/repetition-overview.php';
 require_once __DIR__.'/../includes/larstig-report.php';
@@ -20,6 +23,30 @@ if ($assignmentId!=='' && (!$assignment || $assignment['teacher_id']!==$teacher)
     $assignment=null;
     http_response_code(404);
 }
+
+// Avsluta eller återuppta den öppnade utdelningen. Bara de två åtgärderna som
+// vyn själv erbjuder, så en POST hit aldrig kan nå resten av
+// classroomAdminAction() och till exempel radera en grupp. Adressen byggs av
+// värden som redan är kontrollerade, aldrig av rå POST.
+$error='';
+if ($_SERVER['REQUEST_METHOD']==='POST') {
+    requireValidCsrf();
+    try {
+        if (!$assignment) throw new DomainException('Utdelningen hittades inte.');
+        if (!in_array($_POST['action'] ?? '',['assignments_end','assignments_resume'],true))
+            throw new DomainException('Åtgärden hör inte till den här vyn.');
+        $_SESSION['classroom_message']=classroomAdminAction($teacher,
+            ['action'=>$_POST['action'],'assignment_ids'=>[$assignmentId]],[]);
+        $back=in_array($_POST['view'] ?? '',['fragor','matris'],true) ? '&view='.$_POST['view'] : '';
+        header('Location: followup.php?assignment='.rawurlencode($assignmentId).$back,true,303); exit;
+    }
+    catch (DomainException $e) { $error=$e->getMessage(); }
+    catch (RuntimeException $e) { $error='Ändringen kunde inte sparas. Försök igen.'; }
+    $data=classroomRead();
+    $assignment=$data['assignments'][$assignmentId] ?? null;
+    if ($assignment && $assignment['teacher_id']!==$teacher) $assignment=null;
+}
+$message=$_SESSION['classroom_message'] ?? ''; unset($_SESSION['classroom_message']);
 
 // Valet står kvar i adressen, så en uppdatering eller en bakåtknapp visar samma grupp.
 $selected=is_string($_GET['target'] ?? null) ? $_GET['target'] : '';
@@ -91,15 +118,25 @@ if ($assignment && $view!=='elever') {
 ?>
 <!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Uppföljning</title><link rel="stylesheet" href="../assets/classroom.css"><?php if ($assignment && $assignment['kind']==='trail'): ?><link rel="stylesheet" href="../assets/larstig-followup.css?v=<?= filemtime(__DIR__.'/../assets/larstig-followup.css') ?>"><?php endif; ?><?= teacherShellStylesheet() ?></head><body class="classroom teacher-workflow"><main class="teacher-main-workspace teacher-page">
 <?php teacherShell('uppfoljning','Uppföljning'); ?>
+<?php if ($message): ?><p class="notice" role="status"><?= classroomEscape($message) ?></p><?php endif; ?>
+<?php if ($error): ?><p class="notice error" role="alert"><?= classroomEscape($error) ?></p><?php endif; ?>
 <?php if ($assignment): ?>
 <section class="workflow-panel">
     <div class="workflow-heading">
         <div>
-            <p class="workflow-muted"><?= (['groups'=>'Grupp','classes'=>'Klass','students'=>'Elev'][$assignment['target_type']] ?? '') ?> · <?= classroomEscape($targetName!=='' ? $targetName : 'Borttagen mottagare') ?></p>
+            <p class="workflow-muted"><?= (['groups'=>'Grupp','classes'=>'Klass','students'=>'Elev'][$assignment['target_type']] ?? '') ?> · <?= classroomEscape($targetName!=='' ? $targetName : 'Borttagen mottagare') ?><?= empty($assignment['ended'])?'':' · Avslutad' ?></p>
             <h2><?= classroomEscape($assignment['title']) ?></h2>
         </div>
-        <a class="workflow-link" href="followup.php?target=<?= rawurlencode($selected) ?>">Till översikten</a>
+        <div class="workflow-heading-actions">
+            <a class="workflow-link" href="followup.php?target=<?= rawurlencode($selected) ?>">Till översikten</a>
+            <?php $ended=!empty($assignment['ended']); ?>
+            <form method="post" id="assignment-state"><?= csrfField() ?>
+                <input type="hidden" name="view" value="<?= classroomEscape($view) ?>">
+                <button name="action" value="<?= $ended?'assignments_resume':'assignments_end' ?>" class="secondary" data-ended="<?= $ended?'1':'' ?>"><?= $ended?'Återuppta utdelningen':'Avsluta utdelningen' ?></button>
+            </form>
+        </div>
     </div>
+    <p class="workflow-muted">En avslutad utdelning ligger kvar under Tidigare hos eleven och resultaten sparas — den försvinner bara från dagens uppgifter.</p>
     <?php if ($assignment['kind']==='trail') echo trailReportTabs($assignmentId,$view); ?>
     <?php if ($view==='elever'): ?>
     <p class="workflow-muted"><?= classroomEscape(classroomKindLabel($assignment['kind'])) ?> · Utdelad <?= classroomEscape(substr($assignment['created'],0,10)) ?> · <?= count($practiceRows) ?> <?= count($practiceRows)===1?'elev':'elever' ?></p>
@@ -141,10 +178,22 @@ if ($assignment && $view!=='elever') {
     <?php foreach (array_reverse($assignments,true) as $aid=>$a):
         $recipient=$data[$a['target_type']][$a['target_id']]['name'] ?? 'Borttagen mottagare'; ?>
         <li><a href="followup.php?assignment=<?= rawurlencode($aid) ?>"><?= classroomEscape($a['title']) ?></a>
-            <span class="workflow-muted"><?= classroomEscape($recipient) ?> · <?= classroomEscape(classroomKindLabel($a['kind'])) ?> · <?= classroomEscape(substr($a['created'],0,10)) ?></span></li>
+            <span class="workflow-muted"><?= classroomEscape($recipient) ?> · <?= classroomEscape(classroomKindLabel($a['kind'])) ?> · <?= classroomEscape(substr($a['created'],0,10)) ?><?= empty($a['ended'])?'':' · Avslutad' ?></span></li>
     <?php endforeach; ?>
     </ul>
     <?php endif; ?>
 </section>
 <?php endif; ?>
+<script>
+// Samma bekräftelse som i klassvyn: avslutet är lätt att ångra, men läraren ska
+// veta att en utdelning via grupp även når elever i andra klasser.
+const stateForm=document.getElementById('assignment-state');
+if(stateForm)stateForm.addEventListener('submit',e=>{
+  const resume=e.submitter&&e.submitter.dataset.ended==='1';
+  const text=resume
+    ?'Återuppta utdelningen? Den hamnar bland elevernas uppgifter igen.'
+    :'Avsluta utdelningen? Eleverna hittar den under Tidigare, och resultaten sparas. En utdelning via grupp gäller även elever i andra klasser.';
+  if(!confirm(text))e.preventDefault();
+});
+</script>
 </main></body></html>
