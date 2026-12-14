@@ -461,14 +461,28 @@ function trailGrade(array $block, string $choice): array {
         $ranks = array_flip($key);
         // Same longest correctly ordered subsequence count as the Quiz player.
         $lengths = [];
+        $previous = [];
         foreach ($selected as $i=>$id) {
             $lengths[$i] = 1;
+            $previous[$i] = -1;
             for ($j=0; $j<$i; $j++) {
-                if ($ranks[$selected[$j]] < $ranks[$id]) $lengths[$i] = max($lengths[$i],$lengths[$j]+1);
+                if ($ranks[$selected[$j]] < $ranks[$id] && $lengths[$j]+1 > $lengths[$i]) {
+                    $lengths[$i] = $lengths[$j]+1;
+                    $previous[$i] = $j;
+                }
             }
         }
         $right = max([0,...$lengths]);
-        return ['correct'=>$right === count($key),'right'=>$right,'total'=>count($key),'order'=>$selected];
+        // Same objects kept as the Quiz engine keeps: everything outside the
+        // longest correctly ordered run is wrong, and so is anything left off.
+        $best = -1;
+        foreach ($selected as $i=>$id) if ($best < 0 || $lengths[$i] > $lengths[$best]) $best = $i;
+        $keep = [];
+        for ($i = $best; $i >= 0; $i = $previous[$i]) $keep[$selected[$i]] = true;
+        $statuses = [];
+        foreach ($key as $id) $statuses[$id] = isset($keep[$id]) ? 'correct' : 'wrong';
+        return ['correct'=>$right === count($key),'right'=>$right,'total'=>count($key),
+            'order'=>$selected,'statuses'=>$statuses];
     }
     $objects = array_column($source['item']['objects'],null,'id');
     $fields = array_column($source['item']['fields'],'id');
@@ -477,6 +491,7 @@ function trailGrade(array $block, string $choice): array {
     }
     $seen = [];
     $right = 0;
+    $statuses = [];
     foreach ($moves as $move) {
         if (!is_array($move) || !array_is_list($move) || count($move) !== 2 ||
             !is_string($move[0]) || !isset($objects[$move[0]]) || isset($seen[$move[0]]) ||
@@ -486,8 +501,26 @@ function trailGrade(array $block, string $choice): array {
         [$id,$field] = $move;
         $seen[$id] = true;
         $right += (int)($objects[$id]['field'] === $field);
+        $statuses[$id] = $objects[$id]['field'] === $field ? 'correct' : 'wrong';
     }
-    return ['correct'=>$right === count($objects),'right'=>$right,'total'=>count($objects),'placements'=>$moves];
+    return ['correct'=>$right === count($objects),'right'=>$right,'total'=>count($objects),
+        'placements'=>$moves,'statuses'=>$statuses];
+}
+
+/**
+ * What the right answer looks like. The page adds this to the feedback only
+ * when the pupil has no attempt left, so a retry never carries the answer in
+ * the page source.
+ */
+function trailSolution(array $block): array {
+    $item = $block['source']['item'];
+    return match ($block['source']['quizType']) {
+        'sort' => ['rightPlacements'=>array_map(static fn($o)=>[$o['id'],$o['field'] ?? null],$item['objects'])],
+        'order' => ['rightOrder'=>array_column($item['objects'],'id')],
+        'fact', 'glossary' => ['correctId'=>(string)array_search($item['description'] ?? $item['translation'],
+            trailOptions($block),true)],
+        default => [],
+    };
 }
 
 function trailRepeating(array $blocks, array $state): bool {

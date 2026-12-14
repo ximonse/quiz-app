@@ -221,6 +221,50 @@ const trailDraft = {
         assert.equal(await page.locator(`[data-content="trail:${secondId}"]`).getAttribute('data-state'), 'published',
             'An unreviewed trail was refused in bulk.');
 
+        // Dela ut flera redan publicerade rader, utan att publicera om dem.
+        const classroom = () => JSON.parse(fs.readFileSync(path.join(fixture.dir, 'data/classroom.json'), 'utf8'));
+        const live = trail => Object.values(classroom().assignments)
+            .filter(a => a.kind === 'trail' && a.content_id === trail && a.target_id === 'bulkclass' && !a.ended);
+        const shareBox = page.locator('#share-dialog input[name="targets[]"][value="classes:bulkclass"]');
+        const shareButton = page.locator('[data-bulk-share]');
+        await page.locator(`[data-content="trail:${trailId}"] input[name="picked[]"]`).check();
+        assert.ok(await shareButton.isDisabled(), 'An unpublished row could be handed out.');
+        await submit(page, 'Publicera');
+        await shareDialog.waitFor({state: 'visible'});
+        await page.locator('#share-dialog [data-close-dialog]').first().click();
+        await shareDialog.waitFor({state: 'hidden'});
+        // Klassen har bara den ena stigen, så den ska inte vara förkryssad och
+        // inte heller märkas som avslutad.
+        await page.locator(`[data-content="trail:${secondId}"] [data-share]`).click();
+        await shareDialog.waitFor({state: 'visible'});
+        await shareBox.check();
+        await submit(page, 'Dela', shareDialog);
+        assert.equal(live(secondId).length, 1, 'The single share did not reach the class.');
+        for (const id of [trailId, secondId]) await page.locator(`[data-content="trail:${id}"] input[name="picked[]"]`).check();
+        await page.locator(`[data-content="quiz:q_fact"] input[name="picked[]"]`).check();
+        assert.ok(await shareButton.isDisabled(), 'Quizzes and trails were offered the same recipients.');
+        await page.locator(`[data-content="quiz:q_fact"] input[name="picked[]"]`).uncheck();
+        await shareButton.click();
+        await shareDialog.waitFor({state: 'visible'});
+        assert.equal(await page.locator('#share-title').textContent(), '2 lärstigar',
+            'Handing out several rows did not ask once for all of them.');
+        assert.equal(await shareBox.isChecked(), false, 'A class with only one of the rows was pre-ticked.');
+        assert.equal(await page.locator('#share-dialog [data-target-type="classes"] .library-already').textContent(), '',
+            'A class that still has one of the rows was called ended.');
+        await shareBox.check();
+        await submit(page, 'Dela', shareDialog);
+        assert.equal(live(trailId).length, 1, 'Handing out several rows missed one of them.');
+        assert.equal(live(secondId).length, 1, 'Handing out several rows duplicated an assignment that was already running.');
+        // Samma ruta tar tillbaka: nu har klassen bägge, så den är förkryssad.
+        for (const id of [trailId, secondId]) await page.locator(`[data-content="trail:${id}"] input[name="picked[]"]`).check();
+        await shareButton.click();
+        await shareDialog.waitFor({state: 'visible'});
+        assert.equal(await shareBox.isChecked(), true, 'A class with every picked row was not pre-ticked.');
+        await shareBox.uncheck();
+        await submit(page, 'Avsluta', shareDialog);
+        assert.deepEqual([live(trailId).length, live(secondId).length], [0, 0],
+            'Unticking the class did not end the assignment for every picked row.');
+
         await trailRow.locator('input[name="picked[]"]').check();
         assert.ok(await page.locator('[data-bulk-tag]').isEnabled(), 'Tagging was not offered for a trail.');
         await page.locator('#library-bulk-tag-toggle').click();

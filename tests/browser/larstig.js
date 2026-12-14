@@ -43,6 +43,13 @@ async function advance(page, name = 'Nästa') {
     if (new URL(page.url()).pathname.endsWith('/play/larstig.php') &&
         await page.locator('#trail-question').count() &&
         !['Nästa', 'Fortsätt med frågan olöst', 'Tillbaka'].includes(name)) {
+        // Tre eller fler alternativ: klicket markerar bara, Svara skickar.
+        const submit = page.locator('#trail-answer:not([hidden])');
+        if (!['Kontrollera svaret', 'Svara'].includes(name) && await submit.count()) {
+            await button.click();
+            await saveInPlace(page, submit, () => submit.click());
+            return;
+        }
         await saveInPlace(page, button);
         return;
     }
@@ -1118,7 +1125,9 @@ async function preview(page) {
         question('pictures','image_choice',{question:'Välj bilden som stämmer.',choices:[
             {id:'a',image:{file:image,alt:'Stödpunkten'},correct:true},
             {id:'b',image:{file:secondImage,alt:'Handtaget'},correct:false}]}),
-        question('gloss','glossary',{sentence:'Le chat dort.',word:'chat',translation:'Katt',wrong_options:['Hund']})
+        question('gloss','glossary',{sentence:'Le chat dort.',word:'chat',translation:'Katt',wrong_options:['Hund']}),
+        question('three','fact',{concept:'Vilken arm kräver minst kraft?',description:'Den längsta',
+            wrong_options:['Den kortaste','Lika mycket']})
     ];
     const authored = (await call('larstig_create',{document:types,request_id:'question-types'})).structuredContent;
     const snapshot = (await call('larstig_get',{id:authored.id})).structuredContent.document.moments[1].blocks[0].source;
@@ -1286,6 +1295,14 @@ async function preview(page) {
     const beforeAnswer = await teacher.evaluate(() => scrollY);
     await advance(teacher,'Kontrollera svaret');
     await teacher.getByText('1 av 2 rätt placerade.').waitFor();
+    // Grönt och rött per föremål. Inget flyttas och facit finns inte i sidan
+    // så länge ett försök återstår.
+    assert.deepEqual(await teacher.evaluate(() => [...document.querySelectorAll('.sort-object')]
+        .map(object => object.classList.contains('correct') ? 'correct' :
+            object.classList.contains('wrong') ? 'wrong' : 'none').sort()),['correct','wrong']);
+    assert.equal(await teacher.locator('.sort-object.revealed').count(),0);
+    assert.ok(!(await teacher.locator('#trail-question').textContent()).includes('rightPlacements'),
+        'The page carried the right placement while a retry was left.');
     assert.ok(beforeAnswer > 0);
     assert.equal(await teacher.evaluate(() => scrollY),beforeAnswer);
     assert.equal(await movie.evaluate(video => video === document.querySelector('.ls-film video')),true);
@@ -1333,9 +1350,32 @@ async function preview(page) {
     await advance(teacher,'Bild 1: Stödpunkten');
     await teacher.getByText('1 rätt valda, 0 fel valda och 0 missade.').waitFor();
     await advance(teacher);
+    // Två alternativ svarar på klicket, som förr.
+    assert.equal(await teacher.locator('#trail-answer:not([hidden])').count(),0);
     await advance(teacher,'Katt');
     await teacher.getByText('Rätt svar',{exact:true}).waitFor();
     await advance(teacher);
+    // Tre alternativ: klicket markerar bara, och Svara skickar svaret.
+    const answerButton = teacher.getByRole('button',{name:'Svara',exact:true});
+    await answerButton.waitFor();
+    assert.equal(await answerButton.isDisabled(),true,'Svara was offered before anything was picked.');
+    await teacher.getByRole('button',{name:'Den kortaste',exact:true}).click();
+    assert.equal(await teacher.locator('#trail-feedback').count(),0,'The click graded the question by itself.');
+    assert.equal(await answerButton.isDisabled(),false);
+    await advance(teacher,'Svara');
+    await teacher.getByText('Tänk efter',{exact:true}).waitFor();
+    await advance(teacher,'Försök igen');
+    await teacher.getByRole('button',{name:'Lika mycket',exact:true}).click();
+    await advance(teacher,'Svara');
+    assert.equal(await teacher.locator('#trail-choice .answer-correct-glow').count(),0,
+        'The right answer was shown while a retry was left.');
+    await advance(teacher,'Försök igen');
+    await teacher.getByRole('button',{name:'Den kortaste',exact:true}).click();
+    await advance(teacher,'Svara');
+    // Sista försöket: nu visas rätt svar, och frågan tas med i slutrepetitionen.
+    await teacher.locator('#trail-choice .answer-correct-glow').waitFor();
+    assert.equal(await teacher.locator('#trail-choice .answer-correct-glow').textContent(),'Den längsta');
+    await advance(teacher,'Fortsätt med frågan olöst');
     await advance(teacher,'Slutför');
     await teacher.getByText('Granskningen är registrerad.',{exact:false}).waitFor();
     await teacher.getByRole('link',{name:'Till utkastet',exact:true}).click();

@@ -18,6 +18,20 @@ Simon har provat en lärstig med en elev vid ett tillfälle. Enligt Simon gick d
 
 ## Verifiering
 
+- **Svaret syns direkt, rätt och fel per föremål, egen Dela ut-knapp (2026-12-14, D32–D33).**
+  - Bräde, bild och utpekningsbild lägger svarsrutan längs nederkanten; vanligt flerval
+    behåller höger spalt, men frågan står nu över båda spalterna så rutan börjar i höjd
+    med det översta alternativet.
+  - Tre eller fler alternativ kräver **Svara**; två alternativ svarar på klicket.
+  - Sortering och ordning färgar varje föremål grönt eller rött utan att flytta något.
+    Rätt svar läggs fram först när inget försök återstår; `larstig.js` kontrollerar att
+    `rightPlacements` och `answer-correct-glow` saknas i sidan så länge ett omtag finns kvar.
+  - **Dela ut** i markeringslisten öppnar delningsrutan utan att publicera om något.
+    `library-bulk.js` provar att en klass med bara en av raderna varken förkryssas,
+    märks som avslutad eller får en dubblerad utdelning.
+  - Verifierat: `larstig.js`, `library-bulk.js`, `choice-question.js`, `larstig-hotspots.js`,
+    `sort-player.js`, `order-player.js` och hela `node scripts/check.cjs`.
+
 - **En ruta för att dela ut och ta tillbaka, på stigens egen sida (2026-12-14, D31).**
   - Lärstigen delas nu ut i samma ruta som quizet, också från redigeraren: klass, grupp eller
     enskild elev. Grupper var spärrade serversidan (`classroomAssign`) och är öppnade för lärstig.

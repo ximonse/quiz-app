@@ -23,13 +23,15 @@ const ids = sort.objects.map(item => item.id);
 for (const a of fields) for (const b of fields) for (const c of fields) {
     const moves = ids.map((id,index) => [id, [a,b,c][index]]);
     const result = evaluateSort(sort, ids, Object.fromEntries(moves));
-    add('sort', sort, moves, {correct:result.correct,right:result.right,total:3,placements:moves});
+    add('sort', sort, moves, {correct:result.correct,right:result.right,total:3,placements:moves,
+        statuses:result.statuses});
 }
 
 const order = {objects:ids.map(id=>({id}))};
 function sequences(remaining, prefix = []) {
     const result = evaluateOrder(order, prefix);
-    add('order', order, prefix, {correct:result.correct,right:ids.length-result.wrong,total:ids.length,order:prefix});
+    add('order', order, prefix, {correct:result.correct,right:ids.length-result.wrong,total:ids.length,order:prefix,
+        statuses:result.statuses});
     for (const id of remaining) sequences(remaining.filter(value=>value!==id), [...prefix,id]);
 }
 sequences(ids);
