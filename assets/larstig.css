@@ -438,10 +438,8 @@ html:has(.ls-film-dialog[open], .ls-support[open]) { overflow: hidden; }
 .pupil-home .ls-header .ls-muted {
     margin: 0 0 2px;
     color: var(--ls-accent);
-    font-size: .75rem;
+    font-size: .8125rem;
     font-weight: 600;
-    letter-spacing: .05em;
-    text-transform: uppercase;
 }
 .pupil-home .pupil-header-actions {
     display: flex;
