@@ -217,9 +217,9 @@ async function pupil(browser,code,url) {
         await alex.getByRole('link',{name:'Hem',exact:true}).click();
         await alex.getByRole('heading',{name:'Vattnets väg'}).waitFor();
         const assignedQuiz=alex.locator('#assignments li').filter({has:alex.getByRole('heading',{name:'Nytt vattenquiz',exact:true})});
-        const startQuiz=await assignedQuiz.getByRole('link').getAttribute('href');
+        const startQuiz=await assignedQuiz.locator('a.assignment-action').getAttribute('href');
         assert.equal(startQuiz,'open.php?assignment='+quizAssignment.id);
-        await assignedQuiz.getByRole('link').click();
+        await assignedQuiz.locator('a.assignment-title-link').click();
         await alex.waitForURL(/\/play\/quiz\.php/);
         const [activity]=await Promise.all([
             alex.waitForResponse(response=>new URL(response.url()).pathname==='/api/classroom-activity.php'),
