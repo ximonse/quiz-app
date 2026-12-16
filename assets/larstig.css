@@ -489,6 +489,19 @@ html:has(.ls-film-dialog[open], .ls-support[open]) { overflow: hidden; }
 .pupil-home .assignment.started .status { color: var(--ls-step-ink); background: var(--ls-accent-bg); }
 .pupil-home .assignment:is(.done, .flawless) { border-inline-start-color: var(--ls-success); }
 .pupil-home .assignment:is(.done, .flawless) .status { color: var(--ls-success); background: var(--ls-success-bg); }
+/* Finished work collapses to a slim green ribbon: the title and the receipt stay
+   on one line and the type, subject and tags step aside, so unfinished work
+   stands out. The action keeps its full hit area. */
+.pupil-home .assignment:is(.done, .flawless) { padding: 6px 16px; background: var(--ls-success-bg); }
+.pupil-home .assignment:is(.done, .flawless) .assignment-text {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 10px;
+}
+.pupil-home .assignment:is(.done, .flawless) .assignment-meta { display: none; }
+.pupil-home .assignment:is(.done, .flawless) :is(h2, h3) { font-size: 1rem; }
+.pupil-home .assignment:is(.done, .flawless) .status { margin: 0; background: var(--ls-surface); }
 .pupil-home .assignment.shaky { border-inline-start-color: var(--ls-warning); }
 .pupil-home .assignment.shaky .status { color: var(--ls-warning); background: var(--ls-warning-bg); }
 .pupil-home .tag {
