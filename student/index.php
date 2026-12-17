@@ -62,7 +62,7 @@ if ($quiz && $student && $error==='') {
         <input type="hidden" name="qr" value="<?= classroomEscape($qr) ?>">
         <?php if (!$qr): ?>
             <label class="login-field" for="code">Dina tre ord
-                <input id="code" name="code" placeholder="Blå Björk Hagel" autocomplete="username" autocapitalize="none" required>
+                <input id="code" name="code" autocomplete="username" autocapitalize="none" required>
             </label>
         <?php endif; ?>
         <label class="login-field" for="pin">PIN, fyra siffror
